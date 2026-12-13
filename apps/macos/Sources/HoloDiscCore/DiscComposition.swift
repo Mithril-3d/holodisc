@@ -858,6 +858,8 @@ public struct DiscProject: Sendable, Hashable {
     /// Per-spindle spiral straightness calibration (observed CW lean in degrees;
     /// `+20°` compensates outer shapes leaning 20° clockwise toward the rim).
     public var spiralShearTrimDeg: Double = 0
+    /// Per-spindle inner start radius trim (µm; adjusts linear radial lean caused by r0 offset).
+    public var innerRadiusTrimUm: Double = 0
     /// When enabled on `.full` discs, stops writing after the outermost active
     /// artwork ring + guard margin while strictly preserving 1:1 physical coordinates.
     public var trimUnusedOuterMargin: Bool = false
@@ -881,13 +883,14 @@ public struct DiscProject: Sendable, Hashable {
                 mediaPosition: MediaPosition = .inner, views: Int = 16, lightElevationDeg: Double = 35,
                 lightAzimuthDeg: Double = 225, discSpan: DiscSpan = .band, animation: DiscAnimation = DiscAnimation(),
                 renderStyle: HologramRenderStyle = .sculpted3D, mediaPreset: BluRayMediaPreset = .verbatimHTL,
-                spiralShearTrimDeg: Double = 0, trimUnusedOuterMargin: Bool = false,
+                spiralShearTrimDeg: Double = 0, innerRadiusTrimUm: Double = 0, trimUnusedOuterMargin: Bool = false,
                 stereoViewPreset: StereoViewPreset? = nil,
                 stereoProjectionMode: StereoProjectionMode = .uprightTopArc) {
         self.animation = animation
         self.renderStyle = renderStyle
         self.mediaPreset = mediaPreset
         self.spiralShearTrimDeg = spiralShearTrimDeg
+        self.innerRadiusTrimUm = innerRadiusTrimUm
         self.trimUnusedOuterMargin = trimUnusedOuterMargin
         self.stereoViewPreset = stereoViewPreset
         self.stereoProjectionMode = stereoProjectionMode
@@ -928,7 +931,8 @@ public struct DiscProject: Sendable, Hashable {
     /// - **Subtle inner & outer framing ring hairlines** (`r = 25.5 mm`, `r = 56.5 mm`) that
     ///   anchor the horizon cleanly while the 6 3D cubes turn inside.
     public static func rotating3DShowcase(preset: BluRayMediaPreset = .cmcmagBA5,
-                                          shearTrimDeg: Double = -3.0) -> DiscProject {
+                                          shearTrimDeg: Double = -3.0,
+                                         innerRadiusTrimUm: Double = 0) -> DiscProject {
         let cubeCrystal = ShapeLibrary.hologramCubeAndCrystal()
         var layers: [DiscLayer] = []
 
@@ -983,7 +987,8 @@ public struct DiscProject: Sendable, Hashable {
             animation: DiscAnimation(mode: .tiltFlipbook, preset: .turn3D, frameCount: 4, illuminant: .phoneLED),
             renderStyle: .sculpted3D,
             mediaPreset: preset,
-            spiralShearTrimDeg: shearTrimDeg
+            spiralShearTrimDeg: shearTrimDeg,
+            innerRadiusTrimUm: innerRadiusTrimUm
         )
     }
 
@@ -1110,7 +1115,8 @@ public struct DiscProject: Sendable, Hashable {
     ///   angular labels and pre-sheared radial test ticks across `r = 34.5…45.5 mm` so a single
     ///   burn reveals the exact shear trim where ticks stand dead-straight radial.
     public static func calibrationDiagnostic(preset: BluRayMediaPreset = .cmcmagBA5,
-                                             shearTrimDeg: Double = 0) -> DiscProject {
+                                             shearTrimDeg: Double = 0,
+                                            innerRadiusTrimUm: Double = 0) -> DiscProject {
         // 12 straight clock spokes spanning r = 25…57 mm (radiusMm 41, scale 16).
         // Cardinal spokes (0°, 90°, 180°, 270°) are ~1.85× wider than the 8 hour spokes.
         let cardinalSpokeMesh = ShapeLibrary.calibrationBar(halfWidth: 0.052, halfHeight: 1.0, halfDepth: 0.04)
@@ -1218,7 +1224,8 @@ public struct DiscProject: Sendable, Hashable {
             discSpan: .full,
             renderStyle: .crispHologram,
             mediaPreset: preset,
-            spiralShearTrimDeg: shearTrimDeg
+            spiralShearTrimDeg: shearTrimDeg,
+            innerRadiusTrimUm: innerRadiusTrimUm
         )
     }
 
@@ -1301,7 +1308,8 @@ public struct DiscProject: Sendable, Hashable {
     /// bounding rings, and ±15° outer reference hash ticks so any BD-R spindle
     /// can be calibrated to < 1° straightness in one quick test ring.
     public static func calibrationSpokes(preset: BluRayMediaPreset = .verbatimHTL,
-                                         shearTrimDeg: Double = 0) -> DiscProject {
+                                         shearTrimDeg: Double = 0,
+                                         innerRadiusTrimUm: Double = 0) -> DiscProject {
         let spokeMesh = ShapeLibrary.calibrationBar(halfWidth: 0.045, halfHeight: 1.0, halfDepth: 0.04)
         let hashMesh = ShapeLibrary.calibrationBar(halfWidth: 0.14, halfHeight: 1.0, halfDepth: 0.04)
         let innerArcMesh = ShapeLibrary.calibrationArcSegment(halfWidth: 1.0, halfHeight: 0.08, halfDepth: 0.04)
@@ -1326,7 +1334,8 @@ public struct DiscProject: Sendable, Hashable {
             discSpan: .quickRing,
             renderStyle: .crispHologram,
             mediaPreset: preset,
-            spiralShearTrimDeg: shearTrimDeg
+            spiralShearTrimDeg: shearTrimDeg,
+            innerRadiusTrimUm: innerRadiusTrimUm
         )
     }
 

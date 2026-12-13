@@ -816,3 +816,7 @@
 "True binocular depth. Hold the disc under a single point light and watch each layer float in space." = "True binocular depth. Hold the disc under a single point light and watch each layer float in space.";
 "View Report" = "View Report";
 "Written band is only %.2f mm wide — too narrow to spot cleanly on a real BD-R. Pick Quick 7 mm, Half 20 mm, or Full 34 mm." = "Written band is only %.2f mm wide — too narrow to spot cleanly on a real BD-R. Pick Quick 7 mm, Half 20 mm, or Full 34 mm.";
+"Corrects uniform straight-line lean across the whole band (dial positive for CCW lean). Saved per media stock." = "Corrects uniform straight-line lean across the whole band (dial positive for CCW lean). Saved per media stock.";
+"Inner Radius Trim (Δr₀)" = "Inner Radius Trim (Δr₀)";
+"Inner Radius Trim (Δr₀): %+.3f µm" = "Inner Radius Trim (Δr₀): %+.3f µm";
+"Inner start radius trim in micrometers" = "Inner start radius trim in micrometers";

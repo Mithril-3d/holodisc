@@ -816,3 +816,7 @@
 "True binocular depth. Hold the disc under a single point light and watch each layer float in space." = "本格的な両眼立体視。点光源の下でディスクを傾けると、各レイヤーが空間に浮かび上がります。";
 "View Report" = "レポートを見る";
 "Written band is only %.2f mm wide — too narrow to spot cleanly on a real BD-R. Pick Quick 7 mm, Half 20 mm, or Full 34 mm." = "書き込み帯の幅が %.2f mm しかなく、実際の BD-R では見えづらくなります。「クイック 7 mm」「半分 20 mm」「全面 34 mm」のいずれかを選んでください。";
+"Corrects uniform straight-line lean across the whole band (dial positive for CCW lean). Saved per media stock." = "内周から外周まで全体の直線的な傾きを補正します（反時計回りならプラス側）。メディア種別ごとに保存されます。";
+"Inner Radius Trim (Δr₀)" = "開始半径トリム (Δr₀)";
+"Inner Radius Trim (Δr₀): %+.3f µm" = "開始半径トリム (Δr₀): %+.3f µm";
+"Inner start radius trim in micrometers" = "開始半径トリム（マイクロメートル）";

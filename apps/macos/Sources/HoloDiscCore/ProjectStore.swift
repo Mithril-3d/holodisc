@@ -839,6 +839,7 @@ private struct ProjectFile: Codable {
     var renderStyle: HologramRenderStyle
     var mediaPreset: BluRayMediaPreset
     var spiralShearTrimDeg: Double
+    var innerRadiusTrimUm: Double
     var trimUnusedOuterMargin: Bool
     var stereoViewPreset: StereoViewPreset?
     var stereoProjectionMode: StereoProjectionMode
@@ -858,6 +859,7 @@ private struct ProjectFile: Codable {
         renderStyle = project.renderStyle
         mediaPreset = project.mediaPreset
         spiralShearTrimDeg = project.spiralShearTrimDeg
+        innerRadiusTrimUm = project.innerRadiusTrimUm
         trimUnusedOuterMargin = project.trimUnusedOuterMargin
         stereoViewPreset = project.stereoViewPreset
         stereoProjectionMode = project.stereoProjectionMode
@@ -889,6 +891,7 @@ private struct ProjectFile: Codable {
             .flatMap(HologramRenderStyle.decodeTolerant) ?? defaults.renderStyle
         mediaPreset = try c.named(.mediaPreset, default: defaults.mediaPreset)
         spiralShearTrimDeg = try c.decodeIfPresent(Double.self, forKey: .spiralShearTrimDeg) ?? defaults.spiralShearTrimDeg
+        innerRadiusTrimUm = try c.decodeIfPresent(Double.self, forKey: .innerRadiusTrimUm) ?? defaults.innerRadiusTrimUm
         trimUnusedOuterMargin = try c.decodeIfPresent(Bool.self, forKey: .trimUnusedOuterMargin) ?? defaults.trimUnusedOuterMargin
         if let rawPreset = try c.decodeIfPresent(String.self, forKey: .stereoViewPreset) {
             stereoViewPreset = StereoViewPreset(rawValue: rawPreset)
@@ -915,6 +918,7 @@ private struct ProjectFile: Codable {
                            animation: try animation?.animation(assets: &assets) ?? DiscAnimation(),
                            renderStyle: renderStyle, mediaPreset: mediaPreset,
                            spiralShearTrimDeg: spiralShearTrimDeg,
+                           innerRadiusTrimUm: innerRadiusTrimUm,
                            trimUnusedOuterMargin: trimUnusedOuterMargin,
                            stereoViewPreset: stereoViewPreset,
                            stereoProjectionMode: stereoProjectionMode)

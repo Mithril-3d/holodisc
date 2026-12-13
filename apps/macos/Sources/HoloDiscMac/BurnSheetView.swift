@@ -518,12 +518,21 @@ struct BurnSheetView: View {
     private func advancedOptionsDisclosure(probe: DiscProbe?) -> some View {
         let activeOuter = model.cachedActiveOuterRadiusMm
         let shear = model.project.spiralShearTrimDeg
+        let r0Trim = model.project.innerRadiusTrimUm
         let shearInt = Int(shear.rounded())
         let warpText = shearInt > 0 ? "+\(shearInt)°" : "\(shearInt)°"
-        let cal = BluRaySpiralGeometry.solvedCalibration(preset: model.project.mediaPreset, shearTrimDeg: shear)
+        let cal = BluRaySpiralGeometry.solvedCalibration(
+            preset: model.project.mediaPreset,
+            shearTrimDeg: shear,
+            innerRadiusTrimUm: r0Trim
+        )
         let shearBinding = Binding<Double>(
             get: { model.project.spiralShearTrimDeg },
             set: { model.setSpiralShearTrimDeg($0) }
+        )
+        let r0Binding = Binding<Double>(
+            get: { model.project.innerRadiusTrimUm },
+            set: { model.setInnerRadiusTrimUm($0) }
         )
 
         return QuietDisclosure("Advanced") {
@@ -582,7 +591,8 @@ struct BurnSheetView: View {
                         Button {
                             let calProject = DiscProject.calibrationSpokes(
                                 preset: model.project.mediaPreset,
-                                shearTrimDeg: model.project.spiralShearTrimDeg
+                                shearTrimDeg: model.project.spiralShearTrimDeg,
+                                innerRadiusTrimUm: model.project.innerRadiusTrimUm
                             )
                             model.startBurn(overrideProject: calProject)
                         } label: {
@@ -593,6 +603,36 @@ struct BurnSheetView: View {
                     }
                     .disabled(burning)
                     Text("Dial positive trim if radial spokes curve clockwise toward the rim. Saved per media stock.")
+                        .font(Theme.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(L10n.fmt("Inner Radius Trim (Δr₀): %+.3f µm", r0Trim))
+                            .font(Theme.labelMedium.monospacedDigit())
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        Text(String(format: "r₀ %.6f mm", cal.r0Mm))
+                            .font(Theme.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    Slider(value: r0Binding, in: -0.5...0.5, step: 0.001)
+                        .controlSize(.small)
+                        .tint(Theme.accent)
+                        .disabled(burning)
+                        .accessibilityLabel(L10n.tr("Inner start radius trim in micrometers"))
+                    HStack(spacing: 6) {
+                        calibrationStepButton("-0.05") { model.setInnerRadiusTrimUm(r0Trim - 0.05) }
+                        calibrationStepButton("-0.01") { model.setInnerRadiusTrimUm(r0Trim - 0.01) }
+                        calibrationStepButton("0") { model.setInnerRadiusTrimUm(0) }
+                        calibrationStepButton("+0.01") { model.setInnerRadiusTrimUm(r0Trim + 0.01) }
+                        calibrationStepButton("+0.05") { model.setInnerRadiusTrimUm(r0Trim + 0.05) }
+                        Spacer()
+                    }
+                    .disabled(burning)
+                    Text("Corrects uniform straight-line lean across the whole band (dial positive for CCW lean). Saved per media stock.")
                         .font(Theme.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

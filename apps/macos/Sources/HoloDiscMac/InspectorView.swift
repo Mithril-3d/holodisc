@@ -1032,6 +1032,10 @@ struct DesignInspector: View {
             get: { model.project.spiralShearTrimDeg },
             set: { model.setSpiralShearTrimDeg($0) }
         )
+        let r0Binding = Binding<Double>(
+            get: { model.project.innerRadiusTrimUm },
+            set: { model.setInnerRadiusTrimUm($0) }
+        )
         let map = model.project.radialMap()
         let showViews = style != .stereoParallax3D && model.project.animation.mode != .tiltFlipbook
 
@@ -1172,6 +1176,17 @@ struct DesignInspector: View {
                 ) {
                     let v = Int($0.rounded())
                     return v > 0 ? "+\(v)°" : "\(v)°"
+                }
+
+                InstrumentSlider(
+                    label: "Inner Radius Trim (Δr₀)",
+                    value: r0Binding,
+                    range: -0.5...0.5,
+                    step: 0.001,
+                    help: "Corrects uniform straight-line lean across the whole band (dial positive for CCW lean). Saved per media stock.",
+                    defaultValue: 0
+                ) {
+                    String(format: "%+.3f µm", $0)
                 }
             }
 

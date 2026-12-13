@@ -283,6 +283,8 @@ public struct SpiralCalibration: Sendable, Hashable {
     public var shearTrimDeg: Double
     public var r0Mm: Double
     public var r1Mm: Double
+    /// Compensating adjustment to `r0` relative to the nominal preset (µm).
+    public var deltaR0Um: Double = 0
     /// Compensating adjustment to `r1` relative to the nominal preset (µm; negative tightens the spiral).
     public var deltaR1Um: Double
     public var bMmPerRad: Double
@@ -304,6 +306,20 @@ public enum SpiralCalibrationStore {
     public static func setShearTrimDeg(_ deg: Double, for preset: BluRayMediaPreset, defaults: UserDefaults = .standard) {
         let clamped = deg.isFinite ? min(85, max(-85, deg)) : 0
         defaults.set(clamped, forKey: key(for: preset))
+    }
+
+    private static func innerRadiusKey(for preset: BluRayMediaPreset) -> String {
+        "org.holodisc.innerRadiusTrimUm.\(preset.rawValue)"
+    }
+
+    public static func innerRadiusTrimUm(for preset: BluRayMediaPreset, defaults: UserDefaults = .standard) -> Double {
+        let v = defaults.double(forKey: innerRadiusKey(for: preset))
+        return v.isFinite ? min(0.5, max(-0.5, v)) : 0
+    }
+
+    public static func setInnerRadiusTrimUm(_ um: Double, for preset: BluRayMediaPreset, defaults: UserDefaults = .standard) {
+        let clamped = um.isFinite ? min(0.5, max(-0.5, um)) : 0
+        defaults.set(clamped, forKey: innerRadiusKey(for: preset))
     }
 }
 
@@ -347,18 +363,26 @@ public struct BluRaySpiralGeometry: Sendable {
     /// Positive `shearTrimDeg` (+20° = outer shapes leaning clockwise `/`) corresponds to
     /// `Δθ_obs = -(Δr / rRef) * tan(S)` and tightens `r1` (`Δr1 < 0`, e.g. `~-0.036 µm` at `+20°`)
     /// so encoded radial lines print straight on that spindle's physical stamper.
-    public static func solvedCalibration(preset: BluRayMediaPreset, shearTrimDeg: Double) -> SpiralCalibration {
+    public static func solvedCalibration(
+        preset: BluRayMediaPreset,
+        shearTrimDeg: Double,
+        innerRadiusTrimUm: Double = 0.0
+    ) -> SpiralCalibration {
         let clampedShear = shearTrimDeg.isFinite ? min(85.0, max(-85.0, shearTrimDeg)) : 0.0
+        let clampedR0Um = innerRadiusTrimUm.isFinite ? min(0.5, max(-0.5, innerRadiusTrimUm)) : 0.0
         let r0 = preset.innerRadiusMm
+        let r0Adj = r0 + clampedR0Um * 1e-3
         let r1Nom = preset.outerRadiusMm
         let fmt = preset.discFormat
         let trackLengthMm = fmt.totalTrackLengthMm
         let bNom = solveB(r0: r0, r1: r1Nom, trackLengthMm: trackLengthMm)
 
         guard abs(clampedShear) >= 1e-12 else {
+            let bAdj = abs(clampedR0Um) < 1e-12 ? bNom : solveB(r0: r0Adj, r1: r1Nom, trackLengthMm: trackLengthMm)
             return SpiralCalibration(
-                preset: preset, shearTrimDeg: 0, r0Mm: r0, r1Mm: r1Nom, deltaR1Um: 0,
-                bMmPerRad: bNom, trackPitchUm: bNom * 2 * .pi * 1000
+                preset: preset, shearTrimDeg: 0, r0Mm: r0Adj, r1Mm: r1Nom,
+                deltaR0Um: clampedR0Um, deltaR1Um: 0,
+                bMmPerRad: bAdj, trackPitchUm: bAdj * 2 * .pi * 1000
             )
         }
 
@@ -396,12 +420,13 @@ public struct BluRaySpiralGeometry: Sendable {
         }
 
         let r1Adj = r1Nom + bestDeltaMm
-        let bAdj = solveB(r0: r0, r1: r1Adj, trackLengthMm: trackLengthMm)
+        let bAdj = solveB(r0: r0Adj, r1: r1Adj, trackLengthMm: trackLengthMm)
         return SpiralCalibration(
             preset: preset,
             shearTrimDeg: clampedShear,
-            r0Mm: r0,
+            r0Mm: r0Adj,
             r1Mm: r1Adj,
+            deltaR0Um: clampedR0Um,
             deltaR1Um: bestDeltaMm * 1000.0,
             bMmPerRad: bAdj,
             trackPitchUm: bAdj * 2 * .pi * 1000.0
@@ -424,12 +449,12 @@ public struct BluRaySpiralGeometry: Sendable {
         self.init(r0: r0, r1: r1, b: solvedB, shearTrimDeg: shearTrimDeg, format: format)
     }
 
-    public init(preset: BluRayMediaPreset = .verbatimHTL, shearTrimDeg: Double = 0) {
+    public init(preset: BluRayMediaPreset = .verbatimHTL, shearTrimDeg: Double = 0, innerRadiusTrimUm: Double = 0) {
         let fmt = preset.discFormat
-        if abs(shearTrimDeg) < 1e-12 {
+        if abs(shearTrimDeg) < 1e-12 && abs(innerRadiusTrimUm) < 1e-12 {
             self.init(r0: preset.innerRadiusMm, r1: preset.outerRadiusMm, shearTrimDeg: 0, format: fmt)
         } else {
-            let cal = Self.solvedCalibration(preset: preset, shearTrimDeg: shearTrimDeg)
+            let cal = Self.solvedCalibration(preset: preset, shearTrimDeg: shearTrimDeg, innerRadiusTrimUm: innerRadiusTrimUm)
             self.init(r0: cal.r0Mm, r1: cal.r1Mm, b: cal.bMmPerRad, shearTrimDeg: cal.shearTrimDeg, format: fmt)
         }
     }

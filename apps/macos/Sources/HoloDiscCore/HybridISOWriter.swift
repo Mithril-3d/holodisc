@@ -1352,7 +1352,8 @@ final class ParallelClusterPipeline: @unchecked Sendable {
         self.mediaMaxLBA = sortedMedia.last.map { $0.start + $0.sectors - 1 } ?? -1
 
         let spiral = BluRaySpiralGeometry(preset: writer.project.mediaPreset,
-                                          shearTrimDeg: writer.project.spiralShearTrimDeg)
+                                          shearTrimDeg: writer.project.spiralShearTrimDeg,
+                                          innerRadiusTrimUm: writer.project.innerRadiusTrimUm)
         let endBit = Double(writer.plan.totalClusters) * Double(BD.channelBitsPerRUB)
         let covered = spiral.r0...max(spiral.r0 + 1e-9, spiral.point(atChannelBit: endBit).radiusMm)
         self.lut = PreparedFieldLUT(writer: writer, spiral: spiral, covered: covered,
@@ -1694,7 +1695,8 @@ public final class ClusterStream {
     static func scalarReferenceCluster(writer: HybridISOWriter, clusterIndex c: Int) throws -> [UInt8] {
         let field = writer.field
         let spiral = BluRaySpiralGeometry(preset: writer.project.mediaPreset,
-                                          shearTrimDeg: writer.project.spiralShearTrimDeg)
+                                          shearTrimDeg: writer.project.spiralShearTrimDeg,
+                                          innerRadiusTrimUm: writer.project.innerRadiusTrimUm)
         let endBit = Double(writer.plan.totalClusters) * Double(BD.channelBitsPerRUB)
         let covered = spiral.r0...max(spiral.r0 + 1e-9, spiral.point(atChannelBit: endBit).radiusMm)
         let directPhysical = writer.plan.usesDirectPhysicalRadius

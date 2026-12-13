@@ -119,6 +119,7 @@ final class StudioModel {
         p.renderStyle = .stereoParallax3D
         p.stereoViewPreset = .continuousFullBand8
         p.spiralShearTrimDeg = SpiralCalibrationStore.shearTrimDeg(for: p.mediaPreset)
+        p.innerRadiusTrimUm = SpiralCalibrationStore.innerRadiusTrimUm(for: p.mediaPreset)
         return p
     }
 
@@ -1100,16 +1101,19 @@ final class StudioModel {
         guard project.mediaPreset != preset else { return }
         checkpoint()
         let trim = SpiralCalibrationStore.shearTrimDeg(for: preset)
+        let r0Trim = SpiralCalibrationStore.innerRadiusTrimUm(for: preset)
         suppressNextEqualityCheck = true
         suppressNextRecompute = true
         var next = project
         next.mediaPreset = preset
         next.spiralShearTrimDeg = trim
+        next.innerRadiusTrimUm = r0Trim
         project = next
         suppressNextEqualityCheck = false
         suppressNextRecompute = false
         fullFieldSnapshot?.mediaPreset = preset
         fullFieldSnapshot?.spiralShearTrimDeg = trim
+        fullFieldSnapshot?.innerRadiusTrimUm = r0Trim
     }
 
     /// Update and persist per-spindle spiral straightness calibration for the active media preset.
@@ -1126,12 +1130,28 @@ final class StudioModel {
         }
     }
 
+    /// Update and persist per-spindle inner start radius (r0) trim in µm for the active media preset.
+    func setInnerRadiusTrimUm(_ um: Double) {
+        let rounded = (um * 1000.0).rounded() / 1000.0
+        let clamped = rounded.isFinite ? min(0.5, max(-0.5, rounded)) : 0.0
+        SpiralCalibrationStore.setInnerRadiusTrimUm(clamped, for: project.mediaPreset)
+        if abs(project.innerRadiusTrimUm - clamped) > 1e-9 {
+            suppressNextEqualityCheck = true
+            suppressNextRecompute = true
+            project.innerRadiusTrimUm = clamped
+            suppressNextEqualityCheck = false
+            suppressNextRecompute = false
+            fullFieldSnapshot?.innerRadiusTrimUm = clamped
+        }
+    }
+
     /// Load the 30-second Quick 7 mm calibration spoke pattern onto the canvas (undoable via ⌘Z).
     func previewCalibrationSpokes() {
         checkpoint()
         project = DiscProject.calibrationSpokes(
             preset: project.mediaPreset,
-            shearTrimDeg: project.spiralShearTrimDeg
+            shearTrimDeg: project.spiralShearTrimDeg,
+            innerRadiusTrimUm: project.innerRadiusTrimUm
         )
         selection = nil
         mode = .design
