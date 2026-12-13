@@ -45,6 +45,12 @@ targets:
           if [ -d "${MACOS_ROOT}/Sources/HoloDiscMac/Resources/AppIcons" ]; then
             cp -f "${MACOS_ROOT}/Sources/HoloDiscMac/Resources/AppIcons/"*.png "${RES_DIR}/AppIcons/"
           fi
+          for lproj in en.lproj ja.lproj; do
+            if [ -d "${MACOS_ROOT}/Sources/HoloDiscMac/Resources/${lproj}" ]; then
+              rm -rf "${RES_DIR}/${lproj}"
+              cp -R "${MACOS_ROOT}/Sources/HoloDiscMac/Resources/${lproj}" "${RES_DIR}/${lproj}"
+            fi
+          done
 
           ICON_COMPOSER_SRC="${MACOS_ROOT}/Design/AppIcons/04-Cute-Cat-Scan-BDR.icon"
           if [ -d "${ICON_COMPOSER_SRC}" ] && command -v actool >/dev/null 2>&1; then

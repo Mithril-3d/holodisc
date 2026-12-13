@@ -15,10 +15,10 @@ enum HoloDiscAppIcon: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var label: String {
         switch self {
-        case .catScan: "Obsidian Cat"
-        case .sculptedCharms: "Rose Charms"
-        case .cosmicSaturn: "Cobalt Saturn"
-        case .luminousSparkles: "Silver Sparkles"
+        case .catScan: L10n.tr("Obsidian Cat")
+        case .sculptedCharms: L10n.tr("Rose Charms")
+        case .cosmicSaturn: L10n.tr("Cobalt Saturn")
+        case .luminousSparkles: L10n.tr("Silver Sparkles")
         }
     }
 
@@ -199,9 +199,9 @@ enum HoloDiscAppearance: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var label: String {
         switch self {
-        case .system: "System"
-        case .light: "Light"
-        case .dark: "Dark"
+        case .system: L10n.tr("System")
+        case .light: L10n.tr("Light")
+        case .dark: L10n.tr("Dark")
         }
     }
 
@@ -373,6 +373,6 @@ private struct AppIconOptionTile: View {
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
-        .accessibilityLabel("Use \(icon.label) as the HoloDisc app icon")
+        .accessibilityLabel(L10n.fmt("Use %@ as the HoloDisc app icon", icon.label))
     }
 }

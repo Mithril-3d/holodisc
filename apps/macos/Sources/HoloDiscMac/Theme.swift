@@ -193,7 +193,7 @@ struct DestructiveMenuLabel: View {
     }
 
     private var redAttributedTitle: AttributedString {
-        var str = AttributedString(title)
+        var str = AttributedString(L10n.tr(title))
         str.foregroundColor = NSColor.systemRed
         return str
     }
@@ -201,7 +201,7 @@ struct DestructiveMenuLabel: View {
     private var redSymbolImage: NSImage? {
         let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .regular)
             .applying(NSImage.SymbolConfiguration(paletteColors: [.systemRed]))
-        guard let base = NSImage(systemSymbolName: systemImage, accessibilityDescription: title)?
+        guard let base = NSImage(systemSymbolName: systemImage, accessibilityDescription: L10n.tr(title))?
             .withSymbolConfiguration(config) else { return nil }
         base.isTemplate = false
         return base
@@ -389,14 +389,14 @@ struct HelpInfoIcon: View {
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
-        .accessibilityLabel("Help")
-        .accessibilityHint(text)
+        .accessibilityLabel(L10n.tr("Help"))
+        .accessibilityHint(L10n.tr(text))
         .opacity(isShown ? 1 : 0)
         .allowsHitTesting(isShown)
         .accessibilityHidden(!isShown)
         .animation(.easeOut(duration: 0.12), value: isShown)
         .popover(isPresented: $showingPopover, arrowEdge: .top) {
-            Text(text)
+            Text(L10n.tr(text))
                 .font(Theme.caption)
                 .foregroundStyle(.primary)
                 .multilineTextAlignment(.leading)
@@ -431,7 +431,7 @@ struct InspectorResetButton: View {
         }
         .buttonStyle(.plain)
         .onHover { buttonHovered = $0 }
-        .accessibilityLabel(help)
+        .accessibilityLabel(L10n.tr(help))
         .opacity(visible ? 1 : 0)
         .allowsHitTesting(visible)
         .accessibilityHidden(!visible)
@@ -499,7 +499,7 @@ struct InspectorSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 4) {
-                Text(title)
+                Text(L10n.tr(title))
                     .font(Theme.sectionHeader)
                     .foregroundStyle(.primary)
                 if let help {
@@ -509,7 +509,7 @@ struct InspectorSection<Content: View>: View {
                 if let onReset {
                     InspectorResetButton(
                         visible: hovered && isModified,
-                        help: resetHelp ?? "Reset \(title) to Default",
+                        help: resetHelp ?? L10n.fmt("Reset %@ to Default", L10n.tr(title)),
                         action: onReset
                     )
                 }
@@ -537,7 +537,7 @@ struct Card<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(title)
+                Text(L10n.tr(title))
                     .font(Theme.sectionHeader)
                     .foregroundStyle(.primary)
                 Spacer()
@@ -579,7 +579,7 @@ struct FieldGroup<Accessory: View, Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
-                Text(title)
+                Text(L10n.tr(title))
                     .font(Theme.subsectionHeader)
                     .foregroundStyle(.secondary)
                 if let help {
@@ -589,7 +589,7 @@ struct FieldGroup<Accessory: View, Content: View>: View {
                 if let onReset {
                     InspectorResetButton(
                         visible: hovered && isModified,
-                        help: "Reset \(title) to Default",
+                        help: L10n.fmt("Reset %@ to Default", L10n.tr(title)),
                         action: onReset
                     )
                 }
@@ -636,7 +636,7 @@ struct InstrumentSlider: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .center, spacing: 4) {
-                Text(label)
+                Text(L10n.tr(label))
                     .font(Theme.label)
                     .foregroundStyle(.primary)
                 if let help {
@@ -646,7 +646,7 @@ struct InstrumentSlider: View {
                 if let defaultValue {
                     InspectorResetButton(
                         visible: hovered && isModified,
-                        help: "Reset \(label) to Default"
+                        help: L10n.fmt("Reset %@ to Default", L10n.tr(label))
                     ) {
                         value = defaultValue
                     }
@@ -677,11 +677,11 @@ struct Readout: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(label)
+            Text(L10n.tr(label))
                 .font(Theme.label)
                 .foregroundStyle(.secondary)
             Spacer(minLength: 8)
-            Text(value)
+            Text(L10n.tr(value))
                 .font(Theme.readout)
                 .foregroundStyle(color)
                 .multilineTextAlignment(.trailing)
@@ -712,7 +712,7 @@ struct NativeBanner: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(color)
                 .padding(.top, 1)
-            Text(text)
+            Text(L10n.tr(text))
                 .font(Theme.label)
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -748,7 +748,7 @@ struct QuietDisclosure<Content: View>: View {
                 }
             } label: {
                 HStack(spacing: 8) {
-                    Text(title)
+                    Text(L10n.tr(title))
                         .font(Theme.subsectionHeader)
                         .foregroundStyle(expanded ? .primary : .secondary)
                         .lineLimit(1)
@@ -771,8 +771,8 @@ struct QuietDisclosure<Content: View>: View {
             }
             .buttonStyle(.plain)
             .onHover { hovered = $0 }
-            .accessibilityLabel(title)
-            .accessibilityValue(expanded ? "Expanded" : "Collapsed")
+            .accessibilityLabel(L10n.tr(title))
+            .accessibilityValue(expanded ? L10n.tr("Expanded") : L10n.tr("Collapsed"))
 
             if expanded {
                 VStack(alignment: .leading, spacing: 10) {
@@ -808,7 +808,7 @@ struct StatusPill: View {
                 Image(systemName: symbol)
                     .font(.system(size: 10, weight: .semibold))
             }
-            Text(text)
+            Text(L10n.tr(text))
                 .font(.system(size: 11, weight: .medium))
                 .lineLimit(1)
         }
@@ -843,7 +843,7 @@ struct ChipButton: View {
                     Image(systemName: symbol)
                         .font(.system(size: 11, weight: .medium))
                 }
-                Text(title)
+                Text(L10n.tr(title))
                     .font(.system(size: 11.5, weight: selected ? .semibold : .medium))
                     .lineLimit(1)
             }
@@ -916,7 +916,7 @@ struct SegmentedRow<Value: Hashable>: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSSegmentedControl {
         let control = NSSegmentedControl(
-            labels: options.map(\.label),
+            labels: options.map { L10n.tr($0.label) },
             trackingMode: .selectOne,
             target: context.coordinator,
             action: #selector(Coordinator.changed(_:))
@@ -924,7 +924,7 @@ struct SegmentedRow<Value: Hashable>: NSViewRepresentable {
         control.segmentDistribution = (equalWidth || options.count <= 2) ? .fillEqually : .fillProportionally
         control.setContentHuggingPriority(.defaultLow, for: .horizontal)
         control.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        control.setAccessibilityLabel(title)
+        control.setAccessibilityLabel(L10n.tr(title))
         return control
     }
 
@@ -932,8 +932,11 @@ struct SegmentedRow<Value: Hashable>: NSViewRepresentable {
         context.coordinator.parent = self
         if control.segmentCount != options.count { control.segmentCount = options.count }
         control.segmentDistribution = (equalWidth || options.count <= 2) ? .fillEqually : .fillProportionally
-        for (index, option) in options.enumerated() where control.label(forSegment: index) != option.label {
-            control.setLabel(option.label, forSegment: index)
+        for (index, option) in options.enumerated() {
+            let localized = L10n.tr(option.label)
+            if control.label(forSegment: index) != localized {
+                control.setLabel(localized, forSegment: index)
+            }
         }
         control.selectedSegment = options.firstIndex { $0.value == selection } ?? -1
         control.isEnabled = context.environment.isEnabled

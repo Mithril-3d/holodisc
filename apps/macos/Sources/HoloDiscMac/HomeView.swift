@@ -9,7 +9,7 @@ enum HomeViewMode: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
     var symbol: String { self == .grid ? "square.grid.2x2" : "list.bullet" }
-    var label: String { self == .grid ? "Grid View" : "List View" }
+    var label: String { L10n.tr(self == .grid ? "Grid View" : "List View") }
 }
 
 /// Minimal starting Home menu showing live 3D Metal disc thumbnail previews
@@ -242,8 +242,8 @@ struct HomeView: View {
         let isHovered = hoveredID == entry.id
         let isConfirmingRemove = confirmingRemoveID == entry.id
         let thumb = thumbnails.thumbnail(for: entry)
-        let layers = "\(entry.layerCount) layer\(entry.layerCount == 1 ? "" : "s")"
-        let meta = entry.isAutosave ? "\(layers) · Autosave" : "\(layers) · \(entry.renderStyle.creativeLabel)"
+        let layers = entry.layerCount == 1 ? L10n.tr("1 layer") : L10n.fmt("%d layers", entry.layerCount)
+        let meta = entry.isAutosave ? "\(layers) · \(L10n.tr("Autosave"))" : "\(layers) · \(L10n.tr(entry.renderStyle.creativeLabel))"
         let relativeDate = Self.relativeDateFormatter.localizedString(for: entry.savedAt, relativeTo: Date())
 
         return HStack(spacing: 12) {
@@ -393,8 +393,8 @@ struct HomeView: View {
         let isHovered = hoveredID == entry.id
         let isConfirmingRemove = confirmingRemoveID == entry.id
         let thumb = thumbnails.thumbnail(for: entry)
-        let layers = "\(entry.layerCount) layer\(entry.layerCount == 1 ? "" : "s")"
-        let meta = entry.isAutosave ? "\(layers) · Autosave" : layers
+        let layers = entry.layerCount == 1 ? L10n.tr("1 layer") : L10n.fmt("%d layers", entry.layerCount)
+        let meta = entry.isAutosave ? "\(layers) · \(L10n.tr("Autosave"))" : layers
         let relativeDate = Self.relativeDateFormatter.localizedString(for: entry.savedAt, relativeTo: Date())
 
         return VStack(alignment: .leading, spacing: 0) {
@@ -592,7 +592,7 @@ private struct HomeGlassActionButton: View {
             glassBody
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(accessibilityLabel ?? title ?? "")
+        .accessibilityLabel(L10n.tr(accessibilityLabel ?? title ?? ""))
         .onHover { hovered = $0 }
     }
 
@@ -604,7 +604,7 @@ private struct HomeGlassActionButton: View {
                     .font(.system(size: isIconOnly ? 13 : 12, weight: isIconOnly ? .medium : .semibold))
             }
             if let title {
-                Text(title)
+                Text(L10n.tr(title))
                     .font(.system(size: 13, weight: prominent ? .semibold : .medium))
             }
         }

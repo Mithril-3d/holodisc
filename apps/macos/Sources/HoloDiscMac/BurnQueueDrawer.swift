@@ -20,21 +20,21 @@ struct BurnQueueDrawer: View {
     private var statusTitle: String {
         let title = model.burnProjectTitle.isEmpty ? model.project.title : model.burnProjectTitle
         if isCompleted {
-            return drive.isVirtual ? "Dry-Run Done · \(title)" : "Burn Done · \(title)"
+            return drive.isVirtual ? L10n.fmt("Dry-Run Done · %@", title) : L10n.fmt("Burn Done · %@", title)
         }
         if model.burnCancelling {
-            return "Cancelling · \(title)"
+            return L10n.fmt("Cancelling · %@", title)
         }
         if model.burnPreparing {
-            return "Preparing · \(title)"
+            return L10n.fmt("Preparing · %@", title)
         }
         if case .failed = model.burnProgress?.stage {
-            return "Burn Failed · \(title)"
+            return L10n.fmt("Burn Failed · %@", title)
         }
         if case .cancelled = model.burnProgress?.stage {
-            return "Burn Cancelled · \(title)"
+            return L10n.fmt("Burn Cancelled · %@", title)
         }
-        return drive.isVirtual ? "Dry-Run · \(title)" : "Burning · \(title)"
+        return drive.isVirtual ? L10n.fmt("Dry-Run · %@", title) : L10n.fmt("Burning · %@", title)
     }
 
     var body: some View {
@@ -140,7 +140,7 @@ struct BurnQueueDrawer: View {
         let map = model.burnedMap ?? model.project.radialMap()
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                Text(model.burnPreparing ? "Building full-res hologram…" : (p?.stage.label ?? "Preparing…"))
+                Text(model.burnPreparing ? L10n.tr("Building full-res hologram…") : (p.map { L10n.tr($0.stage.label) } ?? L10n.tr("Preparing…")))
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(.primary)
                     .lineLimit(2)
@@ -182,7 +182,7 @@ struct BurnQueueDrawer: View {
                 .tint(Theme.accent)
 
                 if isActive {
-                    Button(model.burnCancelling ? "Stopping…" : "Stop", role: .destructive) {
+                    Button(model.burnCancelling ? L10n.tr("Stopping…") : L10n.tr("Stop"), role: .destructive) {
                         model.cancelBurn()
                     }
                     .controlSize(.small)
@@ -233,13 +233,13 @@ struct BurnQueueDrawer: View {
             return nil
         }
         if model.burnPreparing {
-            return "Generating optical master…"
+            return L10n.tr("Generating optical master…")
         }
-        guard let p = model.burnProgress else { return "Starting…" }
+        guard let p = model.burnProgress else { return L10n.tr("Starting…") }
         let pct = Int((fraction * 100).rounded())
         if let eta = BurnSheetView.etaText(p, receivedAt: model.burnProgressReceivedAt, now: now) {
             return "\(pct)% · \(eta)"
         }
-        return "\(pct)% · \(p.stage.label)"
+        return "\(pct)% · \(L10n.tr(p.stage.label))"
     }
 }

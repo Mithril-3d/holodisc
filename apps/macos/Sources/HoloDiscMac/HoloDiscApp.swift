@@ -57,12 +57,12 @@ public struct HoloDiscApp: App {
                     .disabled(model.showHome)
                 Menu("Add Shape") {
                     ForEach(ParametricShape.standardShapes) { shape in
-                        Button(shape.label) { model.addShape(shape) }
+                        Button(L10n.tr(shape.label)) { model.addShape(shape) }
                     }
                     Divider()
                     Section("Platonic Solids") {
                         ForEach(ParametricShape.platonicSolids) { shape in
-                            Button(shape.label) { model.addShape(shape) }
+                            Button(L10n.tr(shape.label)) { model.addShape(shape) }
                         }
                     }
                 }
@@ -104,7 +104,7 @@ public struct HoloDiscApp: App {
                     .disabled(model.showHome || !model.hasSelection)
                 Divider()
                 Menu("Templates") {
-                    ForEach(StarterTemplate.allCases) { t in Button(t.label) { model.applyTemplate(t) } }
+                    ForEach(StarterTemplate.allCases) { t in Button(L10n.tr(t.label)) { model.applyTemplate(t) } }
                 }
                 .disabled(model.showHome)
             }
@@ -232,10 +232,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if model.isBurnActive, model.burnedDrive?.isVirtual == false {
                 let burnAlert = NSAlert()
                 burnAlert.alertStyle = .critical
-                burnAlert.messageText = "A Blu-ray disc is currently burning."
-                burnAlert.informativeText = "Quitting HoloDisc before the burn finishes will abort the laser write and permanently ruin this disc."
-                burnAlert.addButton(withTitle: "Keep Burning")
-                burnAlert.addButton(withTitle: "Cancel Burn & Quit")
+                burnAlert.messageText = L10n.tr("A Blu-ray disc is currently burning.")
+                burnAlert.informativeText = L10n.tr("Quitting HoloDisc before the burn finishes will abort the laser write and permanently ruin this disc.")
+                burnAlert.addButton(withTitle: L10n.tr("Keep Burning"))
+                burnAlert.addButton(withTitle: L10n.tr("Cancel Burn & Quit"))
                 guard burnAlert.runModal() == .alertSecondButtonReturn else {
                     return .terminateCancel
                 }
@@ -253,12 +253,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard !model.saveNowSync() else { return .terminateNow }
             let alert = NSAlert()
             alert.alertStyle = .warning
-            alert.messageText = "Couldn’t save “\(model.documentName)” before quitting."
-            alert.informativeText = (model.saveFailure ?? "The project couldn’t be written to disk.")
-                + "\n\nUse Save As… to keep your changes somewhere else, or quit without saving them."
-            alert.addButton(withTitle: "Save As…")
-            alert.addButton(withTitle: "Cancel")
-            alert.addButton(withTitle: "Quit Without Saving")
+            alert.messageText = L10n.fmt("Couldn’t save “%@” before quitting.", model.documentName)
+            alert.informativeText = (model.saveFailure ?? L10n.tr("The project couldn’t be written to disk."))
+                + "\n\n" + L10n.tr("Use Save As… to keep your changes somewhere else, or quit without saving them.")
+            alert.addButton(withTitle: L10n.tr("Save As…"))
+            alert.addButton(withTitle: L10n.tr("Cancel"))
+            alert.addButton(withTitle: L10n.tr("Quit Without Saving"))
             switch alert.runModal() {
             case .alertFirstButtonReturn:
                 model.saveProjectAs()
@@ -463,7 +463,7 @@ struct ContentView: View {
         Button { model.toggleInspector() } label: {
             Label("Inspector", systemImage: "sidebar.trailing")
         }
-        .accessibilityLabel(model.showInspector ? "Hide Inspector" : "Show Inspector")
+        .accessibilityLabel(model.showInspector ? L10n.tr("Hide Inspector") : L10n.tr("Show Inspector"))
     }
 }
 
@@ -669,7 +669,7 @@ private struct BurnDiscToolbarButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
-        .accessibilityLabel("Burn Disc")
+        .accessibilityLabel(L10n.tr("Burn Disc"))
     }
 }
 
@@ -723,34 +723,34 @@ struct DriveStatusMenu: View {
     }
 
     private var label: String {
-        guard let drive = model.connectedDrive else { return "No Drive" }
-        if model.isEjecting { return "Ejecting…" }
-        if model.isBurning { return "Burning…" }
-        if model.isProbingDrive { return "Checking…" }
+        guard let drive = model.connectedDrive else { return L10n.tr("No Drive") }
+        if model.isEjecting { return L10n.tr("Ejecting…") }
+        if model.isBurning { return L10n.tr("Burning…") }
+        if model.isProbingDrive { return L10n.tr("Checking…") }
         if model.driveProbe?.ready == true && !model.selectedDrive.isVirtual {
-            return model.driveProbe?.isDVDR == true ? "DVD-R Ready" : "BD-R Ready"
+            return model.driveProbe?.isDVDR == true ? L10n.tr("DVD-R Ready") : L10n.tr("BD-R Ready")
         }
-        return drive.bsdName == nil && model.driveProbe == nil ? "Drive Empty" : "Check Disc"
+        return drive.bsdName == nil && model.driveProbe == nil ? L10n.tr("Drive Empty") : L10n.tr("Check Disc")
     }
 
     private var probeSummary: String {
-        if model.isProbingDrive { return "Checking disc…" }
+        if model.isProbingDrive { return L10n.tr("Checking disc…") }
         if let probe = model.driveProbe {
-            if probe.ready { return "Blank \(probe.profileName) · ready to burn" }
+            if probe.ready { return L10n.fmt("Blank %@ · ready to burn", probe.profileName) }
             var issues: [String] = [probe.profileName]
-            if !probe.isBlank { issues.append("not blank") }
-            if !probe.zeroSpareAreas { issues.append("spare areas") }
-            if probe.trackStartLBA != 0 { issues.append("track not at LBA 0") }
-            if !probe.nwaValid || probe.nextWritableAddress != 0 { issues.append("not writable from LBA 0") }
-            if !probe.isSingleLayerCapacity { issues.append("not 25 GB single-layer") }
+            if !probe.isBlank { issues.append(L10n.tr("not blank")) }
+            if !probe.zeroSpareAreas { issues.append(L10n.tr("spare areas")) }
+            if probe.trackStartLBA != 0 { issues.append(L10n.tr("track not at LBA 0")) }
+            if !probe.nwaValid || probe.nextWritableAddress != 0 { issues.append(L10n.tr("not writable from LBA 0")) }
+            if !probe.isSingleLayerCapacity { issues.append(L10n.tr("not 25 GB single-layer")) }
             return issues.joined(separator: " · ")
         }
-        return model.driveProbeError ?? "Not probed yet"
+        return model.driveProbeError ?? L10n.tr("Not probed yet")
     }
 
     private var helpText: String {
         guard let drive = model.connectedDrive else {
-            return "No optical drive connected · burns run as a Virtual Dry-Run"
+            return L10n.tr("No optical drive connected · burns run as a Virtual Dry-Run")
         }
         return "\(drive.displayName) · \(probeSummary)"
     }
@@ -785,7 +785,7 @@ struct DriveStatusMenu: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .accessibilityLabel("Optical drive status: \(label)")
+        .accessibilityLabel(L10n.fmt("Optical drive status: %@", label))
         .accessibilityHint(helpText)
     }
 }

@@ -323,6 +323,13 @@ PLIST
     mkdir -p "$APP_BUNDLE/Contents/Resources/AppIcons"
     cp "$APP_ICONS_SRC"/*.png "$APP_BUNDLE/Contents/Resources/AppIcons/"
   fi
+  for lproj in en.lproj ja.lproj; do
+    LPROJ_SRC="$ROOT_DIR/Sources/HoloDiscMac/Resources/$lproj"
+    if [ -d "$LPROJ_SRC" ]; then
+      rm -rf "$APP_BUNDLE/Contents/Resources/$lproj"
+      cp -R "$LPROJ_SRC" "$APP_BUNDLE/Contents/Resources/$lproj"
+    fi
+  done
   if [ -d "$ICON_COMPOSER_SRC" ] && command -v actool >/dev/null 2>&1; then
     cp -R "$ICON_COMPOSER_SRC" "$WORK_DIR/HoloDisc.icon"
     actool "$WORK_DIR/HoloDisc.icon" \
@@ -362,6 +369,8 @@ info = {
     "CFBundleIdentifier": sys.argv[2],
     "CFBundleName": "HoloDisc",
     "CFBundleDisplayName": "HoloDisc",
+    "CFBundleDevelopmentRegion": "en",
+    "CFBundleLocalizations": ["en", "ja"],
     "CFBundleIconFile": "HoloDisc",
     "CFBundleIconName": "HoloDisc",
     "CFBundlePackageType": "APPL",

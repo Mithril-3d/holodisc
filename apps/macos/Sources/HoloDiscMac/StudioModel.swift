@@ -17,10 +17,10 @@ enum CameraAxisLock: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .free: "Free Orbit"
-        case .horizontalOnly: "Horizontal Only (Spin)"
-        case .verticalOnly: "Vertical Only (Tilt)"
-        case .locked: "Lock Camera"
+        case .free: L10n.tr("Free Orbit")
+        case .horizontalOnly: L10n.tr("Horizontal Only (Spin)")
+        case .verticalOnly: L10n.tr("Vertical Only (Tilt)")
+        case .locked: L10n.tr("Lock Camera")
         }
     }
 
@@ -35,10 +35,10 @@ enum CameraAxisLock: String, CaseIterable, Identifiable {
 
     var tooltip: String {
         switch self {
-        case .free: "Camera Axis"
-        case .horizontalOnly: "Horizontal Only"
-        case .verticalOnly: "Vertical Only"
-        case .locked: "Camera Locked"
+        case .free: L10n.tr("Camera Axis")
+        case .horizontalOnly: L10n.tr("Horizontal Only")
+        case .verticalOnly: L10n.tr("Vertical Only")
+        case .locked: L10n.tr("Camera Locked")
         }
     }
 }
@@ -48,9 +48,9 @@ enum StudioMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .design: "Design"
-        case .animate: "Motion"
-        case .mixtape: "Files"
+        case .design: L10n.tr("Design")
+        case .animate: L10n.tr("Motion")
+        case .mixtape: L10n.tr("Files")
         }
     }
     var symbol: String {
@@ -75,9 +75,9 @@ enum StereoEyePreview: String, CaseIterable, Identifiable {
     }
     var help: String {
         switch self {
-        case .left: "Preview left-eye stereo view"
-        case .center: "Center view (orbit gently to scrub stereo parallax)"
-        case .right: "Preview right-eye stereo view"
+        case .left: L10n.tr("Preview left-eye stereo view")
+        case .center: L10n.tr("Center view (orbit gently to scrub stereo parallax)")
+        case .right: L10n.tr("Preview right-eye stereo view")
         }
     }
 }
@@ -427,10 +427,10 @@ final class StudioModel {
     /// Nil for a new project that was never changed.
     var saveStateLabel: String? {
         switch saveState {
-        case .saving: "Saving…"
-        case .failed: "Not Saved"
-        case .saved: hasUnsavedChanges ? "Edited" : "Saved"
-        case .idle: hasUnsavedChanges ? "Edited" : nil
+        case .saving: L10n.tr("Saving…")
+        case .failed: L10n.tr("Not Saved")
+        case .saved: hasUnsavedChanges ? L10n.tr("Edited") : L10n.tr("Saved")
+        case .idle: hasUnsavedChanges ? L10n.tr("Edited") : nil
         }
     }
 

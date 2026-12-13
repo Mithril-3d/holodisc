@@ -727,7 +727,7 @@ private struct BurnMenuBarPopoverView: View {
 
     private func metricBlock(label: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label)
+            Text(L10n.tr(label))
                 .font(.system(size: 10.5))
                 .foregroundStyle(.secondary)
             Text(value)
@@ -737,10 +737,10 @@ private struct BurnMenuBarPopoverView: View {
     }
 
     private func remainingLabel(for snap: BurnLiveSnapshot) -> String {
-        if snap.isCompleted { return "Done" }
-        if snap.isFailed { return "Failed" }
-        if snap.isCancelled { return "Stopped" }
-        guard let rem = snap.estimatedRemainingSeconds else { return "Calculating…" }
+        if snap.isCompleted { return L10n.tr("Done") }
+        if snap.isFailed { return L10n.tr("Failed") }
+        if snap.isCancelled { return L10n.tr("Stopped") }
+        guard let rem = snap.estimatedRemainingSeconds else { return L10n.tr("Calculating…") }
         return BurnETATracker.formatRemaining(rem).replacingOccurrences(of: " left", with: "")
     }
 

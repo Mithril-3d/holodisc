@@ -35,12 +35,12 @@ struct AgentProviderRow: View {
 
     private var badgeText: String {
         if isConnectedViaOAuthOnly {
-            return "Connected"
+            return L10n.tr("Connected")
         }
         if provider == .codex, case .notInstalled = status.state {
-            return model.account.busy ? "Signing in…" : "Not signed in"
+            return model.account.busy ? L10n.tr("Signing in…") : L10n.tr("Not signed in")
         }
-        return status.badgeText
+        return L10n.tr(status.badgeText)
     }
 
     private var statusDotColor: Color {
@@ -125,7 +125,7 @@ struct AgentProviderRow: View {
                         .controlSize(.small)
                 } else {
                     if provider == .codex, case .notInstalled = status.state {
-                        Button(model.account.busy ? "Waiting…" : "Sign In…") {
+                        Button(model.account.busy ? L10n.tr("Waiting…") : L10n.tr("Sign In…")) {
                             model.account.signIn()
                         }
                         .controlSize(.small)
@@ -307,7 +307,7 @@ struct AgentOnboardingSheet: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(model.subscriptions.refreshing)
-                .accessibilityLabel("Refresh agent status")
+                .accessibilityLabel(L10n.tr("Refresh agent status"))
 
                 Spacer()
 
@@ -315,7 +315,7 @@ struct AgentOnboardingSheet: View {
                     model.completeAgentOnboarding()
                     dismiss()
                 } label: {
-                    Text(connectedCount > 0 ? "Continue" : "Get Started")
+                    Text(connectedCount > 0 ? L10n.tr("Continue") : L10n.tr("Get Started"))
                         .font(.system(size: 13, weight: .semibold))
                         .padding(.horizontal, 14)
                         .frame(minWidth: 112, minHeight: 28)

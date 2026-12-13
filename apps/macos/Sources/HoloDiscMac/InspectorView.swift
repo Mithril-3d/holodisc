@@ -1786,7 +1786,7 @@ private struct InspectorIconButton: View {
         .buttonStyle(.plain)
         .foregroundStyle(hovered ? .primary : .secondary)
         .onHover { hovered = $0 }
-        .accessibilityLabel(help)
+        .accessibilityLabel(L10n.tr(help))
     }
 }
 
@@ -1811,9 +1811,9 @@ private enum StereoProjectionChoice: String, CaseIterable, Hashable {
 
     func label(sectorCount: Int) -> String {
         switch self {
-        case .uprightTopArc: "Top Arc"
-        case .sectorUpright: "\(max(1, sectorCount))-Sector"
-        case .tangential: "Tangential"
+        case .uprightTopArc: L10n.tr("Top Arc")
+        case .sectorUpright: L10n.fmt("%d-Sector", max(1, sectorCount))
+        case .tangential: L10n.tr("Tangential")
         }
     }
 }
@@ -1834,7 +1834,7 @@ private struct InspectorActionButton: View {
             HStack(spacing: 5) {
                 Image(systemName: symbol)
                     .font(.system(size: 11.5, weight: .medium))
-                Text(title)
+                Text(L10n.tr(title))
                     .font(.system(size: 11.5, weight: .medium))
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
@@ -1855,7 +1855,7 @@ private struct InspectorActionButton: View {
         .disabled(disabled)
         .opacity(disabled ? 0.55 : 1)
         .onHover { hovered = $0 }
-        .accessibilityLabel(help)
+        .accessibilityLabel(L10n.tr(help))
     }
 }
 

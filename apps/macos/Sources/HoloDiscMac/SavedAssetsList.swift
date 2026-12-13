@@ -79,7 +79,7 @@ struct SavedAssetsList: View {
     private func section<Rows: View>(_ title: String, count: Int, @ViewBuilder rows: () -> Rows) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Text(title)
+                Text(L10n.tr(title))
                     .font(Theme.subsectionHeader)
                     .foregroundStyle(.secondary)
                 Text("\(count)")
@@ -140,7 +140,7 @@ struct SavedAssetsList: View {
             HStack(spacing: 10) {
                 SavedThumbnail(url: thumbnail, meshAsset: meshAsset, symbol: symbol)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
+                    Text(L10n.tr(title))
                         .font(Theme.labelMedium)
                         .foregroundStyle(.primary)
                         .lineLimit(1)
@@ -167,7 +167,7 @@ struct SavedAssetsList: View {
                     Image(systemName: "folder")
                 }
                 .controlSize(.small)
-                .accessibilityLabel("Reveal in Finder")
+                .accessibilityLabel(L10n.tr("Reveal in Finder"))
                 addButton(id: id, add: add)
             }
             .padding(.horizontal, 12)

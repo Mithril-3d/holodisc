@@ -17,13 +17,13 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .agents: "Agents"
-        case .mcpServer: "MCP Server"
-        case .aiServices: "AI & APIs"
-        case .models: "Depth Models"
-        case .opticalDrive: "Optical Drive"
-        case .appearance: "Appearance"
-        case .about: "About"
+        case .agents: L10n.tr("Agents")
+        case .mcpServer: L10n.tr("MCP Server")
+        case .aiServices: L10n.tr("AI & APIs")
+        case .models: L10n.tr("Depth Models")
+        case .opticalDrive: L10n.tr("Optical Drive")
+        case .appearance: L10n.tr("Appearance")
+        case .about: L10n.tr("About")
         }
     }
 

@@ -79,7 +79,7 @@ final class AppInstallCoordinator {
         guard !isInstalling else { return }
         isInstalling = true
         errorMessage = nil
-        installStatus = "Preparing installation…"
+        installStatus = L10n.tr("Preparing installation…")
 
         let sourceURL = Bundle.main.bundleURL.standardizedFileURL
         let destinationURL = URL(fileURLWithPath: "/Applications/HoloDisc.app")
@@ -92,7 +92,7 @@ final class AppInstallCoordinator {
                         .runningApplications(withBundleIdentifier: bundleID)
                         .filter { $0.processIdentifier != currentPID && !$0.isTerminated }
                     if !others.isEmpty {
-                        installStatus = "Closing running HoloDisc…"
+                        installStatus = L10n.tr("Closing running HoloDisc…")
                         for app in others {
                             app.terminate()
                         }
@@ -112,12 +112,12 @@ final class AppInstallCoordinator {
                     }
                 }
 
-                installStatus = "Installing to Applications…"
+                installStatus = L10n.tr("Installing to Applications…")
                 let installedURL = try await Task.detached(priority: .userInitiated) {
                     try Self.performCopy(from: sourceURL, to: destinationURL)
                 }.value
 
-                installStatus = "Opening HoloDisc…"
+                installStatus = L10n.tr("Opening HoloDisc…")
 
                 // If launched from Downloads/Desktop (writable, non-DMG), move source to Trash to avoid duplicates.
                 let sourcePath = sourceURL.path
@@ -257,9 +257,9 @@ struct InstallHoloDiscSheet: View {
 
     private var subtitle: String {
         if installer.isLaunchedFromDiskImage {
-            return "Moves HoloDisc to your Applications folder, ejects this disk image, and reopens HoloDisc."
+            return L10n.tr("Moves HoloDisc to your Applications folder, ejects this disk image, and reopens HoloDisc.")
         }
-        return "Moves HoloDisc to your Applications folder so Spotlight, updates, and .holodisc files work smoothly."
+        return L10n.tr("Moves HoloDisc to your Applications folder so Spotlight, updates, and .holodisc files work smoothly.")
     }
 
     var body: some View {
@@ -310,7 +310,7 @@ struct InstallHoloDiscSheet: View {
                         if installer.isInstalling {
                             ProgressView().controlSize(.small)
                         }
-                        Text(installer.installStatus ?? "Install & Open")
+                        Text(installer.installStatus ?? L10n.tr("Install & Open"))
                             .font(.system(size: 13.5, weight: .semibold))
                     }
                     .frame(maxWidth: .infinity)

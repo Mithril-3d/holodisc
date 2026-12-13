@@ -114,14 +114,14 @@ struct SidebarView: View {
                 Menu {
                     ForEach(ParametricShape.standardShapes) { shape in
                         Button { model.addShape(shape) } label: {
-                            Label(shape.label, systemImage: shape.symbol)
+                            Label(L10n.tr(shape.label), systemImage: shape.symbol)
                         }
                     }
                     Divider()
                     Section("Platonic Solids") {
                         ForEach(ParametricShape.platonicSolids) { shape in
                             Button { model.addShape(shape) } label: {
-                                Label(shape.label, systemImage: shape.symbol)
+                                Label(L10n.tr(shape.label), systemImage: shape.symbol)
                             }
                         }
                     }
@@ -632,7 +632,7 @@ private struct SidebarLayerRow: View {
                 Divider()
                 Button { onToggleSelectionVisibility() } label: {
                     Label(
-                        anySelectedVisible ? "Hide \(selectedCount) Layers" : "Show \(selectedCount) Layers",
+                        anySelectedVisible ? L10n.fmt("Hide %d Layers", selectedCount) : L10n.fmt("Show %d Layers", selectedCount),
                         systemImage: anySelectedVisible ? "eye.slash" : "eye"
                     )
                 }
@@ -646,7 +646,7 @@ private struct SidebarLayerRow: View {
                 .disabled(!canMoveSelectionBackward)
                 Divider()
                 Button(role: .destructive) { onDeleteSelection() } label: {
-                    DestructiveMenuLabel("Delete \(selectedCount) Layers")
+                    DestructiveMenuLabel(L10n.fmt("Delete %d Layers", selectedCount))
                 }
             } else {
                 Button { onBeginRename() } label: {
@@ -705,7 +705,7 @@ private struct SidebarQuickTile: View {
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(accentIcon ? Theme.accent : .secondary)
                     .frame(width: 14)
-                Text(title)
+                Text(L10n.tr(title))
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
@@ -723,7 +723,7 @@ private struct SidebarQuickTile: View {
         .disabled(disabled)
         .opacity(disabled ? 0.45 : 1)
         .onHover { hovered = $0 }
-        .accessibilityHint(help)
+        .accessibilityHint(L10n.tr(help))
     }
 }
 
@@ -745,7 +745,7 @@ private struct SidebarFooterButton: View {
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(accentIcon ? Theme.accent : .secondary)
                     .frame(width: 16)
-                Text(title)
+                Text(L10n.tr(title))
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(accentIcon ? .primary : .secondary)
                     .lineLimit(1)
@@ -772,7 +772,7 @@ private struct SidebarFooterButton: View {
         .disabled(disabled)
         .opacity(disabled ? 0.45 : 1)
         .onHover { hovered = $0 }
-        .accessibilityHint(help)
+        .accessibilityHint(L10n.tr(help))
     }
 }
 
@@ -837,11 +837,11 @@ private struct StarterLookRow: View {
                 .frame(width: 28, height: 28)
 
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(template.label)
+                    Text(L10n.tr(template.label))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
-                    Text(template.subtitle)
+                    Text(L10n.tr(template.subtitle))
                         .font(.system(size: 10.5))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)

@@ -46,12 +46,12 @@ struct BurnSheetView: View {
                 .frame(width: 38, height: 38)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(sessionActive ? (completed ? (drive.isVirtual ? "Virtual Dry-Run Complete" : "Burn Complete") : (drive.isVirtual ? "Virtual Laser Dry-Run" : "Burning Hologram Disc")) : "Burn Disc")
+                    Text(sessionActive ? (completed ? (drive.isVirtual ? L10n.tr("Virtual Dry-Run Complete") : L10n.tr("Burn Complete")) : (drive.isVirtual ? L10n.tr("Virtual Laser Dry-Run") : L10n.tr("Burning Hologram Disc"))) : L10n.tr("Burn Disc"))
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(.primary)
                     HStack(spacing: 5) {
                         let title = sessionActive && !model.burnProjectTitle.isEmpty ? model.burnProjectTitle : model.project.title
-                        Text("\(title) · \(model.project.renderStyle.creativeLabel) · \(estSize) (\(estTime) at \(speedDisplayLabel(speed)))")
+                        Text(L10n.fmt("%@ · %@ · %@ (%@ at %@)", title, L10n.tr(model.project.renderStyle.creativeLabel), estSize, estTime, speedDisplayLabel(speed)))
                             .font(.system(size: 12).monospacedDigit())
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -131,7 +131,7 @@ struct BurnSheetView: View {
                             Circle()
                                 .fill(completed ? Theme.ok : (burning ? Color(red: 0.48, green: 0.56, blue: 1.0) : Theme.warn))
                                 .frame(width: 7, height: 7)
-                            Text(drive.isVirtual ? "405 nm Dry-Run · \(speedDisplayLabel(speed))" : "405 nm Laser · \(speedDisplayLabel(speed))")
+                            Text(drive.isVirtual ? L10n.fmt("405 nm Dry-Run · %@", speedDisplayLabel(speed)) : L10n.fmt("405 nm Laser · %@", speedDisplayLabel(speed)))
                                 .font(.system(size: 11, weight: .medium).monospacedDigit())
                                 .foregroundStyle(.white.opacity(0.88))
                         }
@@ -154,7 +154,7 @@ struct BurnSheetView: View {
                     Spacer()
                     HStack(alignment: .bottom) {
                         let pct = Int(((completed ? 1.0 : (progress?.fraction ?? 0)) * 100).rounded())
-                        Text(model.burnPreparing ? "Building optical master…" : "\(pct)%")
+                        Text(model.burnPreparing ? L10n.tr("Building optical master…") : "\(pct)%")
                             .font(.system(size: 12, weight: .semibold).monospacedDigit())
                             .foregroundStyle(.white.opacity(0.92))
                             .contentTransition(.numericText())
@@ -360,14 +360,14 @@ struct BurnSheetView: View {
 
     private static func humanReadableProbeIssue(_ raw: String?, driveName: String) -> String {
         guard let raw, !raw.isEmpty else {
-            return "Insert a blank 25 GB single-layer BD-R disc into \(driveName)."
+            return L10n.fmt("Insert a blank 25 GB single-layer BD-R disc into %@.", driveName)
         }
         let lower = raw.lowercased()
         if lower.contains("medium not present") || lower.contains("no medium") {
-            return "No blank disc in \(driveName) — insert a blank 25 GB BD-R to burn."
+            return L10n.fmt("No blank disc in %@ — insert a blank 25 GB BD-R to burn.", driveName)
         }
         if lower.contains("becoming ready") || lower.contains("in process of becoming ready") {
-            return "\(driveName) is spinning up the disc — wait a moment and click Refresh."
+            return L10n.fmt("%@ is spinning up the disc — wait a moment and click Refresh.", driveName)
         }
         return raw
     }
@@ -732,7 +732,7 @@ struct BurnSheetView: View {
                 .disabled(burning)
                 .fixedSize()
             } else if burning {
-                Button(model.burnCancelling ? "Cancelling…" : "Cancel Burn", role: .destructive) {
+                Button(model.burnCancelling ? L10n.tr("Cancelling…") : L10n.tr("Cancel Burn"), role: .destructive) {
                     model.cancelBurn()
                 }
                 .disabled(model.burnCancelling)
@@ -819,14 +819,14 @@ struct BurnSheetView: View {
     static func etaText(_ p: BurnProgress, receivedAt: Date = Date(), now: Date = Date()) -> String? {
         switch p.stage {
         case .probing, .settingSpeed, .calibrating:
-            return "Preparing…"
+            return L10n.tr("Preparing…")
         case .writing:
             let gap = max(0, now.timeIntervalSince(receivedAt))
-            if gap >= BurnETATracker.windowSeconds { return "Waiting for drive…" }
-            guard let eta = p.estimatedRemainingSeconds else { return "Estimating ETA…" }
+            if gap >= BurnETATracker.windowSeconds { return L10n.tr("Waiting for drive…") }
+            guard let eta = p.estimatedRemainingSeconds else { return L10n.tr("Estimating ETA…") }
             return BurnETATracker.formatRemaining(gap >= 2 ? eta + gap : eta)
         case .synchronizing, .closingTrack, .finalizing:
-            return "Finalizing…"
+            return L10n.tr("Finalizing…")
         case .completed, .cancelled, .failed:
             return nil
         }
