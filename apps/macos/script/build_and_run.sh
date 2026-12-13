@@ -21,7 +21,7 @@ DIST_DIR="$ROOT_DIR/dist"
 APP_BUNDLE="$DIST_DIR/HoloDisc.app"
 APP_BINARY="$APP_BUNDLE/Contents/MacOS/HoloDisc"
 BUNDLE_ID="org.holodisc.studio"
-HOLODISC_VERSION="${HOLODISC_VERSION:-2.1.0}"
+HOLODISC_VERSION="${HOLODISC_VERSION:-2.1.1-ja}"
 WORK_DIR="$(mktemp -d /tmp/holodisc-mac-build.XXXXXX)"
 cleanup() { rm -rf "$WORK_DIR"; }
 trap cleanup EXIT
