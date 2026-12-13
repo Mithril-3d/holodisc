@@ -120,9 +120,9 @@ final class AgentSubscriptionsStudio {
             try script.write(to: url, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
             NSWorkspace.shared.open(url)
-            actionNotice = "Opened Terminal for \(provider.displayName) sign-in. Click Refresh once authenticated."
+            actionNotice = L10n.fmt("Opened Terminal for %@ sign-in. Click Refresh once authenticated.", provider.displayName)
         } catch {
-            actionNotice = "Run `\(provider.loginCommand)` in Terminal, then click Refresh."
+            actionNotice = L10n.fmt("Run `%@` in Terminal, then click Refresh.", provider.loginCommand)
         }
     }
 

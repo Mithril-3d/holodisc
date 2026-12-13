@@ -228,9 +228,9 @@ extension HologramRenderStyle {
 
     var creativeLabel: String {
         switch self {
-        case .stereoParallax3D: "3D Stereo"
-        case .sculpted3D: "Sculpted Relief"
-        case .crispHologram: "Crisp 2D"
+        case .stereoParallax3D: L10n.tr("3D Stereo")
+        case .sculpted3D: L10n.tr("Sculpted Relief")
+        case .crispHologram: L10n.tr("Crisp 2D")
         }
     }
 
@@ -246,11 +246,11 @@ extension HologramRenderStyle {
     var creativeDescription: String {
         switch self {
         case .stereoParallax3D:
-            "True binocular depth. Hold the disc under a single point light and watch each layer float in space."
+            L10n.tr("True binocular depth. Hold the disc under a single point light and watch each layer float in space.")
         case .sculpted3D:
-            "Carved 3D metallic sheen with smooth sculptural highlights that shimmer as you tilt."
+            L10n.tr("Carved 3D metallic sheen with smooth sculptural highlights that shimmer as you tilt.")
         case .crispHologram:
-            "High-contrast flat diffraction for sharp logos, emblems, and clean rim lettering."
+            L10n.tr("High-contrast flat diffraction for sharp logos, emblems, and clean rim lettering.")
         }
     }
 }

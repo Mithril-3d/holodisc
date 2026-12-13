@@ -298,11 +298,11 @@ public enum SpiralCalibrationStore {
     public static func shearTrimDeg(for preset: BluRayMediaPreset, defaults: UserDefaults = .standard) -> Double {
         let primary = key(for: preset)
         let v = defaults.double(forKey: primary)
-        return v.isFinite ? min(60, max(-60, v)) : 0
+        return v.isFinite ? min(85, max(-85, v)) : 0
     }
 
     public static func setShearTrimDeg(_ deg: Double, for preset: BluRayMediaPreset, defaults: UserDefaults = .standard) {
-        let clamped = deg.isFinite ? min(60, max(-60, deg)) : 0
+        let clamped = deg.isFinite ? min(85, max(-85, deg)) : 0
         defaults.set(clamped, forKey: key(for: preset))
     }
 }
@@ -348,7 +348,7 @@ public struct BluRaySpiralGeometry: Sendable {
     /// `Δθ_obs = -(Δr / rRef) * tan(S)` and tightens `r1` (`Δr1 < 0`, e.g. `~-0.036 µm` at `+20°`)
     /// so encoded radial lines print straight on that spindle's physical stamper.
     public static func solvedCalibration(preset: BluRayMediaPreset, shearTrimDeg: Double) -> SpiralCalibration {
-        let clampedShear = shearTrimDeg.isFinite ? min(60.0, max(-60.0, shearTrimDeg)) : 0.0
+        let clampedShear = shearTrimDeg.isFinite ? min(85.0, max(-85.0, shearTrimDeg)) : 0.0
         let r0 = preset.innerRadiusMm
         let r1Nom = preset.outerRadiusMm
         let fmt = preset.discFormat

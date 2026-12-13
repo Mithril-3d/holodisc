@@ -9,8 +9,8 @@ enum InspectorPanelTab: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .inspector: "Inspector"
-        case .agent: "Designer"
+        case .inspector: L10n.tr("Inspector")
+        case .agent: L10n.tr("Designer")
         }
     }
     var symbol: String {

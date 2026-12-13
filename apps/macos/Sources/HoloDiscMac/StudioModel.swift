@@ -1114,7 +1114,7 @@ final class StudioModel {
 
     /// Update and persist per-spindle spiral straightness calibration for the active media preset.
     func setSpiralShearTrimDeg(_ deg: Double) {
-        let clamped = deg.isFinite ? min(45.0, max(-45.0, deg.rounded())) : 0.0
+        let clamped = deg.isFinite ? min(85.0, max(-85.0, deg.rounded())) : 0.0
         SpiralCalibrationStore.setShearTrimDeg(clamped, for: project.mediaPreset)
         if abs(project.spiralShearTrimDeg - clamped) > 1e-9 {
             suppressNextEqualityCheck = true

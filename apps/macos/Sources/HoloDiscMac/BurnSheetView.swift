@@ -221,7 +221,7 @@ struct BurnSheetView: View {
                         : .secondary
                 )
             if let consensus, isSameProject {
-                Text("Pre-Burn Review · \(consensus.decision.label) \(String(format: "%.1f/10", consensus.averageScore))")
+                Text(L10n.fmt("Pre-Burn Review · %@ %@", L10n.tr(consensus.decision.label), String(format: "%.1f/10", consensus.averageScore)))
                     .font(.system(size: 12, weight: .medium).monospacedDigit())
                     .foregroundStyle(.primary)
             } else {
@@ -231,7 +231,7 @@ struct BurnSheetView: View {
                 HelpInfoIcon("Inspects optical diffraction and stereo depth sheets with your connected AI agents before burning.")
             }
             Spacer(minLength: 6)
-            Button(consensus != nil && isSameProject ? "View Report" : "Run Review…") {
+            Button(consensus != nil && isSameProject ? L10n.tr("View Report") : L10n.tr("Run Review…")) {
                 model.showBurnSheet = false
                 model.openReviewPanel()
             }
@@ -248,7 +248,7 @@ struct BurnSheetView: View {
     private var readinessBanner: some View {
         if model.isProbingDrive {
             NativeBanner(
-                text: "Checking \(drive.displayName) for a blank BD-R…",
+                text: L10n.fmt("Checking %@ for a blank BD-R…", drive.displayName),
                 symbol: "hourglass",
                 tone: .accent
             )
@@ -279,7 +279,7 @@ struct BurnSheetView: View {
         } else if let probe = model.driveProbe, probe.ready {
             let mediaTag = probe.mediaID.map { " (\($0))" } ?? ""
             NativeBanner(
-                text: "Ready · Blank \(probe.profileName)\(mediaTag) in \(drive.displayName).",
+                text: L10n.fmt("Ready · Blank %@%@ in %@.", probe.profileName, mediaTag, drive.displayName),
                 symbol: "checkmark.circle.fill",
                 tone: .ok
             )
@@ -287,12 +287,12 @@ struct BurnSheetView: View {
                 HStack(alignment: .center, spacing: 10) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(Theme.warn)
-                    Text("Media stock mismatch: disc is \(probe.mediaID ?? detected.label), but project uses \(model.project.mediaPreset.label). Mismatched stock swirls the hologram by ~50°.")
+                    Text(L10n.fmt("Media stock mismatch: disc is %@, but project uses %@. Mismatched stock swirls the hologram by ~50°.", probe.mediaID ?? L10n.tr(detected.label), L10n.tr(model.project.mediaPreset.label)))
                         .font(Theme.caption)
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 6)
-                    Button("Match \(Self.mediaLabel(detected))") {
+                    Button(L10n.fmt("Match %@", L10n.tr(Self.mediaLabel(detected)))) {
                         model.setMediaPreset(detected)
                     }
                     .controlSize(.small)
@@ -321,7 +321,7 @@ struct BurnSheetView: View {
             HStack(alignment: .center, spacing: 10) {
                 Image(systemName: "cube.transparent")
                     .foregroundStyle(Theme.warn)
-                Text("Render style is \(model.project.renderStyle.label) — burns flat rainbow shading with no binocular 3D stereo parallax.")
+                Text(L10n.fmt("Render style is %@ — burns flat rainbow shading with no binocular 3D stereo parallax.", L10n.tr(model.project.renderStyle.label)))
                     .font(Theme.caption)
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -445,15 +445,15 @@ struct BurnSheetView: View {
     }
 
     static func quickRingCaption(_ map: DiscRadialMap, speed: BurnSpeed, probe: DiscProbe? = nil) -> String {
-        String(format: "Fits the full disc design radially into a %.1f mm test ring (%@). Choose Full 34 mm for true 1:1 proportions.",
-               map.coveredWidthMm, durationText(map.estimatedBurnSeconds(speed: speed, probe: probe)))
+        L10n.fmt("Fits the full disc design radially into a %.1f mm test ring (%@). Choose Full 34 mm for true 1:1 proportions.",
+                 map.coveredWidthMm, durationText(map.estimatedBurnSeconds(speed: speed, probe: probe)))
     }
 
     private func speedDisplayLabel(_ speed: BurnSpeed) -> String {
         if speed == .max, let maxX = model.driveProbe?.maxWriteSpeedX {
-            return "Max (\(maxX)×)"
+            return L10n.fmt("Max (%d×)", maxX)
         }
-        return speed.label
+        return L10n.tr(speed.label)
     }
 
     @ViewBuilder
@@ -483,7 +483,7 @@ struct BurnSheetView: View {
                 help: "2× gives the sharpest diffraction; higher speeds burn faster up to your drive's limit.",
                 accessory: {
                     if let maxX = probe?.maxWriteSpeedX {
-                        Text("Drive max \(maxX)×")
+                        Text(L10n.fmt("Drive max %d×", maxX))
                             .font(Theme.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
@@ -500,7 +500,7 @@ struct BurnSheetView: View {
 
             if map.coveredWidthMm < 3.0 && !drive.isVirtual {
                 NativeBanner(
-                    text: "Written band is only \(String(format: "%.2f", map.coveredWidthMm)) mm wide — too narrow to spot cleanly on a real BD-R. Pick Quick 7 mm, Half 20 mm, or Full 34 mm.",
+                    text: L10n.fmt("Written band is only %.2f mm wide — too narrow to spot cleanly on a real BD-R. Pick Quick 7 mm, Half 20 mm, or Full 34 mm.", map.coveredWidthMm),
                     symbol: "exclamationmark.triangle.fill",
                     tone: .warn
                 )
@@ -549,7 +549,7 @@ struct BurnSheetView: View {
 
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text("Spiral Straightness Trim: \(warpText)")
+                        Text(L10n.fmt("Spiral Straightness Trim: %@", warpText))
                             .font(Theme.labelMedium.monospacedDigit())
                             .foregroundStyle(.primary)
                         Spacer()
@@ -557,17 +557,19 @@ struct BurnSheetView: View {
                             .font(Theme.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
-                    Slider(value: shearBinding, in: -45...45, step: 1)
+                    Slider(value: shearBinding, in: -85...85, step: 1)
                         .controlSize(.small)
                         .tint(Theme.accent)
                         .disabled(burning)
-                        .accessibilityLabel("Observed spiral warp in degrees")
+                        .accessibilityLabel(L10n.tr("Observed spiral warp in degrees"))
                     HStack(spacing: 6) {
+                        calibrationStepButton("-15°") { model.setSpiralShearTrimDeg(shear - 15) }
                         calibrationStepButton("-5°") { model.setSpiralShearTrimDeg(shear - 5) }
                         calibrationStepButton("-1°") { model.setSpiralShearTrimDeg(shear - 1) }
                         calibrationStepButton("0°") { model.setSpiralShearTrimDeg(0) }
                         calibrationStepButton("+1°") { model.setSpiralShearTrimDeg(shear + 1) }
                         calibrationStepButton("+5°") { model.setSpiralShearTrimDeg(shear + 5) }
+                        calibrationStepButton("+15°") { model.setSpiralShearTrimDeg(shear + 15) }
                         Spacer()
                         Button {
                             model.previewCalibrationSpokes()

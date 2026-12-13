@@ -152,7 +152,7 @@ struct AgentProviderRow: View {
             }
 
             if !isConnected, showCustomPathDisclosure {
-                QuietDisclosure("Custom \(provider.executableName) CLI path") {
+                QuietDisclosure(L10n.fmt("Custom %@ CLI path", provider.executableName)) {
                     HStack(spacing: 6) {
                         TextField(
                             "/usr/local/bin/\(provider.executableName)",

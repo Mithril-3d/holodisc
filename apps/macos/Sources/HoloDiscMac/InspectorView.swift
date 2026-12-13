@@ -79,7 +79,7 @@ struct DesignInspector: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Theme.accent)
                 .frame(width: 18)
-            Text("\(layers.count) Layers Selected")
+            Text(L10n.fmt("%d Layers Selected", layers.count))
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
@@ -865,7 +865,7 @@ struct DesignInspector: View {
                     .textFieldStyle(.roundedBorder)
 
                 HStack(spacing: 12) {
-                    Label("\(model.project.layers.count) layer\(model.project.layers.count == 1 ? "" : "s")",
+                    Label(model.project.layers.count == 1 ? L10n.tr("1 layer") : L10n.fmt("%d layers", model.project.layers.count),
                           systemImage: "square.3.layers.3d")
                     if model.project.mediaBytes > 0 {
                         Label(formatBytes(model.project.mediaBytes), systemImage: "folder")
@@ -1165,7 +1165,7 @@ struct DesignInspector: View {
                 InstrumentSlider(
                     label: "Spiral Shear Trim",
                     value: shearBinding,
-                    range: -45...45,
+                    range: -85...85,
                     step: 1,
                     help: "Fine rotational trim to straighten vertical hologram lines on burned discs.",
                     defaultValue: 0
