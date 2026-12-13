@@ -26,6 +26,7 @@ if hasMonorepoFeedback {
 
 let package = Package(
     name: "HoloDisc",
+    defaultLocalization: "en",
     platforms: [.macOS(.v14)],
     products: [
         .executable(name: "HoloDiscMac", targets: ["HoloDiscMac"]),
