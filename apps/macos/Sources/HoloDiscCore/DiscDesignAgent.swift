@@ -2053,6 +2053,7 @@ public enum DiscDesignEngine {
                 if let preset = DiscDesignEngine.mediaPreset(named: raw) {
                     project.mediaPreset = preset
                     project.spiralShearTrimDeg = calibrationLookup(preset)
+                    project.innerRadiusTrimUm = SpiralCalibrationStore.innerRadiusTrimUm(for: preset)
                 } else {
                     warn("Unknown media preset “\(raw)”.")
                 }

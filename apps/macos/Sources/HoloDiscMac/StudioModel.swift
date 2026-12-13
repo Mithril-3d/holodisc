@@ -1021,6 +1021,7 @@ final class StudioModel {
         next.discSpan = project.discSpan
         next.mediaPreset = project.mediaPreset
         next.spiralShearTrimDeg = project.spiralShearTrimDeg
+        next.innerRadiusTrimUm = project.innerRadiusTrimUm
         next.trimUnusedOuterMargin = project.trimUnusedOuterMargin
         project = next
         selection = project.layers.last?.id
