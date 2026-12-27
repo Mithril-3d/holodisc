@@ -11,8 +11,8 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
     SDKROOT: macosx
-    MARKETING_VERSION: "2.3.5"
-    CURRENT_PROJECT_VERSION: "16"
+    MARKETING_VERSION: "2.3.6"
+    CURRENT_PROJECT_VERSION: "17"
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: ""
     ENABLE_USER_SCRIPT_SANDBOXING: NO
@@ -40,19 +40,13 @@ targets:
           MACOS_ROOT="${SRCROOT}/.."
           RES_DIR="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}"
           EXEC_DIR="${TARGET_BUILD_DIR}/${EXECUTABLE_FOLDER_PATH}"
-          mkdir -p "${RES_DIR}/AppIcons" "${RES_DIR}/StarterMeshes" "${EXEC_DIR}"
+          mkdir -p "${RES_DIR}/AppIcons" "${EXEC_DIR}"
 
           if [ -d "${MACOS_ROOT}/Sources/HoloDiscMac/Resources/AppIcons" ]; then
             cp -f "${MACOS_ROOT}/Sources/HoloDiscMac/Resources/AppIcons/"*.png "${RES_DIR}/AppIcons/"
           fi
 
-          cp -f "${MACOS_ROOT}/Sources/HoloDiscCore/Resources/DrivePhoto.js" "${RES_DIR}/"
-          cp -f "${MACOS_ROOT}/Sources/HoloDiscCore/Resources/DriveTest.js" "${RES_DIR}/"
-          cp -f "${MACOS_ROOT}/Sources/HoloDiscCore/Resources/DiscTiming.js" "${RES_DIR}/"
-          cp -f "${MACOS_ROOT}/Sources/HoloDiscCore/Resources/PrintCheck.js" "${RES_DIR}/"
-          if [ -d "${MACOS_ROOT}/Sources/HoloDiscCore/Resources/StarterMeshes" ]; then
-            cp -f "${MACOS_ROOT}/Sources/HoloDiscCore/Resources/StarterMeshes/"*.hdm1 "${RES_DIR}/StarterMeshes/"
-          fi
+          bash "${MACOS_ROOT}/script/app_resources.sh" copy "${RES_DIR}"
 
           ICON_COMPOSER_SRC="${MACOS_ROOT}/Design/AppIcons/04-Cute-Cat-Scan-BDR.icon"
           if [ -d "${ICON_COMPOSER_SRC}" ] && command -v actool >/dev/null 2>&1; then

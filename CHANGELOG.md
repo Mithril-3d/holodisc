@@ -4,6 +4,12 @@ All notable changes to HoloDisc are documented in this file. Format follows [Kee
 
 ## [Unreleased]
 
+## [2.3.6] - 2026-12-27
+
+- **Send Feedback** — The Mac form now asks for your email address, so we can write back when we have a fix.
+- **Feedback button** — The word “Feedback” is no longer cut off at the top of that form.
+- **Windows and Linux** — Nothing new in the app. Keeps your version number the same as the Mac.
+
 ## [2.3.5] - 2026-12-26
 
 - **Mirrored DVDs** — DVD pictures came out as a mirror image, so text read backwards. HoloDisc now prints them the right way round on Mac, Windows and Linux. CDs and Blu-rays were never affected. Your DVD packs still work.

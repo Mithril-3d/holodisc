@@ -304,7 +304,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -euo pipefail\nMACOS_ROOT=\"${SRCROOT}/..\"\nRES_DIR=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nEXEC_DIR=\"${TARGET_BUILD_DIR}/${EXECUTABLE_FOLDER_PATH}\"\nmkdir -p \"${RES_DIR}/AppIcons\" \"${EXEC_DIR}\"\n\nif [ -d \"${MACOS_ROOT}/Sources/HoloDiscMac/Resources/AppIcons\" ]; then\n  cp -f \"${MACOS_ROOT}/Sources/HoloDiscMac/Resources/AppIcons/\"*.png \"${RES_DIR}/AppIcons/\"\nfi\n\nICON_COMPOSER_SRC=\"${MACOS_ROOT}/Design/AppIcons/04-Cute-Cat-Scan-BDR.icon\"\nif [ -d \"${ICON_COMPOSER_SRC}\" ] && command -v actool >/dev/null 2>&1; then\n  TMP_ICON=\"$(mktemp -d \"${TARGET_TEMP_DIR:-/tmp}/holodisc-icon.XXXXXX\")\"\n  trap 'rm -rf \"${TMP_ICON}\"' EXIT\n  cp -R \"${ICON_COMPOSER_SRC}\" \"${TMP_ICON}/HoloDisc.icon\"\n  actool \"${TMP_ICON}/HoloDisc.icon\" \\\n    --compile \"${RES_DIR}\" \\\n    --output-format human-readable-text \\\n    --output-partial-info-plist \"${TMP_ICON}/icon-partial.plist\" \\\n    --app-icon HoloDisc \\\n    --include-all-app-icons \\\n    --enable-on-demand-resources NO \\\n    --development-region en \\\n    --target-device mac \\\n    --minimum-deployment-target 14.0 \\\n    --platform macosx >/dev/null\nfi\n\nif [ -f \"${MACOS_ROOT}/Sources/HoloDiscMac/Resources/AppIcons/cat-scan.png\" ] && [ ! -f \"${RES_DIR}/HoloDisc.icns\" ]; then\n  ICNS_TMP=\"$(mktemp -d \"${TARGET_TEMP_DIR:-/tmp}/holodisc-icns.XXXXXX\")\"\n  ICONSET=\"${ICNS_TMP}/HoloDisc.iconset\"\n  mkdir -p \"${ICONSET}\"\n  SRC_PNG=\"${MACOS_ROOT}/Sources/HoloDiscMac/Resources/AppIcons/cat-scan.png\"\n  for s in 16 32 128 256 512; do\n    sips -z \"$s\" \"$s\" \"${SRC_PNG}\" --out \"${ICONSET}/icon_${s}x${s}.png\" >/dev/null\n    sips -z $((s * 2)) $((s * 2)) \"${SRC_PNG}\" --out \"${ICONSET}/icon_${s}x${s}@2x.png\" >/dev/null\n  done\n  iconutil -c icns \"${ICONSET}\" -o \"${RES_DIR}/HoloDisc.icns\"\n  rm -rf \"${ICNS_TMP}\"\nfi\n\nMCP_SRC=\"${BUILT_PRODUCTS_DIR}/holodisc-mcp\"\nif [ -f \"${MCP_SRC}\" ]; then\n  MCP_DST=\"${EXEC_DIR}/holodisc-mcp\"\n  cp -f \"${MCP_SRC}\" \"${MCP_DST}\"\n  chmod +x \"${MCP_DST}\"\n  if [ -n \"${EXPANDED_CODE_SIGN_IDENTITY:-}\" ] && [ \"${EXPANDED_CODE_SIGN_IDENTITY}\" != \"-\" ]; then\n    SIGN_ARGS=(--force --options runtime --sign \"${EXPANDED_CODE_SIGN_IDENTITY}\")\n    if [ -n \"${CODE_SIGN_KEYCHAIN:-}\" ]; then\n      SIGN_ARGS+=(--keychain \"${CODE_SIGN_KEYCHAIN}\")\n    fi\n    codesign \"${SIGN_ARGS[@]}\" \"${MCP_DST}\"\n  fi\nfi\n";
+			shellScript = "set -euo pipefail\nMACOS_ROOT=\"${SRCROOT}/..\"\nRES_DIR=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nEXEC_DIR=\"${TARGET_BUILD_DIR}/${EXECUTABLE_FOLDER_PATH}\"\nmkdir -p \"${RES_DIR}/AppIcons\" \"${EXEC_DIR}\"\n\nif [ -d \"${MACOS_ROOT}/Sources/HoloDiscMac/Resources/AppIcons\" ]; then\n  cp -f \"${MACOS_ROOT}/Sources/HoloDiscMac/Resources/AppIcons/\"*.png \"${RES_DIR}/AppIcons/\"\nfi\n\nbash \"${MACOS_ROOT}/script/app_resources.sh\" copy \"${RES_DIR}\"\n\nICON_COMPOSER_SRC=\"${MACOS_ROOT}/Design/AppIcons/04-Cute-Cat-Scan-BDR.icon\"\nif [ -d \"${ICON_COMPOSER_SRC}\" ] && command -v actool >/dev/null 2>&1; then\n  TMP_ICON=\"$(mktemp -d \"${TARGET_TEMP_DIR:-/tmp}/holodisc-icon.XXXXXX\")\"\n  trap 'rm -rf \"${TMP_ICON}\"' EXIT\n  cp -R \"${ICON_COMPOSER_SRC}\" \"${TMP_ICON}/HoloDisc.icon\"\n  actool \"${TMP_ICON}/HoloDisc.icon\" \\\n    --compile \"${RES_DIR}\" \\\n    --output-format human-readable-text \\\n    --output-partial-info-plist \"${TMP_ICON}/icon-partial.plist\" \\\n    --app-icon HoloDisc \\\n    --include-all-app-icons \\\n    --enable-on-demand-resources NO \\\n    --development-region en \\\n    --target-device mac \\\n    --minimum-deployment-target 14.0 \\\n    --platform macosx >/dev/null\nfi\n\nif [ -f \"${MACOS_ROOT}/Sources/HoloDiscMac/Resources/AppIcons/cat-scan.png\" ] && [ ! -f \"${RES_DIR}/HoloDisc.icns\" ]; then\n  ICNS_TMP=\"$(mktemp -d \"${TARGET_TEMP_DIR:-/tmp}/holodisc-icns.XXXXXX\")\"\n  ICONSET=\"${ICNS_TMP}/HoloDisc.iconset\"\n  mkdir -p \"${ICONSET}\"\n  SRC_PNG=\"${MACOS_ROOT}/Sources/HoloDiscMac/Resources/AppIcons/cat-scan.png\"\n  for s in 16 32 128 256 512; do\n    sips -z \"$s\" \"$s\" \"${SRC_PNG}\" --out \"${ICONSET}/icon_${s}x${s}.png\" >/dev/null\n    sips -z $((s * 2)) $((s * 2)) \"${SRC_PNG}\" --out \"${ICONSET}/icon_${s}x${s}@2x.png\" >/dev/null\n  done\n  iconutil -c icns \"${ICONSET}\" -o \"${RES_DIR}/HoloDisc.icns\"\n  rm -rf \"${ICNS_TMP}\"\nfi\n\nMCP_SRC=\"${BUILT_PRODUCTS_DIR}/holodisc-mcp\"\nif [ -f \"${MCP_SRC}\" ]; then\n  MCP_DST=\"${EXEC_DIR}/holodisc-mcp\"\n  cp -f \"${MCP_SRC}\" \"${MCP_DST}\"\n  chmod +x \"${MCP_DST}\"\n  if [ -n \"${EXPANDED_CODE_SIGN_IDENTITY:-}\" ] && [ \"${EXPANDED_CODE_SIGN_IDENTITY}\" != \"-\" ]; then\n    SIGN_ARGS=(--force --options runtime --sign \"${EXPANDED_CODE_SIGN_IDENTITY}\")\n    if [ -n \"${CODE_SIGN_KEYCHAIN:-}\" ]; then\n      SIGN_ARGS+=(--keychain \"${CODE_SIGN_KEYCHAIN}\")\n    fi\n    codesign \"${SIGN_ARGS[@]}\" \"${MCP_DST}\"\n  fi\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -444,7 +444,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -459,7 +459,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MARKETING_VERSION = 2.3.5;
+				MARKETING_VERSION = 2.3.6;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -545,7 +545,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -566,7 +566,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MARKETING_VERSION = 2.3.5;
+				MARKETING_VERSION = 2.3.6;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

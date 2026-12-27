@@ -302,7 +302,7 @@ struct ConnectionsSettingsView: View {
         #if HOLODISC_NIGHTLY
         let versionLabel = "v\(nightlyVersionLabel)"
         #else
-        let shortVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.3.5"
+        let shortVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.3.6"
         let buildNumber = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "12"
         let versionLabel = "v\(shortVersion) (\(buildNumber))"
         #endif

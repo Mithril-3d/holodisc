@@ -58,3 +58,5 @@ if PATH="$work:$PATH" HOLODISC_DEVELOPMENT_TEAM=example HOLODISC_SIGN_IDENTITY=t
 fi
 grep -Fq 'macOS SDK 27.3 or later (found 27.0)' "$work/output"
 echo 'Live Activity package checks passed.'
+
+bash "$dir/test_app_resources.sh"

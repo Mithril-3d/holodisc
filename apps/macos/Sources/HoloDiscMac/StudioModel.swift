@@ -750,7 +750,7 @@ final class StudioModel {
     @ObservationIgnored private var pendingSplatPrepSessions: [SplatPrepSession] = []
     @ObservationIgnored private var sessionOwnsAutosave = true
     #if HOLODISC_MONOREPO_FEEDBACK
-    let feedbackConfiguration = FeedbackConfiguration(appId: .holodisc)
+    let feedbackConfiguration = FeedbackConfiguration(appId: .holodisc, requiresEmail: true)
     #endif
 
     func openFeedback() {
