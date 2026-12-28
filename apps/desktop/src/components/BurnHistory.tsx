@@ -96,8 +96,8 @@ function Details({ record, report, fixedResult, format }: ReportProps & { record
       </div>
     </fieldset>}
     {print && <div className="print-check-offer">
-      <span className="burn-caption">A photo of the disc shows HoloDisc what went wrong.</span>
-      <button type="button" className="btn btn-primary" onClick={() => setChecking(print)}>{printCheckCopy.open}</button>
+      <span className="burn-caption">{t("A photo of the disc shows HoloDisc what went wrong.")}</span>
+      <button type="button" className="btn btn-primary" onClick={() => setChecking(print)}>{t(printCheckCopy.open)}</button>
     </div>}
     {checking && <PrintCheckDialog print={checking} onClose={() => setChecking(null)} />}
     {tip && <span className="burn-caption" role="status">{tip}</span>}

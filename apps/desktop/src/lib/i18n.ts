@@ -513,6 +513,71 @@ const JA_MESSAGES: Record<string, string> = {
     "スリム型 USB ドライブ（{drive}）: メディア相性や給電状況により BD-R ストリーム書き込みは 2×〜4× に自動減速することがあります。安定性重視なら 2× 推奨です。",
   "Slim USB drive ({drive}): 2× is the most tested speed for BD-R holograms; higher speeds may throttle depending on media batch.":
     "スリム型 USB ドライブ（{drive}）: BD-R ホログラムは 2× が最も実績があります。高速指定時はメディアのロットにより自動減速する場合があります。",
+
+  // v2.3.3–v2.3.6 新機能（未知BD-R確認・写真からのねじれ診断）
+  "HoloDisc doesn't know this disc. Set up a pack so it can measure one.":
+    "このディスクは未登録です。計測するためにパックをセットアップしてください。",
+  "HoloDisc doesn't know this disc. Without a pack, your picture will probably come out as thin rings.":
+    "このディスクは未登録です。パック未設定のまま焼くと、絵柄が細いリング状に崩れる可能性があります。",
+  "HoloDisc doesn't know this disc. Set up a pack, or choose Print Next again to burn anyway.":
+    "このディスクは未登録です。パックをセットアップするか、そのまま焼く場合はもう一度「次を焼く」を選んでください。",
+  "Burn anyway": "そのまま焼く",
+  "Add anyway": "そのまま追加",
+  "A photo of the disc shows HoloDisc what went wrong.":
+    "焼いたディスクの写真から、ずれの原因を診断できます。",
+  "Find the cause": "原因を診断する",
+  "Close print check": "診断を閉じる",
+  "Take a photo of the disc": "ディスクの写真を撮る",
+  "Show the whole shiny side, straight on, under one lamp. Use the back camera.":
+    "記録面全体が映るように、単一のライトの下で正面から背面カメラで撮影してください。",
+  "Choose photo": "写真を選択",
+  "Fit the circles to the disc": "円をディスクに合わせる",
+  "Drag the circles onto the disc. The big one goes on the outer edge.":
+    "円をドラッグしてディスクに重ねてください。外側の大きい円をディスク外周に合わせます。",
+  "Check my print": "焼き上がりを診断",
+  "Other photo": "別の写真を選ぶ",
+  "Let {agent} place the circles": "{agent} に円を自動配置させる",
+  "{agent} is looking at your photo…": "{agent} が写真を解析しています…",
+  "This sends the photo to {agent}.": "この写真を {agent} に送信します。",
+  "Circles placed. Adjust them if they are off.": "円を配置しました。ずれている場合は微調整してください。",
+  "Comparing your photo with the design…": "写真とデザインを比較しています…",
+  "This takes about 15 seconds. The check runs on this computer.":
+    "約 15 秒かかります。解析はこの PC 内で実行されます。",
+  "The photo doesn't show the cause": "写真から原因を特定できませんでした",
+  "HoloDisc won't guess. Try a sharper photo with less glare. Fit the circles closely. If it still can't tell, measure the disc again.":
+    "推測による変更は行いません。反射を抑えた鮮明な写真で円を正確に合わせ直すか、ディスクを再計測してください。",
+  "Fit the circles again": "円を合わせ直す",
+  "Fix this pack": "このパックを修正",
+  "Pack fixed": "パックを修正しました",
+  "“{name}” is ready for your next burn. This disc stays as it is.":
+    "「{name}」を次回書き込み用に保存しました（今回のディスク自体は変更されません）。",
+  "You changed this pack after the burn. HoloDisc will save the fix as a new pack.":
+    "書き込み後にこのパックが変更されているため、修正内容は新しいパックとして保存されます。",
+  "Your print is straight": "焼き上がりはまっすぐです",
+  "The photo matches your design. This pack is right.": "写真がデザインと一致しています。このパック設定は正常です。",
+  "Your drive answers late": "ドライブの応答遅延があります",
+  "The drive delay is wrong": "ドライブ遅延の設定が合っていません",
+  "This pack makes up for a delay your drive doesn't have. That swirled the picture.":
+    "お使いのドライブにはない遅延を補正しているため、絵柄が渦巻いています。",
+  "Your print is twisted": "絵柄がねじれています",
+  "This is a different disc": "別のディスク種類です",
+  "Your photo": "あなたの写真",
+  "Your photo, straightened": "補正後のイメージ",
+  "Your design": "元のデザイン",
+  "Not now": "今はしない",
+  "Use a larger photo of the whole disc.": "ディスク全体が写ったもう少し大きい写真を選んでください。",
+  "HoloDisc can't open this photo. Try a JPEG or PNG.": "この写真を開けません。JPEG または PNG をお試しください。",
+  "The agent couldn't find the edge. Fit the circles yourself.": "AI が外周を検出できませんでした。手動で円を合わせてください。",
+  "The check stopped. Try again.": "診断が中断されました。もう一度お試しください。",
+  "HoloDisc couldn't save the pack. Try again.": "パックを保存できませんでした。もう一度お試しください。",
+  "The photo shows only rings. There is no picture to compare. Measure this disc again before you burn another one.":
+    "リング模様しか写っておらず比較できません。次を焼く前にこのディスクを再計測してください。",
+  "No picture is visible in this photo. Tilt the disc under one small lamp and take another photo.":
+    "絵柄が写っていません。小さなライトの下でディスクを傾けて撮り直してください。",
+  "The picture is hard to see. Move the lamp to clear the glare and take another photo.":
+    "絵柄が見えにくいです。ライトの位置をずらして反射を避けて撮り直してください。",
+  "No disc found in this photo. Choose a photo of the shiny side.":
+    "ディスクが写っていません。記録面（光る側）の写真を選んでください。",
   "Burn an existing .iso image directly using the selected drive and speed":
     "保存済みの .iso イメージを現在のドライブ・速度設定でそのまま焼く",
   "Radial Disc Map": "ディスク半径マップ",
