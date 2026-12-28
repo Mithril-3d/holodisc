@@ -14,6 +14,7 @@ import {
 } from "../lib/opticalParity";
 import { saveFile } from "../lib/saveFile";
 import { useI18n } from "../lib/i18n";
+import { printAt600Dpi } from "../lib/pngDpi";
 import type { StudioDocument } from "../lib/studioTypes";
 import {
   IconClose,
@@ -1343,7 +1344,7 @@ export function ZoetropeDecalModal({
     const c = renderExportDiscCanvas(DIRECT_DISC_600_DPI_PX);
     c.toBlob((blob) => {
       if (!blob) return;
-      void exportFile(blob, `${suggestedSlug}-600dpi.png`, `600 DPI PNG (${DIRECT_DISC_600_DPI_PX}×${DIRECT_DISC_600_DPI_PX} px)`);
+      void exportFile(printAt600Dpi(blob), `${suggestedSlug}-600dpi.png`, `600 DPI PNG (${DIRECT_DISC_600_DPI_PX}×${DIRECT_DISC_600_DPI_PX} px)`);
     }, "image/png");
   }, [renderExportDiscCanvas, suggestedSlug, exportFile]);
 

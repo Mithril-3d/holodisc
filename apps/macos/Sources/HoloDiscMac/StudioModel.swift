@@ -241,11 +241,24 @@ final class StudioModel {
 
     #if HOLODISC_NIGHTLY
     private static let burnHistoryKey = "Nightly.BurnHistory.v1"
+    private static let burnedPrintsKey = "Nightly.BurnedPrints.v1"
     #else
     private static let burnHistoryKey = "BurnHistory.v1"
+    private static let burnedPrintsKey = "BurnedPrints.v1"
     #endif
     private(set) var burnHistory = BurnHistory()
     private(set) var activeHistoryID: UUID?
+    /// Pictures of the last burns, for a print check. Only on this Mac.
+    private(set) var burnedPrints = BurnedPrints()
+
+    /// A burn is finished without this copy too, so a failure here stays silent.
+    func keepPrint(_ id: UUID, of writer: HybridISOWriter) async {
+        let print = await Task.detached(priority: .utility) { BurnedPrint(id: id, writer: writer) }.value
+        guard let print, burnHistory.entries.contains(where: { $0.id == id }) else { return }
+        burnedPrints.keep(print)
+        burnedPrints.forget(except: burnHistory.entries.map(\.id))
+        defaults?.set(burnedPrints.data, forKey: Self.burnedPrintsKey)
+    }
 
     func rateBurn(_ id: UUID, _ feedback: BurnHistory.Feedback?) {
         burnHistory.rate(id, feedback)
@@ -256,6 +269,8 @@ final class StudioModel {
         burnHistory = BurnHistory()
         activeHistoryID = nil
         defaults?.removeObject(forKey: Self.burnHistoryKey)
+        burnedPrints = BurnedPrints()
+        defaults?.removeObject(forKey: Self.burnedPrintsKey)
     }
 
     // MARK: Disc profiles
@@ -367,6 +382,13 @@ final class StudioModel {
         return head.automaticPauseReason(driveProbe, currentCalibration: savedDriveCalibration)
     }
 
+    /// Shown after a first Print Next for a disc without a built-in track.
+    var unknownDiscQuestion: String? {
+        guard let driveProbe, printQueue.first?.matches(selectedDrive) == true, discProfile(for: .bdr25) == nil,
+              queue.asksAboutUnknownDisc(driveProbe) else { return nil }
+        return DiscSetupCopy.unknownDiscQueue
+    }
+
     var printQueueStatus: String {
         guard let head = printQueue.first else { return "Queue empty" }
         guard head.prepared else { return "Preparing files" }
@@ -378,6 +400,7 @@ final class StudioModel {
             return "Insert a blank disc"
         }
         guard head.accepts(driveProbe) else { return "Check write speed" }
+        if let unknownDiscQuestion { return unknownDiscQuestion }
         if automaticPauseReason != nil { return "Auto paused" }
         if autoPrint, queue.waitingForReplacement(selectedDrive, probe: driveProbe) { return "Insert another blank disc" }
         return "Ready"
@@ -400,14 +423,16 @@ final class StudioModel {
         checkpoint()
     }
 
-    func enqueuePrint(settings: PrintSettings = PrintSettings(), useCalibration: Bool = true) {
+    func enqueuePrint(settings: PrintSettings = PrintSettings(), useCalibration: Bool = true,
+                      acceptsUnknownDisc: Bool = false) {
         guard canEnqueuePrint else { return }
         do {
             let design = settings.applying(to: project)
             let item = try PrintQueueItem(project: design, document: documentToken, drive: selectedDrive,
                                           speed: writeSpeed(for: design.discFormat), eject: autoEjectAfterBurn,
                                           calibrationData: useCalibration ? savedDriveCalibration : nil,
-                                          discProfile: discProfile(for: design.discFormat))
+                                          discProfile: discProfile(for: design.discFormat),
+                                          acceptsUnknownDisc: acceptsUnknownDisc)
             queue.append(item)
             prepareQueuedFiles()
         } catch { fail(error) }
@@ -537,6 +562,7 @@ final class StudioModel {
                     self.driveProbeError = nil
                     guard auto || probe.selection == expected else { return }
                 }
+                if !auto, !target.isVirtual, let pack = self.discProfile(for: head.format) { self.queue.adopt(pack, probe: probe) }
                 let profiles = auto ? self.savedDriveCalibration : nil
                 guard let job = self.queue.reserve(head.id, drive: target, probe: probe, auto: auto,
                                                    currentCalibration: profiles) else { return }
@@ -666,7 +692,8 @@ final class StudioModel {
     var connectedProbe: DiscProbe? {
         monitoringConnectedDrive ? driveProbe : nil
     }
-    let burner = OpticalBurner()
+    let burner = StudioModel.simulatesUnknownDisc
+        ? OpticalBurner.simulated(StudioModel.unknownDiscDrive, mediaID: "VERBAT IMe") : OpticalBurner()
     @ObservationIgnored private nonisolated(unsafe) var driveMonitor: Task<Void, Never>?
     @ObservationIgnored private nonisolated(unsafe) var probeTask: Task<Void, Never>?
     /// Largest cleanly separated frame count per light (computed once in the background).
@@ -723,7 +750,7 @@ final class StudioModel {
     @ObservationIgnored private var pendingSplatPrepSessions: [SplatPrepSession] = []
     @ObservationIgnored private var sessionOwnsAutosave = true
     #if HOLODISC_MONOREPO_FEEDBACK
-    let feedbackConfiguration = FeedbackConfiguration(appId: .holodisc)
+    let feedbackConfiguration = FeedbackConfiguration(appId: .holodisc, requiresEmail: true)
     #endif
 
     func openFeedback() {
@@ -799,6 +826,7 @@ final class StudioModel {
         session = ProjectSession(store: store)
         self.defaults = defaults
         self.burnHistory = BurnHistory(data: defaults?.data(forKey: Self.burnHistoryKey))
+        burnedPrints = BurnedPrints(data: defaults?.data(forKey: Self.burnedPrintsKey))
         discProfiles = DiscProfileStore(data: defaults?.data(forKey: Self.discProfilesKey))
         if let defaults, defaults.object(forKey: Self.autoEjectAfterBurnKey) != nil {
             autoEjectAfterBurn = defaults.bool(forKey: Self.autoEjectAfterBurnKey)
@@ -2971,7 +2999,16 @@ final class StudioModel {
         return simulatesCD || env["HOLODISC_E2E_FLOW"] == "1" || env["HOLODISC_VERIFY_LIVE_ACTIVITY"] == "1"
             || CommandLine.arguments.contains("--snapshot-qa")
             || CommandLine.arguments.contains("--snapshot-disc-setup")
-            || CommandLine.arguments.contains("--snapshot-home")
+            || CommandLine.arguments.contains("--snapshot-home") || simulatesUnknownDisc
+    }()
+
+    /// These modes act like a USB burner with a Blu-ray that has no built-in track.
+    nonisolated static let simulatesUnknownDisc = CommandLine.arguments.contains("--snapshot-unknown-disc")
+        || CommandLine.arguments.contains("--snapshot-print-check")
+    nonisolated static let unknownDiscDrive: OpticalDrive = {
+        var drive = OpticalDrive.virtualDryRun
+        (drive.id, drive.vendor, drive.product, drive.isVirtual) = (42, "HOLODISC", "BD-R Simulator", false)
+        return drive
     }()
 
     /// `HOLODISC_SIMULATED_CD=1` acts like one attached drive with a blank CD, for a recording of the
@@ -2980,6 +3017,7 @@ final class StudioModel {
 
     private nonisolated static func discoverDrives() -> [OpticalDrive] {
         if simulatesCD { return [.virtualCDDryRun] }
+        if simulatesUnknownDisc { return [unknownDiscDrive, .virtualDryRun] }
         if usesVirtualDrivesOnly {
             return [.virtualCDDryRun, .virtualDVDDryRun, .virtualDryRun]
         }
@@ -3168,6 +3206,9 @@ final class StudioModel {
                 return
             }
             await self.runBurn(.writer(writer), drive: drive, speed: speed, simulated: simulated, cancellation: cancellation, eject: queued?.item.eject)
+            if !calibrationRing, self.isBurnCompleted, let id = self.activeHistoryID {
+                Task { await self.keepPrint(id, of: writer) }
+            }
             if self.isBurnCompleted, !calibrationRing, document == self.documentToken,
                snapshot.tileGrid == original.tileGrid,
                let label = TileWall.completedLabel(original: original, current: self.project, drive: drive) {

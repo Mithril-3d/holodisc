@@ -80,13 +80,13 @@ APP_BUNDLE="$DIST_DIR/HoloDisc.app"
 APP_BINARY="$APP_BUNDLE/Contents/MacOS/HoloDisc"
 BUNDLE_ID="org.holodisc.studio"
 if [ "$NIGHTLY" = 1 ]; then
-  HOLODISC_VERSION="${HOLODISC_VERSION:-2.3.3}"
+  HOLODISC_VERSION="${HOLODISC_VERSION:-2.3.7}"
   BUNDLE_ID="org.holodisc.studio.nightly"
   APP_BUNDLE="$DIST_DIR/HoloDisc Nightly.app"
   APP_BINARY="$APP_BUNDLE/Contents/MacOS/HoloDisc Nightly"
   SWIFTPM_ARCH_ARGS+=(--scratch-path "$ROOT_DIR/.build/nightly" -Xswiftc -DHOLODISC_NIGHTLY)
 fi
-HOLODISC_VERSION="${HOLODISC_VERSION:-2.3.2}"
+HOLODISC_VERSION="${HOLODISC_VERSION:-2.3.6}"
 WORK_DIR="$(mktemp -d /tmp/holodisc-mac-build.XXXXXX)"
 cleanup() { rm -rf "$WORK_DIR"; }
 trap cleanup EXIT
@@ -165,11 +165,10 @@ if [ "$USE_XCODE" -eq 1 ]; then
   DERIVED_DIR="$ROOT_DIR/.build/xcode"
 
   if command -v xcodegen >/dev/null 2>&1; then
-    if [ ! -f "$XCODE_PROJECT/project.pbxproj" ] || [ "$ROOT_DIR/Xcode/project.yml" -nt "$XCODE_PROJECT/project.pbxproj" ]; then
-      echo "▸ xcodegen generate ($ROOT_DIR/Xcode)"
-      xcodegen generate --spec "$ROOT_DIR/Xcode/project.yml" --project "$ROOT_DIR/Xcode" >/dev/null
-      rm -rf "$XCODE_PROJECT/xcuserdata" "$XCODE_PROJECT/project.xcworkspace/xcuserdata"
-    fi
+    # Always. File dates in a fresh checkout do not show which file is newer.
+    echo "▸ xcodegen generate ($ROOT_DIR/Xcode)"
+    xcodegen generate --spec "$ROOT_DIR/Xcode/project.yml" --project "$ROOT_DIR/Xcode" >/dev/null
+    rm -rf "$XCODE_PROJECT/xcuserdata" "$XCODE_PROJECT/project.xcworkspace/xcuserdata"
   fi
 
   if [ ! -f "$XCODE_PROJECT/project.pbxproj" ]; then
@@ -328,6 +327,7 @@ PLIST
     exit 1
   fi
 
+  bash "$ROOT_DIR/script/app_resources.sh" verify "$BUILT_APP"
   if [ "$WANT_ARM64" = 1 ]; then verify_live_activity "$BUILT_APP"; fi
   quit_running
   rm -rf "$APP_BUNDLE"
@@ -353,10 +353,7 @@ else
   if [ "$NIGHTLY" = 0 ]; then quit_running; fi
   rm -rf "$APP_BUNDLE"
   mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources" "$APP_BUNDLE/Contents/PlugIns"
-  cp "$ROOT_DIR/Sources/HoloDiscCore/Resources/DrivePhoto.js" "$APP_BUNDLE/Contents/Resources/"
-  cp "$ROOT_DIR/Sources/HoloDiscCore/Resources/DriveTest.js" "$APP_BUNDLE/Contents/Resources/"
-  cp "$ROOT_DIR/Sources/HoloDiscCore/Resources/DiscTiming.js" "$APP_BUNDLE/Contents/Resources/"
-  cp -R "$ROOT_DIR/Sources/HoloDiscCore/Resources/StarterMeshes" "$APP_BUNDLE/Contents/Resources/"
+  bash "$ROOT_DIR/script/app_resources.sh" copy "$APP_BUNDLE/Contents/Resources"
   cp "$BIN_DIR/HoloDiscMac" "$APP_BINARY"
   chmod +x "$APP_BINARY"
   MCP_BINARY="$APP_BUNDLE/Contents/MacOS/holodisc-mcp"
@@ -534,6 +531,7 @@ PY
     codesign "${SIGN_FLAGS[@]}" ${APP_EXTRA_FLAGS[@]+"${APP_EXTRA_FLAGS[@]}"} "$APP_BUNDLE"
   fi
   codesign --verify --deep --strict "$APP_BUNDLE"
+  bash "$ROOT_DIR/script/app_resources.sh" verify "$APP_BUNDLE"
   echo "✓ $APP_BUNDLE (SwiftPM)"
 fi
 

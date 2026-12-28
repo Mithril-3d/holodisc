@@ -4,6 +4,33 @@ All notable changes to HoloDisc are documented in this file. Format follows [Kee
 
 ## [Unreleased]
 
+## [2.3.6] - 2026-12-27
+
+- **Send Feedback** — The Mac form now asks for your email address, so we can write back when we have a fix.
+- **Feedback button** — The word “Feedback” is no longer cut off at the top of that form.
+- **Windows and Linux** — Nothing new in the app. Keeps your version number the same as the Mac.
+
+## [2.3.5] - 2026-12-26
+
+- **Mirrored DVDs** — DVD pictures came out as a mirror image, so text read backwards. HoloDisc now prints them the right way round on Mac, Windows and Linux. CDs and Blu-rays were never affected. Your DVD packs still work.
+- **Thanks** — A burn report helped us find this. If you sent one without an email address, we can't reply, so please update and try again.
+- **Not burned yet** — We checked the fix on the disc image. We haven't burned a real DVD with it. If yours still looks wrong, send a burn report.
+
+## [2.3.4] - 2026-12-25
+
+- **Find the cause** — Did your picture come out swirled or twisted? After the burn, choose **Distorted image**, press **Find the cause** and add a photo of the disc. HoloDisc compares the photo with your design and tells you what is wrong with the disc pack. Press **Fix this pack** and your next burn uses the corrected pack.
+- **Your agent can help** — A connected agent can place the circles on your photo. Without one, drag them yourself. The check itself runs on your computer.
+- **When it can't tell** — HoloDisc says so and doesn't guess. It works for discs you burn with a disc pack from this version on. It needs a picture, not only rings.
+- **Still new** — We have tested it on one real photo and many simulated ones. We haven't burned a disc with a corrected pack yet.
+
+## [2.3.3] - 2026-12-25
+
+- **Unknown Blu-rays** — Some Blu-rays printed as tight rings because HoloDisc didn't know their track. HoloDisc now stops before it burns a disc like that and offers to set up a pack. You can still burn anyway.
+- **Drive calibration** — If HoloDisc doesn't know your Blu-ray, the five-ring test now offers **Set up a pack**. Before, its button stayed gray and never worked.
+- **Burn reports** — A report now says if you used a disc pack and which track it set. It never includes the name of your pack.
+- **Windows and Linux** — A 600 DPI decal PNG now holds its print size. Before, some programs could print it too large.
+- **Windows and Linux** — Long names in the More Tools menu no longer wrap. If HoloDisc can't save a review picture, it now tells you.
+
 ## [2.3.2] - 2026-12-25
 
 - **Twisted pictures** — Some drives answer one block of data late. We saw this with an hp GT50N. A DVD pack measured in that drive swirled the picture around the hub. HoloDisc now corrects a DVD or Blu-ray pack while it measures, if it knows your discs. For other discs, or a pack you measured before, set **Drive delay** in the pack’s settings. We haven’t burned a disc with a corrected pack yet.

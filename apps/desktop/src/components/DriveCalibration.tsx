@@ -11,12 +11,15 @@ import { inspectDrivePhoto } from "@holodisc/optical/photo";
 import type { OpticalImageTag } from "../tauriBridge";
 import type { MediaPreset } from "../lib/studioTypes";
 import { useI18n } from "../lib/i18n";
+import { setupCopy } from "../lib/discSetup";
 
 type TestGuide = {
   testing: boolean;
   setTesting: (open: boolean) => void;
   chooseTest?: () => void;
   prepare?: () => void;
+  /** Offered when no test fits the disc in the drive. */
+  setUp?: () => void;
   hint: string;
 };
 
@@ -198,7 +201,7 @@ function PhotoTrial({ apply, guide, hint, writer, manualSettings }: {
   writer?: ReturnType<typeof expectedDrive>; apply?: (degrees: number) => void; guide: TestGuide; hint: string;
 }) {
   const { t } = useI18n();
-  const { testing, setTesting, chooseTest, prepare } = guide;
+  const { testing, setTesting, chooseTest, prepare, setUp } = guide;
   const [reading, setReading] = useState(false);
   const [degrees, setDegrees] = useState<number | null>(null);
   const [message, setMessage] = useState("");
@@ -271,13 +274,20 @@ function PhotoTrial({ apply, guide, hint, writer, manualSettings }: {
       </div>
     </div> : null}
     {testing ? <div className="burn-cal-guide">
-      <strong>{t("Prepare the five-ring test")}</strong>
-      <span>{t("Select your burner, insert a blank 25 GB HTL BD-R and choose a fixed speed.")}</span>
-      <span role="status">{guide.hint}</span>
-      <button type="button" className="btn btn-primary burn-cal-prepare" disabled={!prepare} onClick={prepare}>
-        <IconDisc aria-hidden="true" />{t("Prepare five-ring test…")}
-      </button>
-      <span>{t("Preparation won’t write to the disc. You’ll confirm before burning.")}</span>
+      {setUp ? <>
+        <strong role="status">{t(setupCopy.unknownDisc)}</strong>
+        <button type="button" className="btn btn-primary burn-cal-prepare" onClick={setUp}>
+          <IconDisc aria-hidden="true" />{t(setupCopy.setUp)}
+        </button>
+      </> : <>
+        <strong>{t("Prepare the five-ring test")}</strong>
+        <span>{t("Select your burner, insert a blank 25 GB HTL BD-R and choose a fixed speed.")}</span>
+        <span role="status">{guide.hint}</span>
+        <button type="button" className="btn btn-primary burn-cal-prepare" disabled={!prepare} onClick={prepare}>
+          <IconDisc aria-hidden="true" />{t("Prepare five-ring test…")}
+        </button>
+        <span>{t("Preparation won’t write to the disc. You’ll confirm before burning.")}</span>
+      </>}
 
       <details>
         <summary>{t("Advanced")}</summary>

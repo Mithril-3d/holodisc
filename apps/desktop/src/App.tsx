@@ -6,6 +6,7 @@ import { activeProfile, useProfileStore } from "./lib/discProfileStore";
 import { saveFile } from "./lib/saveFile";
 import { setupCopy } from "./lib/discSetup";
 import type { DiscProfile } from "@holodisc/optical/discProfiles";
+import { keepPrint } from "./lib/printCheck";
 import { recordBurn } from "./lib/burnHistory";
 import { blankArtwork, imageSpace, sameDisc, storageIssue } from "./lib/burnPreflight";
 import { MediaStock } from "./components/MediaStock";
@@ -2133,7 +2134,9 @@ export function App() {
             disc,
           );
         }
-        setBurnProgress(recordBurn(result, writer, disc, hostPlatform?.os, burnSpeed, image.doc, spokes));
+        const recorded = recordBurn(result, writer, disc, hostPlatform?.os, burnSpeed, image.doc, spokes);
+        if (recorded.historyId && recorded.stage === "completed" && !spokes) keepPrint(recorded.historyId, image);
+        setBurnProgress(recorded);
         if (!queued && profile?.photoTrial && result.stage === "completed" && !result.isVirtual)
           setCompletedPhotoTrial(profile);
         const tile = spokes ? null : completedTileUpdate(source, writer, result.stage);
