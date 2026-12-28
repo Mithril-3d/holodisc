@@ -7,6 +7,7 @@ import { burnHologramStream, cancelBurn, ejectDrive, inspectFinishedDisc, probeD
 import { discKind, newProfileId, readStore, saveDiscProfile } from "../lib/discProfileStore";
 import { formatDriveRates } from "../lib/burnRates";
 import { listProducts, logProblem, measureDisc, packName, setupCopy, setupImageSpec, setupFormat, setupPreview, setupProblem, setupState, timingLog, type SetupHost, type TimingLog } from "../lib/discSetup";
+import { useI18n } from "../lib/i18n";
 import { saveJson } from "../lib/saveFile";
 import { BurnProgressCard, LaserChamber, useElapsedSecs } from "./BurnStage";
 import { IconCheckCircle, IconClose, IconDisc } from "./Icons";
@@ -45,6 +46,7 @@ export function WorkView({ step, rings, stopping, onStop }: {
   stopping: boolean;
   onStop: () => void;
 }) {
+  const { t } = useI18n();
   const [software, setSoftware] = useState(false);
   const field = useMemo(() => setupPreview(step.format, rings), [step.format, rings]);
   const burning = step.at === "burn";
@@ -54,8 +56,8 @@ export function WorkView({ step, rings, stopping, onStop }: {
   const rates = formatDriveRates(progress);
   return <>
     <div className="burn-mac-header"><div className="burn-mac-header-text">
-      <h2 id="disc-setup-title">{burning ? setupCopy.burning : setupCopy.measuring}</h2>
-      <div className="burn-mac-subtitle">{setupCopy.keep}</div>
+      <h2 id="disc-setup-title">{t(burning ? setupCopy.burning : setupCopy.measuring)}</h2>
+      <div className="burn-mac-subtitle">{t(setupCopy.keep)}</div>
     </div></div>
     <div className="insp-divider" />
     <div className="burn-mac-active-body">
@@ -64,12 +66,12 @@ export function WorkView({ step, rings, stopping, onStop }: {
         readout={burning ? `Laser${rates ? "" : " · Requested Max"}` : undefined}
         software={software} onSoftware={() => setSoftware(true)} />
       <BurnProgressCard progress={progress} percent={percent} rates={rates} elapsedSecs={elapsed}
-        label={burning ? undefined : setupCopy.measuring} />
+        label={burning ? undefined : t(setupCopy.measuring)} />
     </div>
     <div className="insp-divider" />
     <div className="modal-footer burn-mac-footer">
       <button type="button" className={burning ? "btn btn-danger" : "btn"} disabled={stopping} onClick={onStop}>
-        {stopping ? "Stopping…" : burning ? "Cancel Burn" : "Stop"}
+        {stopping ? t("Stopping…") : burning ? t("Cancel Burn") : t("Stop")}
       </button>
     </div>
   </>;
@@ -86,6 +88,7 @@ export function DiscSetup({ drives, driveId, again, host = nativeHost, onRefresh
   onClose: () => void;
   onSaved?: (profile: DiscProfile) => void;
 }) {
+  const { t } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
   const physical = drives.filter((d) => !d.isVirtual);
   const [selected, setSelected] = useState(() => physical.find((d) => d.id === driveId)?.id ?? physical[0]?.id ?? "");
@@ -246,88 +249,88 @@ export function DiscSetup({ drives, driveId, again, host = nativeHost, onRefresh
 
     {step.at === "choose" && <div className="disc-setup-center" aria-live="polite" aria-busy={state === "checking"}>
       {state === "blank" ? <RingDisc /> : <IconDisc size={56} aria-hidden="true" className="disc-setup-symbol" />}
-      <h2 id="disc-setup-title" tabIndex={-1}>{setupCopy.state[state].title}</h2>
-      <p>{state === "problem" ? note || probe?.warning : setupCopy.state[state].text}{state === "blank" && format && ` ${setupCopy.burnTime[format]}`}</p>
-      {again && <p>This updates “{again.name}”.</p>}
-      {physical.length > 1 && <select className="disc-setup-drives" aria-label="Drive" value={selected} onChange={(e) => setSelected(e.target.value)}>
+      <h2 id="disc-setup-title" tabIndex={-1}>{t(setupCopy.state[state].title)}</h2>
+      <p>{state === "problem" ? note || probe?.warning : t(setupCopy.state[state].text)}{state === "blank" && format && ` ${t(setupCopy.burnTime[format])}`}</p>
+      {again && <p>{t("This updates “{name}”.", { name: again.name })}</p>}
+      {physical.length > 1 && <select className="disc-setup-drives" aria-label={t("Drive")} value={selected} onChange={(e) => setSelected(e.target.value)}>
         {physical.map((d) => <option key={d.id} value={d.id}>{d.displayName}</option>)}
       </select>}
       <div className="disc-setup-actions" key={state}>
-        {state === "blank" ? <button type="button" className="btn btn-primary" onClick={() => void burn()}>{setupCopy.burnTest}</button>
-          : state === "finished" ? <button type="button" className="btn btn-primary" onClick={() => { burned.current = false; void measure(false); }}>{setupCopy.measure}</button>
-          : state === "list" ? <button type="button" className="btn btn-primary" onClick={() => setStep({ at: "list" })}>{setupCopy.listTitle}</button>
-          : <button type="button" className="btn" disabled={state === "checking"} onClick={() => void check()}>{setupCopy.checkAgain}</button>}
+        {state === "blank" ? <button type="button" className="btn btn-primary" onClick={() => void burn()}>{t(setupCopy.burnTest)}</button>
+          : state === "finished" ? <button type="button" className="btn btn-primary" onClick={() => { burned.current = false; void measure(false); }}>{t(setupCopy.measure)}</button>
+          : state === "list" ? <button type="button" className="btn btn-primary" onClick={() => setStep({ at: "list" })}>{t(setupCopy.listTitle)}</button>
+          : <button type="button" className="btn" disabled={state === "checking"} onClick={() => void check()}>{t(setupCopy.checkAgain)}</button>}
       </div>
-      {state !== "list" && <button type="button" className="disc-setup-link" onClick={() => setStep({ at: "list" })}>No spare disc? Choose from the list</button>}
+      {state !== "list" && <button type="button" className="disc-setup-link" onClick={() => setStep({ at: "list" })}>{t("No spare disc? Choose from the list")}</button>}
     </div>}
 
     {step.at === "list" && <>
-      <h2 id="disc-setup-title">{setupCopy.listTitle}</h2>
-      <p>{setupCopy.list}</p>
-      <input type="search" autoFocus aria-label="Search products" placeholder="Brand or code" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <h2 id="disc-setup-title">{t(setupCopy.listTitle)}</h2>
+      <p>{t(setupCopy.list)}</p>
+      <input type="search" autoFocus aria-label="Search products" placeholder={t("Brand or code")} value={query} onChange={(e) => setQuery(e.target.value)} />
       {list.types.length > 0 && <div className={`mac-seg-track mac-seg-${list.types.length + 1} disc-setup-types`} role="group" aria-label="Disc type">
-        {[{ format: null, name: "All" }, ...list.types].map((t) => <button key={t.name} type="button" aria-pressed={type === t.format}
-          className={`mac-seg-btn ${type === t.format ? "mac-seg-active" : ""}`} onClick={() => setType(t.format)}>{t.name}</button>)}
+        {[{ format: null, name: t("All") }, ...list.types].map((item) => <button key={item.name} type="button" aria-pressed={type === item.format}
+          className={`mac-seg-btn ${type === item.format ? "mac-seg-active" : ""}`} onClick={() => setType(item.format)}>{item.name}</button>)}
       </div>}
       <ul className="disc-setup-list">
         {listed.map((p) => <li key={p.id}>
           <button type="button" onClick={() => pick(p)}>
-            <span><strong>{p.name}</strong><small>{[p.kind, p.hub, suggested.has(p.id) ? "same maker's code as your disc" : ""].filter(Boolean).join(" · ")}</small></span>
+            <span><strong>{p.name}</strong><small>{[p.kind, p.hub, suggested.has(p.id) ? t("same maker's code as your disc") : ""].filter(Boolean).join(" · ")}</small></span>
           </button>
         </li>)}
-        {!listed.length && <li><small>No match. Burn a test disc instead.</small></li>}
+        {!listed.length && <li><small>{t("No match. Burn a test disc instead.")}</small></li>}
       </ul>
       {note && <p role="alert">{note}</p>}
-      <div className="disc-setup-actions"><button type="button" className="btn" onClick={() => setStep({ at: "choose" })}>Back</button></div>
+      <div className="disc-setup-actions"><button type="button" className="btn" onClick={() => setStep({ at: "choose" })}>{t("Back")}</button></div>
     </>}
 
     {(step.at === "burn" || step.at === "measure") &&
       <WorkView key={step.at} step={step} rings={step.at === "burn" || burned.current} stopping={stopping} onStop={stop} />}
 
     {step.at === "reload" && <div className="disc-setup-center">
-      <h2 id="disc-setup-title">Load the disc again</h2>
-      <p>{setupCopy.reload}</p>
+      <h2 id="disc-setup-title">{t("Load the disc again")}</h2>
+      <p>{t(setupCopy.reload)}</p>
       <div className="disc-setup-actions">
-        <button type="button" className="btn" onClick={() => void host.eject(selected).catch((e) => setNote(String(e)))}>Open tray</button>
-        <button type="button" className="btn btn-primary" onClick={() => void measure(true)}>Measure</button>
+        <button type="button" className="btn" onClick={() => void host.eject(selected).catch((e) => setNote(String(e)))}>{t("Open tray")}</button>
+        <button type="button" className="btn btn-primary" onClick={() => void measure(true)}>{t("Measure")}</button>
       </div>
     </div>}
 
     {step.at === "look" && <div className="disc-setup-center">
       <RingDisc />
-      <h2 id="disc-setup-title">Look at the disc</h2>
-      <p>{setupCopy.look}</p>
+      <h2 id="disc-setup-title">{t("Look at the disc")}</h2>
+      <p>{t(setupCopy.look)}</p>
       <div className="disc-setup-actions">
-        <button type="button" className="btn" onClick={() => setStep({ at: "faint" })}>No, or very faint</button>
-        <button type="button" className="btn btn-primary" onClick={() => ready(saveDiscProfile({ ...saved!, ringsSeen: true }))}>Yes, four rings</button>
+        <button type="button" className="btn" onClick={() => setStep({ at: "faint" })}>{t("No, or very faint")}</button>
+        <button type="button" className="btn btn-primary" onClick={() => ready(saveDiscProfile({ ...saved!, ringsSeen: true }))}>{t("Yes, four rings")}</button>
       </div>
     </div>}
 
     {step.at === "faint" && <div className="disc-setup-center">
-      <h2 id="disc-setup-title">Try another brand</h2>
-      <p>{setupCopy.noRings}</p>
+      <h2 id="disc-setup-title">{t("Try another brand")}</h2>
+      <p>{t(setupCopy.noRings)}</p>
       <div className="disc-setup-actions">
-        <button type="button" className="btn btn-primary" onClick={onClose}>Done</button>
+        <button type="button" className="btn btn-primary" onClick={onClose}>{t("Done")}</button>
       </div>
     </div>}
 
     {step.at === "ready" && saved && <div className="disc-setup-center">
       <IconCheckCircle size={56} aria-hidden="true" className="disc-setup-symbol" />
-      <h2 id="disc-setup-title">{setupCopy.ready[saved.format]}</h2>
-      <p>{setupCopy.saved(saved.name)}</p>
-      <div className="disc-setup-actions"><button type="button" autoFocus className="btn btn-primary" onClick={onClose}>Done</button></div>
+      <h2 id="disc-setup-title">{t(setupCopy.ready[saved.format])}</h2>
+      <p>{t("HoloDisc saved this pack as “{name}” and uses it when you burn.", { name: saved.name })}</p>
+      <div className="disc-setup-actions"><button type="button" autoFocus className="btn btn-primary" onClick={onClose}>{t("Done")}</button></div>
     </div>}
 
     {step.at === "problem" && <div className="disc-setup-center">
-      <h2 id="disc-setup-title">Setup didn't finish</h2>
-      <p role="alert">{step.text}</p>
+      <h2 id="disc-setup-title">{t("Setup didn't finish")}</h2>
+      <p role="alert">{t(step.text)}</p>
       {!!step.log?.steps.length && <>
-        <p>{setupCopy.logHint}</p>
-        <button type="button" className="disc-setup-link" onClick={() => void saveJson(step.log, "holodisc-timing-log.json").catch((error) => setStep({ ...step, text: String(error) }))}>{setupCopy.saveLog}</button>
+        <p>{t(setupCopy.logHint)}</p>
+        <button type="button" className="disc-setup-link" onClick={() => void saveJson(step.log, "holodisc-timing-log.json").catch((error) => setStep({ ...step, text: String(error) }))}>{t(setupCopy.saveLog)}</button>
       </>}
       <div className="disc-setup-actions">
-        <button type="button" className="btn" onClick={() => { setStep({ at: "choose" }); void check(); }}>Back</button>
-        {step.useList && <button type="button" className="btn btn-primary" onClick={() => setStep({ at: "list" })}>Choose from the list</button>}
+        <button type="button" className="btn" onClick={() => { setStep({ at: "choose" }); void check(); }}>{t("Back")}</button>
+        {step.useList && <button type="button" className="btn btn-primary" onClick={() => setStep({ at: "list" })}>{t("Choose from the list")}</button>}
       </div>
     </div>}
   </dialog>;

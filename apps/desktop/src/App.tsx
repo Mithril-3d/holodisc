@@ -1,4 +1,6 @@
 import { FirstDiscSetup, needsFirstDiscSetup } from "./components/FirstDiscSetup";
+import { serializeFieldPreview } from "./lib/isoPreview";
+import { useI18n } from "./lib/i18n";
 import { DiscSetup } from "./components/DiscSetup";
 import { activeProfile, useProfileStore } from "./lib/discProfileStore";
 import { saveFile } from "./lib/saveFile";
@@ -225,16 +227,19 @@ import {
   isTauriRuntime,
   listDrives,
   listSavedProjects,
+  loadIsoPreview,
   loadProject,
   openExternalUrl,
   chooseDriveTest,
   pickMixtapePaths,
+  pickOpenIsoPath,
   pickOpenProjectPath,
   pickSaveIsoPath,
   pickSaveProjectPath,
   probeDrive,
   renameSavedProject,
   revealInFileManager,
+  saveIsoPreview,
   saveProject,
   saveProjectToLibrary,
   setNativeWindowTheme,
@@ -425,6 +430,7 @@ function MenuShortcut({ keys }: { keys: string }) {
 }
 
 export function App() {
+  const { t } = useI18n();
   const [{ doc, media, undoStack, redoStack }, dispatchDoc] = useReducer(documentHistory, undefined, () => {
     const initial = withDriveSmartTrimDefault(createDocumentFromTemplate("starter"));
     return newHistory({ ...initial, views: 8, layers: initial.layers.map(layer => fitParallax(initial, layer)) });
@@ -1869,6 +1875,7 @@ export function App() {
           mediaFiles.length === 0
             ? await exportHologramIso(savePath, await buildNativeStreamSpec(requested))
             : await streamIsoToPath(savePath, requested);
+        await saveIsoPreview(outPath, serializeFieldPreview(field)).catch(() => {});
         updateJob(jobId, { status: "done", progress: 100, detail: `Saved ${outPath}` });
         setStatusNotice({ kind: "ok", text: `Exported ISO image to ${outPath}` });
       } catch (innerErr) {
@@ -2183,6 +2190,107 @@ export function App() {
 
   const isBurning =
     burnProgress !== null && !["completed", "cancelled", "failed"].includes(burnProgress.stage);
+
+  const [selectedIsoPath, setSelectedIsoPath] = useState<string | null>(null);
+  const [burningIsoName, setBurningIsoName] = useState<string | null>(null);
+  const [isoPreviewJson, setIsoPreviewJson] = useState<string | null>(null);
+
+  const handlePickIsoForBurn = useCallback(async () => {
+    if (!isTauriRuntime()) return;
+    const picked = await pickOpenIsoPath();
+    if (picked) {
+      setSelectedIsoPath(picked);
+      const preview = await loadIsoPreview(picked).catch(() => null);
+      setIsoPreviewJson(preview);
+    }
+  }, []);
+
+  const handleBurnExistingIso = useCallback(
+    async (isoPath: string, burnSpeed: BurnSpeed, profile?: DriveProfile) => {
+      if (!isTauriRuntime() || ejecting || busyMessage || activeBurn.current) return;
+      if (burnProgress && !["completed", "cancelled", "failed"].includes(burnProgress.stage)) return;
+      if (!selectedDriveId || !selectedDrive || !isoPath) return;
+
+      const driveId = selectedDriveId;
+      const writer = selectedDrive;
+      const disc = probe ?? null;
+      const eject = printEject;
+      const fileName = isoPath.split(/[\\/]/).pop() || "disc.iso";
+
+      setStatusNotice(null);
+      setBurningIsoName(fileName);
+      setBurnProjectTitle(fileName);
+      setBurnProgress(null);
+
+      const controller = new AbortController();
+      activeBurn.current = controller;
+      let last = null as BurnProgress | null;
+      const onProgress = (progress: BurnProgress) => {
+        last = progress;
+        setBusyMessage(null);
+        setBurnProgress(progress);
+      };
+
+      try {
+        setBusyMessage("Preparing ISO burn…");
+        const result = await burnIsoFile(
+          driveId,
+          isoPath,
+          burnSpeed,
+          eject,
+          onProgress,
+          false,
+          printDoc.format,
+          undefined,
+          profile?.key,
+          controller.signal,
+          disc,
+        );
+        setBurnProgress(recordBurn(result, writer, disc, hostPlatform?.os, burnSpeed, printDoc, false));
+        setStatusNotice({
+          kind: result.stage === "completed" ? "ok" : "info",
+          text: result.message,
+        });
+      } catch (err) {
+        const cancelled = controller.signal.aborted && err === controller.signal.reason;
+        const isVirtual = driveId.startsWith("virtual://");
+        const msg = !cancelled ? String(err) : isVirtual
+          ? "Dry run cancelled. No disc was written."
+          : "Cancelled before writing. The disc is unchanged.";
+        const failed: BurnProgress = {
+          isVirtual,
+          clustersWritten: 0,
+          totalClusters: 0,
+          bytesWritten: 0,
+          totalBytes: 0,
+          radiusMm: 24,
+          speedMbS: 0,
+          elapsedSecs: 0,
+          usedWrite10Fallback: false,
+          ...(last ?? {}),
+          failedAt: last?.stage,
+          stage: cancelled ? "cancelled" : "failed",
+          message: msg,
+        };
+        setBurnProgress(recordBurn(failed, writer, disc, hostPlatform?.os, burnSpeed, printDoc, false));
+        setStatusNotice({ kind: cancelled ? "info" : "error", text: msg });
+      } finally {
+        activeBurn.current = null;
+        setBusyMessage(null);
+      }
+    },
+    [
+      ejecting,
+      busyMessage,
+      burnProgress,
+      selectedDriveId,
+      selectedDrive,
+      probe,
+      printEject,
+      printDoc,
+      hostPlatform?.os,
+    ],
+  );
 
   const printQueue = usePrintQueue({
     drive: selectedDrive, image: printImage, originalDoc: doc, speed: printSpeed, probe, ejectAfter: printEject,
@@ -2688,8 +2796,10 @@ export function App() {
   const isPhysicalDriveReady = !selectedDrive?.isVirtual && readiness.canStart;
   const { preparing, percent: burnPct } = burnPhase(burnProgress);
   const driveStatusText = isBurning
-    ? preparing ? `Preparing ${burnPct}%` : `${burnProgress?.isVirtual ? "Dry run" : "Burning"} ${burnPct}%`
-    : readiness.label;
+    ? preparing ? t("Preparing {pct}%", { pct: burnPct }) : t(burnProgress?.isVirtual ? "Dry run {pct}%" : "Burning {pct}%", { pct: burnPct })
+    : readiness.label.endsWith(" Ready") && readiness.label !== "Dry-Run Ready"
+      ? t("{profile} Ready", { profile: readiness.label.slice(0, -6) })
+      : t(readiness.label);
 
   // Radial disc map proportions (0 -> 60 mm physical disc)
   const coveredStartMm = isoPlan?.coveredRadiusMm[0] ?? 24;
@@ -2917,7 +3027,7 @@ export function App() {
             className="stage-icon-btn"
             onClick={() => setShowSidebar((v) => !v)}
             title={showSidebar ? "Hide Sidebar (Ctrl+Alt+S)" : "Show Sidebar (Ctrl+Alt+S)"}
-            aria-label={showSidebar ? "Hide Sidebar" : "Show Sidebar"}
+            aria-label={t(showSidebar ? "Hide Sidebar" : "Show Sidebar")}
             aria-keyshortcuts="Control+Alt+S"
           >
             <IconSidebarLeft size={14} />
@@ -2926,8 +3036,8 @@ export function App() {
             type="button"
             className="stage-icon-btn"
             onClick={() => setShowHome(true)}
-            title="Home & Templates (Ctrl+Shift+H)"
-            aria-label="Home and Templates"
+            title={t("Home & Templates (Ctrl+Shift+H)")}
+            aria-label={t("Home")}
             aria-keyshortcuts="Control+Shift+H"
           >
             <IconHome size={14} />
@@ -2938,8 +3048,8 @@ export function App() {
             className="stage-icon-btn"
             onClick={handleUndo}
             disabled={undoStack.length === 0}
-            title="Undo (Ctrl+Z)"
-            aria-label="Undo"
+            title={`${t("Undo")} (Ctrl+Z)`}
+            aria-label={t("Undo")}
           >
             <IconUndo size={14} />
           </button>
@@ -2948,8 +3058,8 @@ export function App() {
             className="stage-icon-btn"
             onClick={handleRedo}
             disabled={redoStack.length === 0}
-            title="Redo (Ctrl+Shift+Z)"
-            aria-label="Redo"
+            title={`${t("Redo")} (Ctrl+Shift+Z)`}
+            aria-label={t("Redo")}
           >
             <IconRedo size={14} />
           </button>
@@ -2963,8 +3073,8 @@ export function App() {
                 setShowDriveMenu(false);
                 setShowOverflowMenu((v) => !v);
               }}
-              title="More Tools"
-              aria-label="More Tools"
+              title={t("More Tools")}
+              aria-label={t("More Tools")}
             >
               <IconMoreCircle size={15} />
             </button>
@@ -2977,7 +3087,7 @@ export function App() {
                   onClick={() => void handleOpenProject(true)}
                 >
                   <IconFolderOpen size={13} />
-                  <span>Open .holodisc Folder…</span>
+                  <span>{t("Open .holodisc Folder…")}</span>
                 </button>
                 <button
                   type="button"
@@ -2987,7 +3097,7 @@ export function App() {
                   aria-keyshortcuts="Control+O"
                 >
                   <IconImport size={13} />
-                  <span>Open project.json…</span>
+                  <span>{t("Open project.json…")}</span>
                   <MenuShortcut keys="Ctrl+O" />
                 </button>
                 <button
@@ -2999,7 +3109,7 @@ export function App() {
                   aria-keyshortcuts="Control+S Control+Shift+S"
                 >
                   <IconDisc size={13} />
-                  <span>Save Project…</span>
+                  <span>{t("Save Project…")}</span>
                   <MenuShortcut keys="Ctrl+S" />
                 </button>
                 <button
@@ -3009,7 +3119,7 @@ export function App() {
                   onClick={() => void handleSaveToLibrary()}
                 >
                   <IconTray size={13} />
-                  <span>Save to Projects Library</span>
+                  <span>{t("Save to Projects Library")}</span>
                 </button>
                 <div className="menu-sep" />
                 <button
@@ -3022,7 +3132,7 @@ export function App() {
                   aria-keyshortcuts="Control+Shift+P"
                 >
                   <IconVinylRecord size={13} />
-                  <span>Zoetrope Decal Studio…</span>
+                  <span>{t("Zoetrope Decal Studio…")}</span>
                   <MenuShortcut keys="Ctrl+Shift+P" />
                 </button>
                 <button
@@ -3035,7 +3145,7 @@ export function App() {
                   aria-keyshortcuts="Control+Shift+R"
                 >
                   <IconListChecks size={13} />
-                  <span>Pre-Burn Optical Review…</span>
+                  <span>{t("Pre-Burn Optical Review…")}</span>
                   <MenuShortcut keys="Ctrl+Shift+R" />
                 </button>
                 <button
@@ -3047,7 +3157,7 @@ export function App() {
                   }}
                 >
                   <IconSparkles size={13} />
-                  <span>AI Disc Designer…</span>
+                  <span>{t("AI Disc Designer…")}</span>
                 </button>
                 <button
                   type="button"
@@ -3059,7 +3169,7 @@ export function App() {
                   aria-keyshortcuts="Control+G"
                 >
                   <IconCubeTransparent size={13} />
-                  <span>Generate AI 3D (Meshy)…</span>
+                  <span>{t("Generate AI 3D (Meshy)…")}</span>
                   <MenuShortcut keys="Ctrl+Shift+G" />
                 </button>
                 <button
@@ -3072,7 +3182,7 @@ export function App() {
                   aria-keyshortcuts="Control+Shift+D"
                 >
                   <IconMagicWand size={13} />
-                  <span>Photo → 3D Hologram…</span>
+                  <span>{t("Photo → 3D Hologram…")}</span>
                   <MenuShortcut keys="Ctrl+Shift+D" />
                 </button>
                 <button
@@ -3083,7 +3193,7 @@ export function App() {
                   aria-keyshortcuts="Control+E"
                 >
                   <IconImport size={13} />
-                  <span>Export .ISO Image…</span>
+                  <span>{t("Export .ISO Image…")}</span>
                   <MenuShortcut keys="Ctrl+E" />
                 </button>
                 <button
@@ -3095,7 +3205,7 @@ export function App() {
                   }}
                 >
                   <IconTray size={13} />
-                  <span>Saved 3D Assets</span>
+                  <span>{t("Saved 3D Assets")}</span>
                 </button>
                 <button
                   type="button"
@@ -3106,7 +3216,7 @@ export function App() {
                   }}
                 >
                   <IconRefresh size={13} />
-                  <span>Refresh Optical Drives</span>
+                  <span>{t("Refresh Optical Drives")}</span>
                 </button>
                 <div className="menu-sep" />
                 <button
@@ -3120,7 +3230,7 @@ export function App() {
                   aria-keyshortcuts="Control+,"
                 >
                   <IconSettings size={13} />
-                  <span>Settings…</span>
+                  <span>{t("Settings…")}</span>
                   <MenuShortcut keys="Ctrl+," />
                 </button>
               </div>
@@ -3138,7 +3248,7 @@ export function App() {
             onClick={() => setWorkspaceMode("design")}
           >
             <IconPen size={12} className={workspaceMode === "design" ? "accent-icon" : ""} />
-            <span>Design</span>
+            <span>{t("Design")}</span>
           </button>
           <button
             type="button"
@@ -3148,7 +3258,7 @@ export function App() {
             onClick={() => setWorkspaceMode("animate")}
           >
             <IconFilm size={12} className={workspaceMode === "animate" ? "accent-icon" : ""} />
-            <span>Motion</span>
+            <span>{t("Motion")}</span>
             {animationConfig.mode !== "static3D" && <span className="mode-tab-dot" />}
           </button>
           <button
@@ -3159,7 +3269,7 @@ export function App() {
             onClick={() => setWorkspaceMode("mixtape")}
           >
             <IconFolder size={12} className={workspaceMode === "mixtape" ? "accent-icon" : ""} />
-            <span>Files{totalMixtapeCount > 0 ? ` (${totalMixtapeCount})` : ""}</span>
+            <span>{t("Files")}{totalMixtapeCount > 0 ? ` (${totalMixtapeCount})` : ""}</span>
           </button>
         </div>
 
@@ -3191,7 +3301,7 @@ export function App() {
             {showDriveMenu && (
               <div className="menu-popover overflow-popover" style={{ minWidth: 210 }}>
                 <div className="menu-section-label">
-                  {selectedDrive?.displayName ?? "No Optical Drive"}
+                  {selectedDrive?.displayName ?? t("No Optical Drive")}
                 </div>
                 <button
                   type="button"
@@ -3203,7 +3313,7 @@ export function App() {
                   aria-keyshortcuts="Control+B"
                 >
                   <IconDisc size={13} />
-                  <span>Open Burn Sheet…</span>
+                  <span>{t("Open Burn Sheet…")}</span>
                   <MenuShortcut keys="Ctrl+B" />
                 </button>
                 {isTauriRuntime() && doc.format === "bdr" && (
@@ -3217,7 +3327,7 @@ export function App() {
                     }}
                   >
                     <IconSettings size={13} />
-                    <span>Drive calibration…</span>
+                    <span>{t("Drive calibration…")}</span>
                   </button>
                 )}
                 <button
@@ -3229,7 +3339,7 @@ export function App() {
                   }}
                 >
                   <IconRefresh size={13} />
-                  <span>Refresh Drives</span>
+                  <span>{t("Refresh Drives")}</span>
                 </button>
                 {selectedDrive && !selectedDrive.isVirtual && (
                   <button
@@ -3243,7 +3353,7 @@ export function App() {
                     aria-keyshortcuts="Control+J"
                   >
                     <IconEject size={13} />
-                    <span>Eject Disc</span>
+                    <span>{t("Eject Disc")}</span>
                     <MenuShortcut keys="Ctrl+J" />
                   </button>
                 )}
@@ -3256,7 +3366,7 @@ export function App() {
             className={`burn-pill ${isBurning ? "burn-pill-active" : isPhysicalDriveReady ? "burn-pill-ready" : ""}`}
             onClick={() => openBurnSheet()}
           >
-            <span>Burn Disc</span>
+            <span>{t("Burn Disc")}</span>
             <IconArrowUp size={12} />
           </button>
 
@@ -3264,8 +3374,8 @@ export function App() {
             type="button"
             className="stage-icon-btn"
             onClick={() => setShowInspector((v) => !v)}
-            title={showInspector ? "Hide Inspector (Ctrl+Alt+I)" : "Show Inspector (Ctrl+Alt+I)"}
-            aria-label={showInspector ? "Hide Inspector" : "Show Inspector"}
+            title={showInspector ? `${t("Hide Inspector")} (Ctrl+Alt+I)` : `${t("Show Inspector")} (Ctrl+Alt+I)`}
+            aria-label={t(showInspector ? "Hide Inspector" : "Show Inspector")}
             aria-keyshortcuts="Control+Alt+I"
           >
             <IconSidebarRight size={14} />
@@ -3341,7 +3451,7 @@ export function App() {
 
           {/* Add Element 2x2 + Import File */}
           <div className="quick-add-section">
-            <div className="sidebar-label">Add Element</div>
+            <div className="sidebar-label">{t("Add Element")}</div>
             <div className="quick-add-grid">
               <button
                 type="button"
@@ -3349,7 +3459,7 @@ export function App() {
                 onClick={() => addLayer(createCurvedTextLayer("HOLODISC"))}
               >
                 <IconType size={13} />
-                <span>Text</span>
+                <span>{t("Text")}</span>
               </button>
 
               <div className="popover-anchor" onClick={(e) => e.stopPropagation()}>
@@ -3364,7 +3474,7 @@ export function App() {
                 >
                   <span className="quick-tile-left">
                     <IconStar size={13} />
-                    <span>Shape</span>
+                    <span>{t("Shape")}</span>
                   </span>
                   <IconChevronDown size={11} className="muted-icon" />
                 </button>
@@ -3397,7 +3507,7 @@ export function App() {
                       </button>
                     ))}
                     <div className="menu-sep" />
-                    <div className="menu-section-label">Platonic Solids</div>
+                    <div className="menu-section-label">{t("Platonic Solids")}</div>
                     {(
                       [
                         "tetrahedron",
@@ -3428,11 +3538,11 @@ export function App() {
                 type="button"
                 className="quick-tile"
                 onClick={() => setShowDepthModal(true)}
-                title="Convert a photo into a 3D depth relief hologram (Ctrl+Shift+D)"
+                title={t("Convert a photo into a 3D depth relief hologram (Ctrl+Shift+D)")}
                 aria-keyshortcuts="Control+Shift+D"
               >
                 <IconMagicWand size={13} />
-                <span>Photo</span>
+                <span>{t("Photo")}</span>
               </button>
 
               <button
@@ -3456,7 +3566,7 @@ export function App() {
               onClick={() => unifiedImportRef.current?.click()}
             >
               <IconImport size={13} />
-              <span>Import File…</span>
+              <span>{t("Import File…")}</span>
             </button>
           </div>
         </div>
@@ -3466,7 +3576,7 @@ export function App() {
         {/* Independently scrolling Layers list */}
         <div className="sidebar-layers">
           <div className="sidebar-label-row">
-            <span className="sidebar-label">Layers</span>
+            <span className="sidebar-label">{t("Layers")}</span>
             {doc.layers.length > 0 && (
               <span
                 className="sidebar-count"
@@ -3491,7 +3601,7 @@ export function App() {
                     setChoosingGroup(true);
                   }
                 }}>
-                {choosingGroup ? "Cancel" : "Group"}
+                {choosingGroup ? t("Cancel") : t("Group")}
               </button>
             )}
           </div>
@@ -3961,10 +4071,10 @@ export function App() {
                   {showLightPopover && (
                     <div className="light-popover">
                       <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text)" }}>
-                        Studio Lamp
+                        {t("Studio Lamp")}
                       </div>
                       <InspectorField
-                        label="Elevation"
+                        label={t("Elevation")}
                         valueLabel={`${Math.round(doc.lightElevationDeg)}°`}
                         canReset={doc.lightElevationDeg !== 35}
                         onReset={() => setDoc((prev) => ({ ...prev, lightElevationDeg: 35 }))}
@@ -3981,7 +4091,7 @@ export function App() {
                         />
                       </InspectorField>
                       <InspectorField
-                        label="Azimuth"
+                        label={t("Azimuth")}
                         valueLabel={`${Math.round(doc.lightAzimuthDeg)}°`}
                         canReset={doc.lightAzimuthDeg !== 225}
                         onReset={() => setDoc((prev) => ({ ...prev, lightAzimuthDeg: 225 }))}
@@ -3992,14 +4102,14 @@ export function App() {
                           max={359}
                           step={1}
                           value={doc.lightAzimuthDeg}
-                          aria-label="Light Azimuth"
+                          aria-label={t("Light Azimuth")}
                           onChange={(e) =>
                             setDoc((prev) => ({ ...prev, lightAzimuthDeg: Number(e.target.value) }))
                           }
                         />
                       </InspectorField>
                       <div style={{ fontSize: 10.5, color: "var(--muted)", lineHeight: 1.35 }}>
-                        Tip: Alt+drag or middle-drag on the disc to move the studio lamp directly.
+                        {t("Tip: Alt+drag or middle-drag on the disc to move the studio lamp directly.")}
                       </div>
                     </div>
                   )}
@@ -4009,13 +4119,13 @@ export function App() {
                   <ViewingPresetIcon preset={viewingPresetId} size={13} />
                   <select
                     className="dock-preset-select"
-                    aria-label="Viewing Preset"
+                    aria-label={t("Viewing Preset")}
                     value={viewingPresetId}
                     onChange={(e) => applyViewingPreset(e.target.value as ViewingConfigurationPreset)}
                   >
                     {VIEWING_PRESETS.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.shortLabel}
+                        {t(p.shortLabel)}
                       </option>
                     ))}
                   </select>
@@ -4071,7 +4181,7 @@ export function App() {
                 <div className="dock-slider-group">
                   <span className="dock-slider-label">
                     {animationConfig.mode === "static3D"
-                      ? "Motion Off"
+                      ? t("Motion Off")
                       : `Frame ${Math.min(activeAnimFrame + 1, motionFrameCount)}/${motionFrameCount}`}
                   </span>
                   <input
@@ -4113,7 +4223,7 @@ export function App() {
                       className={`dock-illuminant-btn ${animationConfig.illuminant === kind ? "dock-illuminant-btn-active" : ""}`}
                       onClick={() => setAnimationConfig((prev) => ({ ...prev, illuminant: kind }))}
                     >
-                      {label}
+                      {t(label)}
                     </button>
                   ))}
                 </div>
@@ -4144,7 +4254,7 @@ export function App() {
                   <span>
                     {totalMixtapeCount > 0
                       ? `${totalMixtapeCount} ${totalMixtapeCount === 1 ? "file" : "files"} · ${formatBytes(mediaBytes)}`
-                      : "Add Disc Files…"}
+                      : t("Add Disc Files…")}
                   </span>
                 </button>
               </>
@@ -4194,7 +4304,7 @@ export function App() {
                       }}
                     >
                       <LockIcon size={13} />
-                      <span>{label}</span>
+                      <span>{t(label)}</span>
                     </button>
                   ))}
                 </div>
@@ -4224,14 +4334,14 @@ export function App() {
               className={`mac-seg-btn ${inspectorTab === "inspector" ? "mac-seg-active" : ""}`}
               onClick={() => setInspectorTab("inspector")}
             >
-              Inspector
+              {t("Inspector")}
             </button>
             <button
               type="button"
               className={`mac-seg-btn ${inspectorTab === "agent" ? "mac-seg-active" : ""}`}
               onClick={() => setInspectorTab("agent")}
             >
-              Designer
+              {t("Designer")}
             </button>
           </div>
         </div>
@@ -4242,7 +4352,7 @@ export function App() {
             <div className="inspector-stack">
               <section className="insp-section">
                 <div className="section-title-row hover-tools-container">
-                  <h2>Hybrid Mixtape</h2>
+                  <h2>{t("Hybrid Mixtape")}</h2>
                   <button
                     type="button"
                     className="icon-ghost hover-only-tool"
@@ -4259,7 +4369,7 @@ export function App() {
                   onClick={() => void handlePickMixtapeFiles()}
                 >
                   <IconFolderPlus size={15} className="accent-folder-icon" />
-                  Add Disc Files {isTauriRuntime() ? "(Zero-RAM Stream)" : ""}
+                  {t(isTauriRuntime() ? "Add Disc Files (Zero-RAM Stream)" : "Add Disc Files")}
                 </button>
 
                 <div className="mac-seg-track">
@@ -4268,14 +4378,14 @@ export function App() {
                     className={`mac-seg-btn ${mediaPosition === "inner" ? "mac-seg-active" : ""}`}
                     onClick={() => mediaPosition !== "inner" && updateMedia({ mediaPosition: "inner" })}
                   >
-                    Inner Ring
+                    {t("Inner Ring")}
                   </button>
                   <button
                     type="button"
                     className={`mac-seg-btn ${mediaPosition === "outer" ? "mac-seg-active" : ""}`}
                     onClick={() => mediaPosition !== "outer" && updateMedia({ mediaPosition: "outer" })}
                   >
-                    Outer Ring
+                    {t("Outer Ring")}
                   </button>
                 </div>
               </section>
@@ -4283,14 +4393,14 @@ export function App() {
               <div className="insp-divider" />
 
               <section className="insp-section">
-                <h2>Radial Disc Map</h2>
-                <div className="radial-bar" aria-label="Radial disc band map">
+                <h2>{t("Radial Disc Map")}</h2>
+                <div className="radial-bar" aria-label={t("Radial Disc Map")}>
                   <div className="radial-seg radial-hub" style={{ width: "22%" }}>
-                    Hub
+                    {t("Hub")}
                   </div>
                   {mediaBytes > 0 && mediaPosition === "inner" && (
                     <div className="radial-seg radial-media" style={{ width: "16%" }}>
-                      Media
+                      {t("Media")}
                     </div>
                   )}
                   <div
@@ -4301,18 +4411,18 @@ export function App() {
                   </div>
                   {mediaBytes > 0 && mediaPosition === "outer" && (
                     <div className="radial-seg radial-media" style={{ width: "16%" }}>
-                      Media
+                      {t("Media")}
                     </div>
                   )}
                 </div>
 
                 <div className="telemetry-grid">
                   <div className="metric-card">
-                    <span className="metric-label">Attached Files</span>
+                    <span className="metric-label">{t("Attached Files")}</span>
                     <span className="metric-value">{totalMixtapeCount}</span>
                   </div>
                   <div className="metric-card">
-                    <span className="metric-label">Media Size</span>
+                    <span className="metric-label">{t("Media Size")}</span>
                     <span className="metric-value">{formatBytes(mediaBytes)}</span>
                   </div>
                 </div>
@@ -4322,7 +4432,7 @@ export function App() {
                 <>
                   <div className="insp-divider" />
                   <section className="insp-section">
-                    <h2>Disk-Streamed Files ({diskMixtapeFiles.length})</h2>
+                    <h2>{t("Disk-Streamed Files ({count})", { count: diskMixtapeFiles.length })}</h2>
                     <div className="media-list">
                       {diskMixtapeFiles.map((m, idx) => (
                         <div key={`${m.path}-${idx}`} className="media-item">
@@ -4350,7 +4460,7 @@ export function App() {
                 <>
                   <div className="insp-divider" />
                   <section className="insp-section">
-                    <h2>Memory Files ({mediaFiles.length})</h2>
+                    <h2>{t("Memory Files ({count})", { count: mediaFiles.length })}</h2>
                     <div className="media-list">
                       {mediaFiles.map((m, idx) => (
                         <div key={`${m.path}-${idx}`} className="media-item">
@@ -4375,7 +4485,7 @@ export function App() {
               <div className="insp-divider" />
               <section className="insp-section">
                 <div className="curator-header-row">
-                  <h2>Mixtape Curator</h2>
+                  <h2>{t("Mixtape Curator")}</h2>
                   <div className="popover-anchor" onClick={(e) => e.stopPropagation()}>
                     <button
                       type="button"
@@ -4392,7 +4502,7 @@ export function App() {
                         setShowMixtapePresets((v) => !v);
                       }}
                     >
-                      <span>Presets</span>
+                      <span>{t("Presets")}</span>
                       <IconChevronDown size={11} className="muted-icon" />
                     </button>
                     {showMixtapePresets && (
@@ -4425,7 +4535,7 @@ export function App() {
                 <div className="curator-row">
                   <input
                     className="text-input"
-                    placeholder="Theme (e.g. Late Night Tokyo Jazz)…"
+                    placeholder={t("Theme (e.g. Late Night Tokyo Jazz)…")}
                     value={mixtapeThemePrompt}
                     onChange={(e) => setMixtapeThemePrompt(e.target.value)}
                   />
@@ -4441,7 +4551,7 @@ export function App() {
                       });
                     }}
                   >
-                    Curate
+                    {t("Curate")}
                   </button>
                 </div>
               </section>
@@ -4452,7 +4562,7 @@ export function App() {
           {inspectorTab === "inspector" && workspaceMode === "animate" && (
             <div className="inspector-stack">
               <section className="insp-section">
-                <h2>Motion</h2>
+                <h2>{t("Motion")}</h2>
                 <div className="mac-seg-track mac-seg-3">
                   {(
                     [
@@ -4467,7 +4577,7 @@ export function App() {
                       className={`mac-seg-btn ${animationConfig.mode === modeId ? "mac-seg-active" : ""}`}
                       onClick={() => setAnimationConfig((prev) => ({ ...prev, mode: modeId }))}
                     >
-                      {label}
+                      {t(label)}
                     </button>
                   ))}
                 </div>
@@ -4494,13 +4604,13 @@ export function App() {
                           }
                         >
                           <MotionStyleIcon preset={pid} size={14} />
-                          <span>{label}</span>
+                          <span>{t(label)}</span>
                         </button>
                       ))}
                     </div>
 
                     <InspectorField
-                      label="Frames"
+                      label={t("Frames")}
                       valueLabel={`${motionFrameCount}`}
                       canReset={!hasImportedFrames && motionFrameCount !== 4}
                       onReset={() => setAnimationConfig((prev) => ({ ...prev, frameCount: 4 }))}
@@ -4521,10 +4631,10 @@ export function App() {
                     </InspectorField>
 
                     <div className="inline-control-row">
-                      <span className="inline-label">Illuminant</span>
+                      <span className="inline-label">{t("Illuminant")}</span>
                       <select
                         className="inline-select"
-                        aria-label="Illuminant"
+                        aria-label={t("Illuminant")}
                         value={animationConfig.illuminant}
                         onChange={(e) =>
                           setAnimationConfig((prev) => ({
@@ -4533,9 +4643,9 @@ export function App() {
                           }))
                         }
                       >
-                        <option value="phoneLED">Phone LED (Broadband)</option>
-                        <option value="whiteFlashlight">White Flashlight</option>
-                        <option value="narrowband532">532 nm Narrowband</option>
+                        <option value="phoneLED">{t("Phone LED (Broadband)")}</option>
+                        <option value="whiteFlashlight">{t("White Flashlight")}</option>
+                        <option value="narrowband532">{t("532 nm Narrowband")}</option>
                       </select>
                     </div>
 
@@ -4543,7 +4653,7 @@ export function App() {
                       className={`banner-row ${animClarity.separationPercent >= 70 ? "banner-ok" : "banner-warn"}`}
                     >
                       <span>
-                        Frame Clarity: <strong>{Math.round(animClarity.separationPercent)}%</strong>{" "}
+                        {t("Frame Clarity")}: <strong>{Math.round(animClarity.separationPercent)}%</strong>{" "}
                         ({animClarity.badge} · max {animClarity.recommendedMaxFrames})
                       </span>
                       {!hasImportedFrames && motionFrameCount > animClarity.recommendedMaxFrames && (
@@ -4557,7 +4667,7 @@ export function App() {
                             }))
                           }
                         >
-                          Auto-Clamp
+                          {t("Auto-Clamp")}
                         </button>
                       )}
                     </div>
@@ -4570,7 +4680,7 @@ export function App() {
                         onClick={() => setAutoRock((r) => !r)}
                       >
                         {autoRock ? <IconPause size={12} /> : <IconPlay size={12} />}
-                        <span>{autoRock ? "Stop Rock" : "Auto-Rock"}</span>
+                        <span>{t(autoRock ? "Stop Rock" : "Auto-Rock")}</span>
                       </button>
                       <button
                         type="button"
@@ -4579,12 +4689,12 @@ export function App() {
                         onClick={() => flipbookInputRef.current?.click()}
                       >
                         <IconImport size={12} />
-                        <span>Import Frames…</span>
+                        <span>{t("Import Frames…")}</span>
                       </button>
                     </div>
 
                     <InspectorField
-                      label="Frame Scrubber"
+                      label={t("Frame Scrubber")}
                       valueLabel={`#${activeAnimFrame + 1} / ${motionFrameCount}`}
                     >
                       <input
@@ -4609,21 +4719,21 @@ export function App() {
               <div className="insp-divider" />
 
               <section className="insp-section">
-                <h2>Turntable &amp; Viewing</h2>
+                <h2>{t("Turntable & Viewing")}</h2>
                 <button
                   type="button"
                   className={`btn ${autoSpin ? "btn-active" : ""}`}
                   onClick={() => setAutoSpin((s) => !s)}
                 >
                   {autoSpin ? <IconPause size={13} /> : <IconPlay size={13} />}
-                  {autoSpin ? "Pause Turntable" : "Start 360° Turntable"}
+                  {t(autoSpin ? "Pause Turntable" : "Start 360° Turntable")}
                 </button>
 
                 <div className="inline-control-row">
-                  <span className="inline-label">Viewing Preset</span>
+                  <span className="inline-label">{t("Viewing Preset")}</span>
                   <select
                     className="inline-select"
-                    aria-label="Viewing Preset"
+                    aria-label={t("Viewing Preset")}
                     value={viewingPresetId}
                     onChange={(e) =>
                       applyViewingPreset(e.target.value as ViewingConfigurationPreset)
@@ -4631,21 +4741,21 @@ export function App() {
                   >
                     {VIEWING_PRESETS.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.label}
+                        {t(p.label)}
                       </option>
                     ))}
                   </select>
                 </div>
 
-                <div className="notice">{activeViewingPreset.viewingGuide}</div>
+                <div className="notice">{t(activeViewingPreset.viewingGuide)}</div>
               </section>
 
               <div className="insp-divider" />
 
               <section className="insp-section">
-                <h2>Studio Point Light</h2>
+                <h2>{t("Studio Point Light")}</h2>
                 <InspectorField
-                  label="Light Elevation"
+                  label={t("Light Elevation")}
                   valueLabel={`${Math.round(doc.lightElevationDeg)}°`}
                   help={LIGHT_ELEVATION_HELP}
                   canReset={doc.lightElevationDeg !== 35}
@@ -4664,7 +4774,7 @@ export function App() {
                 </InspectorField>
 
                 <InspectorField
-                  label="Light Azimuth"
+                  label={t("Light Azimuth")}
                   valueLabel={`${Math.round(doc.lightAzimuthDeg)}°`}
                   help={LIGHT_AZIMUTH_HELP}
                   canReset={doc.lightAzimuthDeg !== 225}
@@ -4691,11 +4801,11 @@ export function App() {
                     checked={twinOrders}
                     onChange={(e) => setTwinOrders(e.target.checked)}
                   />
-                  <span>Twin ±1 Orders</span>
+                  <span>{t("Twin ±1 Orders")}</span>
                 </label>
 
                 <InspectorField
-                  label="Disc Tilt"
+                  label={t("Disc Tilt")}
                   valueLabel={`${tiltDeg >= 0 ? "+" : ""}${tiltDeg.toFixed(0)}°`}
                   canReset={tiltDeg !== 0}
                   onReset={() => setTiltDeg(0)}
@@ -4747,7 +4857,7 @@ export function App() {
                     }}
                   >
                     <IconChevronLeft size={13} />
-                    <span>Disc Settings</span>
+                    <span>{t("Disc Settings")}</span>
                   </button>
                 </div>
 
@@ -4757,7 +4867,7 @@ export function App() {
                       <IconLayers size={14} />
                     </span>
                     <span style={{ fontSize: 13.5, fontWeight: 600 }}>
-                      {selectedLayerIds.length} Layers Selected
+                      {t("{count} Layers Selected", { count: selectedLayerIds.length })}
                     </span>
                   </div>
                   <div className="insp-layer-header-actions">
@@ -4804,7 +4914,7 @@ export function App() {
                     onClick={duplicateSelection}
                   >
                     <IconCopy size={12} />
-                    <span>Duplicate</span>
+                    <span>{t("Duplicate")}</span>
                   </button>
                   <button
                     type="button"
@@ -4814,7 +4924,7 @@ export function App() {
                     aria-keyshortcuts="Control+Alt+M"
                   >
                     <IconMirror size={12} />
-                    <span>Mirror</span>
+                    <span>{t("Mirror")}</span>
                   </button>
                   <button
                     type="button"
@@ -4824,7 +4934,7 @@ export function App() {
                     aria-keyshortcuts="Control+Alt+R"
                   >
                     <IconSnap size={12} />
-                    <span>Snap</span>
+                    <span>{t("Snap")}</span>
                   </button>
                 </div>
 
@@ -4833,10 +4943,10 @@ export function App() {
                 {groupControls && <>{groupControls}<div className="insp-divider" /></>}
 
                 <section className="insp-section">
-                  <h2>Shared Shimmer Tint</h2>
+                  <h2>{t("Shared Shimmer Tint")}</h2>
                   <select
                     className="inline-select"
-                    aria-label="Shared Shimmer Tint"
+                    aria-label={t("Shared Shimmer Tint")}
                     value={selectedLayer?.spectralTint ?? "neutral"}
                     onChange={(e) => {
                       const nextTint = e.target.value as SpectralTint;
@@ -4849,9 +4959,9 @@ export function App() {
                       }));
                     }}
                   >
-                    {(Object.keys(SPECTRAL_TINT_LABELS) as SpectralTint[]).map((t) => (
-                      <option key={t} value={t}>
-                        {SPECTRAL_TINT_LABELS[t]}
+                    {(Object.keys(SPECTRAL_TINT_LABELS) as SpectralTint[]).map((tint) => (
+                      <option key={tint} value={tint}>
+                        {t(SPECTRAL_TINT_LABELS[tint])}
                       </option>
                     ))}
                   </select>
@@ -4860,7 +4970,7 @@ export function App() {
                 <div className="insp-divider" />
 
                 <section className="insp-section">
-                  <h2>Selected Layers</h2>
+                  <h2>{t("Selected Layers")}</h2>
                   <div className="layer-list">
                     {doc.layers
                       .filter((l) => selectedLayerIds.includes(l.id))
@@ -4897,7 +5007,7 @@ export function App() {
                     onClick={() => selectLayer(null)}
                   >
                     <IconChevronLeft size={13} />
-                    <span>Disc Settings</span>
+                    <span>{t("Disc Settings")}</span>
                   </button>
                 </div>
 
@@ -4957,7 +5067,7 @@ export function App() {
                     aria-keyshortcuts="Control+D"
                   >
                     <IconCopy size={12} />
-                    <span>Duplicate</span>
+                    <span>{t("Duplicate")}</span>
                   </button>
                   {selectedLayer.fillMode !== "cover" && (
                     <>
@@ -4969,7 +5079,7 @@ export function App() {
                         aria-keyshortcuts="Control+Alt+M"
                       >
                         <IconMirror size={12} />
-                        <span>Mirror</span>
+                        <span>{t("Mirror")}</span>
                       </button>
                       <button
                         type="button"
@@ -4979,7 +5089,7 @@ export function App() {
                         aria-keyshortcuts="Control+Alt+R"
                       >
                         <IconSnap size={12} />
-                        <span>Snap</span>
+                        <span>{t("Snap")}</span>
                       </button>
                     </>
                   )}
@@ -4993,27 +5103,27 @@ export function App() {
                 {selectedLayer.imageDataUrl && (
                   <>
                     <section className="insp-section">
-                      <h2>Image to 3D</h2>
+                      <h2>{t("Image to 3D")}</h2>
                       <div className="mac-seg-track">
                         <button
                           type="button"
                           className={`mac-seg-btn ${(selectedLayer.image3DMode ?? "extrude3D") === "extrude3D" ? "mac-seg-active" : ""}`}
                           onClick={() => void rebuildImageLayer3D(selectedLayer, "extrude3D")}
                         >
-                          3D Extrude
+                          {t("3D Extrude")}
                         </button>
                         <button
                           type="button"
                           className={`mac-seg-btn ${selectedLayer.image3DMode === "photoDepth" ? "mac-seg-active" : ""}`}
                           onClick={() => void rebuildImageLayer3D(selectedLayer, "photoDepth")}
                         >
-                          Photo Depth
+                          {t("Photo Depth")}
                         </button>
                       </div>
                       {(selectedLayer.image3DMode ?? "extrude3D") === "extrude3D" && (
                         <>
                           <InspectorField
-                            label="Thickness"
+                            label={t("Thickness")}
                             valueLabel={`${Math.round((selectedLayer.extrudeThickness ?? DEFAULT_SILHOUETTE_EXTRUDE.thickness) * 100)}%`}
                             canReset={(selectedLayer.extrudeThickness ?? DEFAULT_SILHOUETTE_EXTRUDE.thickness) !== DEFAULT_SILHOUETTE_EXTRUDE.thickness}
                             onReset={() =>
@@ -5036,7 +5146,7 @@ export function App() {
                             />
                           </InspectorField>
                           <InspectorField
-                            label="Edge Bevel"
+                            label={t("Edge Bevel")}
                             valueLabel={`${Math.round((selectedLayer.extrudeBevel ?? DEFAULT_SILHOUETTE_EXTRUDE.bevel) * 1000)}`}
                             canReset={(selectedLayer.extrudeBevel ?? DEFAULT_SILHOUETTE_EXTRUDE.bevel) !== DEFAULT_SILHOUETTE_EXTRUDE.bevel}
                             onReset={() =>
@@ -5072,7 +5182,7 @@ export function App() {
                           )
                         }
                       >
-                        Cut Out Background (BiRefNet AI)
+                        {t("Cut Out Background (BiRefNet AI)")}
                       </button>
                     </section>
                     <div className="insp-divider" />
@@ -5083,7 +5193,7 @@ export function App() {
                 {selectedLayer.kind === "curvedText3D" && selectedLayer.text && (
                   <>
                     <section className="insp-section">
-                      <h2>Text</h2>
+                      <h2>{t("Text")}</h2>
                       <input
                         className="text-input"
                         value={selectedLayer.text.text}
@@ -5152,7 +5262,7 @@ export function App() {
                             })
                           }
                         >
-                          Top Arc
+                          {t("Top Arc")}
                         </button>
                         <button
                           type="button"
@@ -5164,12 +5274,12 @@ export function App() {
                             })
                           }
                         >
-                          Bottom Arc
+                          {t("Bottom Arc")}
                         </button>
                       </div>
 
                       <InspectorField
-                        label="Font Size"
+                        label={t("Font Size")}
                         valueLabel={`${selectedLayer.text.fontSizeMm.toFixed(1)} mm`}
                         canReset={selectedLayer.text.fontSizeMm !== 5.6}
                         onReset={() =>
@@ -5203,9 +5313,9 @@ export function App() {
                 {selectedLayer.kind === "model3D" && (
                   <>
                     <section className="insp-section">
-                      <h2>3D Model</h2>
+                      <h2>{t("3D Model")}</h2>
                       <div className="inline-control-row">
-                        <span className="inline-label">Shape</span>
+                        <span className="inline-label">{t("Shape")}</span>
                         <select
                           className="inline-select"
                           aria-label="3D Shape"
@@ -5239,7 +5349,7 @@ export function App() {
 
                 {/* PLACEMENT SECTION */}
                 <section className="insp-section">
-                  <h2>Placement</h2>
+                  <h2>{t("Placement")}</h2>
 
                   {selectedLayer.kind !== "curvedText3D" && (
                     <div className="mac-seg-track">
@@ -5248,7 +5358,7 @@ export function App() {
                         className={`mac-seg-btn ${selectedLayer.fillMode === "ring" ? "mac-seg-active" : ""}`}
                         onClick={() => updateSelectedLayer({ fillMode: "ring" })}
                       >
-                        Ring
+                        {t("Ring")}
                       </button>
                       <button
                         type="button"
@@ -5256,7 +5366,7 @@ export function App() {
                         disabled={Boolean(selectedLayer.groupId)}
                         onClick={() => updateSelectedLayer({ fillMode: "cover" })}
                       >
-                        Full Disc
+                        {t("Full Disc")}
                       </button>
                     </div>
                   )}
@@ -5264,7 +5374,7 @@ export function App() {
                   {selectedLayer.fillMode === "ring" || selectedLayer.kind === "curvedText3D" ? (
                     <>
                       <InspectorField
-                        label="Ring Radius"
+                        label={t("Ring Radius")}
                         valueLabel={`${selectedLayer.radiusMm.toFixed(1)} mm`}
                         help="Radial position on the 24–58 mm writable optical annulus."
                         canReset={selectedLayer.radiusMm !== 50}
@@ -5292,7 +5402,7 @@ export function App() {
                       </InspectorField>
 
                       <InspectorField
-                        label="Angle"
+                        label={t("Angle")}
                         valueLabel={`${Math.round(selectedLayer.angleDeg)}°`}
                         help="Polar angle CCW from 3:00 (90° = 12:00 top, 270° = 6:00 bottom)."
                         canReset={selectedLayer.angleDeg !== 90}
@@ -5313,7 +5423,7 @@ export function App() {
                       {selectedLayer.kind !== "curvedText3D" && (
                         <>
                           <InspectorField
-                            label="Scale"
+                            label={t("Scale")}
                             valueLabel={`${selectedLayer.scale.toFixed(1)} mm`}
                             canReset={selectedLayer.scale !== 12}
                             onReset={() => updateSelectedLayer({ scale: 12 })}
@@ -5330,7 +5440,7 @@ export function App() {
                             />
                           </InspectorField>
                           <InspectorField
-                            label="Rotation"
+                            label={t("Rotation")}
                             valueLabel={`${Math.round(selectedLayer.rotationDeg)}°`}
                             canReset={selectedLayer.rotationDeg !== 0}
                             onReset={() => updateSelectedLayer({ rotationDeg: 0 })}
@@ -5411,7 +5521,7 @@ export function App() {
                         </svg>
                       </div>
                       <InspectorField
-                        label="Offset X"
+                        label={t("Offset X")}
                         valueLabel={`${selectedLayer.coverOffsetXMm >= 0 ? "+" : ""}${selectedLayer.coverOffsetXMm.toFixed(1)} mm`}
                         canReset={selectedLayer.coverOffsetXMm !== 0}
                         onReset={() => updateSelectedLayer({ coverOffsetXMm: 0 })}
@@ -5428,7 +5538,7 @@ export function App() {
                         />
                       </InspectorField>
                       <InspectorField
-                        label="Offset Y"
+                        label={t("Offset Y")}
                         valueLabel={`${selectedLayer.coverOffsetYMm >= 0 ? "+" : ""}${selectedLayer.coverOffsetYMm.toFixed(1)} mm`}
                         canReset={selectedLayer.coverOffsetYMm !== 0}
                         onReset={() => updateSelectedLayer({ coverOffsetYMm: 0 })}
@@ -5445,7 +5555,7 @@ export function App() {
                         />
                       </InspectorField>
                       <InspectorField
-                        label="Zoom"
+                        label={t("Zoom")}
                         valueLabel={`${selectedLayer.coverZoom.toFixed(2)}×`}
                         canReset={selectedLayer.coverZoom !== 1}
                         onReset={() => updateSelectedLayer({ coverZoom: 1 })}
@@ -5462,7 +5572,7 @@ export function App() {
                         />
                       </InspectorField>
                       <InspectorField
-                        label="Rotation"
+                        label={t("Rotation")}
                         valueLabel={`${Math.round(selectedLayer.rotationDeg)}°`}
                         canReset={selectedLayer.rotationDeg !== 0}
                         onReset={() => updateSelectedLayer({ rotationDeg: 0 })}
@@ -5486,9 +5596,9 @@ export function App() {
 
                 {/* 3D DEPTH SECTION */}
                 <section className="insp-section">
-                  <h2>3D Depth</h2>
+                  <h2>{t("3D Depth")}</h2>
                   <InspectorField
-                    label="Float Depth"
+                    label={t("Float Depth")}
                     valueLabel={`${selectedLayer.zOffsetMm >= 0 ? "+" : ""}${selectedLayer.zOffsetMm.toFixed(1)} mm`}
                     help="Positive floats above the disc surface; negative recesses behind the mirror plane."
                     canReset={selectedLayer.zOffsetMm !== 0}
@@ -5517,23 +5627,23 @@ export function App() {
                           if (focused !== selectedLayer) updateSelectedLayer({ zOffsetMm: focused.zOffsetMm });
                         }}
                       >
-                        Focus front face
+                        {t("Focus front face")}
                       </button>
                   )}
 
                   <div className="inline-control-row">
-                    <span className="inline-label">Shimmer Tint</span>
+                    <span className="inline-label">{t("Shimmer Tint")}</span>
                     <select
                       className="inline-select"
-                      aria-label="Shimmer Tint"
+                      aria-label={t("Shimmer Tint")}
                       value={selectedLayer.spectralTint}
                       onChange={(e) =>
                         updateSelectedLayer({ spectralTint: e.target.value as SpectralTint })
                       }
                     >
-                      {(Object.keys(SPECTRAL_TINT_LABELS) as SpectralTint[]).map((t) => (
-                        <option key={t} value={t}>
-                          {SPECTRAL_TINT_LABELS[t]}
+                      {(Object.keys(SPECTRAL_TINT_LABELS) as SpectralTint[]).map((tint) => (
+                        <option key={tint} value={tint}>
+                          {t(SPECTRAL_TINT_LABELS[tint])}
                         </option>
                       ))}
                     </select>
@@ -5542,7 +5652,7 @@ export function App() {
                   {selectedLayer.kind === "model3D" && (
                     <>
                       <InspectorField
-                        label="3D Yaw"
+                        label={t("3D Yaw")}
                         valueLabel={`${Math.round(selectedLayer.yaw3DDeg)}°`}
                         canReset={selectedLayer.yaw3DDeg !== 0}
                         onReset={() => updateSelectedLayer({ yaw3DDeg: 0 })}
@@ -5559,7 +5669,7 @@ export function App() {
                         />
                       </InspectorField>
                       <InspectorField
-                        label="3D Pitch"
+                        label={t("3D Pitch")}
                         valueLabel={`${Math.round(selectedLayer.pitch3DDeg)}°`}
                         canReset={selectedLayer.pitch3DDeg !== 0}
                         onReset={() => updateSelectedLayer({ pitch3DDeg: 0 })}
@@ -5576,7 +5686,7 @@ export function App() {
                         />
                       </InspectorField>
                       <InspectorField
-                        label="3D Roll"
+                        label={t("3D Roll")}
                         valueLabel={`${Math.round(selectedLayer.roll3DDeg)}°`}
                         canReset={selectedLayer.roll3DDeg !== 0}
                         onReset={() => updateSelectedLayer({ roll3DDeg: 0 })}
@@ -5593,7 +5703,7 @@ export function App() {
                         />
                       </InspectorField>
                       <InspectorField
-                        label="Depth Relief"
+                        label={t("Depth Relief")}
                         valueLabel={`${selectedLayer.depthScale.toFixed(2)}×`}
                         canReset={selectedLayer.depthScale !== 1}
                         onReset={() => updateSelectedLayer({ depthScale: 1 })}
@@ -5613,7 +5723,7 @@ export function App() {
                         <button className="btn btn-compact" type="button" onClick={() =>
                           updateSelectedLayer({depthScale: fitParallax(doc, selectedLayer).depthScale,
                             spectralTint: "neutral", stereoViewMask: 255})}>
-                          Optimize depth for 3D
+                          {t("Optimize depth for 3D")}
                         </button>
                       )}
                       {selectedLayer.customMesh && (
@@ -5628,7 +5738,7 @@ export function App() {
                             })
                           }
                         >
-                          Trim &amp; Straighten…
+                          {t("Trim & Straighten…")}
                         </button>
                       )}
                     </>
@@ -5637,7 +5747,7 @@ export function App() {
                   {selectedLayer.kind === "design2D" && (
                     <>
                       <InspectorField
-                        label="Relief Height"
+                        label={t("Relief Height")}
                         valueLabel={`${(selectedLayer.imageReliefHeightMm ?? 3.0).toFixed(1)} mm`}
                         canReset={(selectedLayer.imageReliefHeightMm ?? 3.0) !== 3.0}
                         onReset={() => updateSelectedLayer({ imageReliefHeightMm: 3.0 })}
@@ -5654,7 +5764,7 @@ export function App() {
                         />
                       </InspectorField>
                       <InspectorField
-                        label="Relief Threshold"
+                        label={t("Relief Threshold")}
                         valueLabel={`${Math.round((selectedLayer.imageThreshold ?? 0.08) * 100)}%`}
                         canReset={(selectedLayer.imageThreshold ?? 0.08) !== 0.08}
                         onReset={() => updateSelectedLayer({ imageThreshold: 0.08 })}
@@ -5676,7 +5786,7 @@ export function App() {
                           checked={Boolean(selectedLayer.imageInvert)}
                           onChange={(e) => updateSelectedLayer({ imageInvert: e.target.checked })}
                         />
-                        <span>Invert Relief Polarity</span>
+                        <span>{t("Invert Relief Polarity")}</span>
                       </label>
                     </>
                   )}
@@ -5687,7 +5797,7 @@ export function App() {
                 {/* SYMMETRY 3x2 VISUAL ICON TILE GRID (hidden in Full Disc mode, matching macOS) */}
                 {selectedLayer.fillMode !== "cover" && (
                 <section className="insp-section">
-                  <h2>Symmetry</h2>
+                  <h2>{t("Symmetry")}</h2>
                   <div className="symmetry-grid">
                     {(
                       [
@@ -5739,7 +5849,7 @@ export function App() {
                           }}
                         >
                           <Icon size={15} />
-                          <span>{label}</span>
+                          <span>{t(label)}</span>
                         </button>
                       );
                     })}
@@ -5776,7 +5886,7 @@ export function App() {
                         ))}
                       </div>
                       <InspectorField
-                        label={selectedLayer.symmetryMode === "kaleidoscope" ? "Folds" : "Copies"}
+                        label={t(selectedLayer.symmetryMode === "kaleidoscope" ? "Folds" : "Copies")}
                         valueLabel={
                           selectedLayer.symmetryMode === "kaleidoscope"
                             ? `${selectedLayer.repeatCount} folds (${selectedLayer.repeatCount * 2})`
@@ -5814,7 +5924,7 @@ export function App() {
                   {/* Symmetry copy spacing (macOS InspectorView: radial 0.15–1.0, others DiscLayer.symmetrySpacingRange 0.15–1.5) */}
                   {selectedLayer.symmetryMode !== "none" && (
                     <InspectorField
-                      label="Spacing"
+                      label={t("Spacing")}
                       valueLabel={`${Math.round(Math.min(selectedLayer.symmetryMode === "radial" ? 1 : 1.5, selectedLayer.symmetrySpacing) * 100)}%`}
                       help="Adjusts how close together or far apart symmetry copies sit."
                       canReset={selectedLayer.symmetrySpacing !== 1}
@@ -5850,7 +5960,7 @@ export function App() {
                     ) : (
                       <IconChevronRight size={12} />
                     )}
-                    <span>Layer Details & Grating</span>
+                    <span>{t("Layer Details & Grating")}</span>
                   </button>
 
                   {showLayerDetails && (
@@ -5858,7 +5968,7 @@ export function App() {
                       {selectedLayer.kind === "curvedText3D" && selectedLayer.text && (
                         <>
                           <InspectorField
-                            label="Tracking"
+                            label={t("Tracking")}
                             valueLabel={`${selectedLayer.text.trackingEm.toFixed(2)} em`}
                             canReset={selectedLayer.text.trackingEm !== 0.14}
                             onReset={() =>
@@ -5884,7 +5994,7 @@ export function App() {
                             />
                           </InspectorField>
                           <InspectorField
-                            label="Curvature"
+                            label={t("Curvature")}
                             valueLabel={`${Math.round(selectedLayer.curveStrength * 100)}%`}
                             canReset={selectedLayer.curveStrength !== 1}
                             onReset={() => updateSelectedLayer({ curveStrength: 1 })}
@@ -5902,7 +6012,7 @@ export function App() {
                           </InspectorField>
 
                           <InspectorField
-                            label="Extrusion Depth"
+                            label={t("Extrusion Depth")}
                             valueLabel={`${(selectedLayer.text.extrusionDepthMm ?? 0.4).toFixed(1)} mm`}
                             canReset={(selectedLayer.text.extrusionDepthMm ?? 0.4) !== 0.4}
                             onReset={() =>
@@ -5945,10 +6055,10 @@ export function App() {
                                 });
                               }}
                             />
-                            <span>Auto Arc Span</span>
+                            <span>{t("Auto Arc Span")}</span>
                           </label>
                           <InspectorField
-                            label="Arc Span"
+                            label={t("Arc Span")}
                             valueLabel={`${Math.round(selectedLayer.text.arcSpanDeg ?? selectedTextAutoArcDeg ?? 120)}°`}
                             help="Angular width of the curved text around the disc."
                             canReset={
@@ -5973,7 +6083,7 @@ export function App() {
                               value={selectedLayer.text.arcSpanDeg ?? selectedTextAutoArcDeg ?? 120}
                               disabled={!selectedTextArcManual}
                               style={!selectedTextArcManual ? { opacity: 0.45, cursor: "default" } : undefined}
-                              aria-label="Arc Span"
+                              aria-label={t("Arc Span")}
                               onChange={(e) =>
                                 updateSelectedLayer({
                                   text: { ...selectedLayer.text!, arcSpanDeg: Number(e.target.value) },
@@ -5997,11 +6107,11 @@ export function App() {
                                 })
                               }
                             />
-                            <span>Curve Around Disc</span>
+                            <span>{t("Curve Around Disc")}</span>
                           </label>
                           {selectedLayer.curveAroundDisc && (
                             <InspectorField
-                              label="Arc Bend Strength"
+                              label={t("Arc Bend Strength")}
                               valueLabel={`${Math.round(selectedLayer.curveStrength * 100)}%`}
                               canReset={selectedLayer.curveStrength !== 1}
                               onReset={() => updateSelectedLayer({ curveStrength: 1 })}
@@ -6022,7 +6132,7 @@ export function App() {
                       )}
 
                       <InspectorField
-                        label="Stereo View Mask"
+                        label={t("Stereo View Mask")}
                         valueLabel={`0x${(selectedLayer.stereoViewMask ?? 0xff).toString(16).toUpperCase().padStart(2, "0")}`}
                         canReset={(selectedLayer.stereoViewMask ?? 0xff) !== 0xff}
                         onReset={() => updateSelectedLayer({ stereoViewMask: 0xff })}
@@ -6041,7 +6151,7 @@ export function App() {
                                 style={{ flex: 1, fontSize: 11 }}
                                 onClick={() => updateSelectedLayer({ stereoViewMask: preset.mask })}
                               >
-                                {preset.label}
+                                {t(preset.label)}
                               </button>
                             ))}
                           </div>
@@ -6072,7 +6182,7 @@ export function App() {
                       </InspectorField>
 
                       <InspectorField
-                        label="Grating Carrier"
+                        label={t("Grating Carrier")}
                         valueLabel={`${selectedLayer.carrierPeriodUm.toFixed(2)} µm`}
                         canReset={selectedLayer.carrierPeriodUm !== 1.19}
                         onReset={() => updateSelectedLayer({ carrierPeriodUm: 1.19 })}
@@ -6097,7 +6207,7 @@ export function App() {
                           disabled={selectedIndex <= 0}
                           onClick={() => moveLayer(selectedIndex, -1)}
                         >
-                          Move Up
+                          {t("Move Up")}
                         </button>
                         <button
                           type="button"
@@ -6106,7 +6216,7 @@ export function App() {
                           disabled={selectedIndex < 0 || selectedIndex >= doc.layers.length - 1}
                           onClick={() => moveLayer(selectedIndex, 1)}
                         >
-                          Move Down
+                          {t("Move Down")}
                         </button>
                       </div>
                     </div>
@@ -6118,7 +6228,7 @@ export function App() {
               <div className="inspector-stack">
                 <section className="insp-section">
                   <div className="section-title-row hover-tools-container">
-                    <h2>Disc Settings</h2>
+                    <h2>{t("Disc Settings")}</h2>
                     <button
                       type="button"
                       className="icon-ghost hover-only-tool"
@@ -6144,7 +6254,7 @@ export function App() {
                 <div className="insp-divider" />
 
                 {doc.format !== "cdr700" && <section className="insp-section">
-                  <h2>Disc Style</h2>
+                  <h2>{t("Disc Style")}</h2>
                   <div className="mac-seg-track mac-seg-3">
                     {(
                       [
@@ -6161,7 +6271,7 @@ export function App() {
                           commitDoc((prev) => ({ ...prev, renderStyle: styleId as RenderStyle }))
                         }
                       >
-                        {label}
+                        {t(label)}
                       </button>
                     ))}
                   </div>
@@ -6169,10 +6279,10 @@ export function App() {
                   {doc.renderStyle === "stereoParallax3D" && (
                     <>
                       <div className="inline-control-row">
-                        <span className="inline-label">Stereo Preset</span>
+                        <span className="inline-label">{t("Stereo Preset")}</span>
                         <select
                           className="inline-select"
-                          aria-label="Stereo Carrier Preset"
+                          aria-label={t("Stereo Preset")}
                           value={doc.stereoViewPreset}
                           onChange={(e) =>
                             commitDoc((prev) => ({
@@ -6181,18 +6291,18 @@ export function App() {
                             }))
                           }
                         >
-                          <option value="continuousFullBand8">Smooth 8-View (Full Band)</option>
-                          <option value="ultraBrightPair">2-View Ultra-Bright</option>
-                          <option value="balancedStereo4">4-View Balanced</option>
-                          <option value="narrowband532">532 nm Narrowband</option>
+                          <option value="continuousFullBand8">{t("Smooth 8-View (Full Band)")}</option>
+                          <option value="ultraBrightPair">{t("2-View Ultra-Bright")}</option>
+                          <option value="balancedStereo4">{t("4-View Balanced")}</option>
+                          <option value="narrowband532">{t("532 nm Narrowband")}</option>
                         </select>
                       </div>
 
                       <div className="inline-control-row">
-                        <span className="inline-label">Projection</span>
+                        <span className="inline-label">{t("Projection")}</span>
                         <select
                           className="inline-select"
-                          aria-label="Stereo Projection"
+                          aria-label={t("Projection")}
                           value={doc.stereoProjection ?? "uprightTopArc"}
                           onChange={(e) =>
                             commitDoc((prev) => ({
@@ -6201,9 +6311,9 @@ export function App() {
                             }))
                           }
                         >
-                          <option value="uprightTopArc">Top Arc (12:00 / 6:00)</option>
-                          <option value="sector6">6-Sector 360°</option>
-                          <option value="tangential">360° Radial</option>
+                          <option value="uprightTopArc">{t("Top Arc (12:00 / 6:00)")}</option>
+                          <option value="sector6">{t("6-Sector 360°")}</option>
+                          <option value="tangential">{t("360° Radial")}</option>
                         </select>
                       </div>
                     </>
@@ -6231,7 +6341,7 @@ export function App() {
                         commitDoc((prev) => ({ ...prev, smartTrimOuterBlank: e.target.checked }))
                       }
                     />
-                    <span>Smart Trim Outer Blank Ring</span>
+                    <span>{t("Smart Trim Outer Blank Ring")}</span>
                   </label>
                 </section>
 
@@ -6242,14 +6352,14 @@ export function App() {
                       (Linux / Windows .checkbox-row is width:100% for full-row switches, so it is
                       sized to its content here instead of crushing the heading.) */}
                   <div className="section-title-row">
-                    <h2 style={{ flex: "0 0 auto" }}>Multi-Disc Wall</h2>
+                    <h2 style={{ flex: "0 0 auto" }}>{t("Multi-Disc Wall")}</h2>
                     <label
                       className="checkbox-row"
                       style={{ margin: 0, marginLeft: "auto", width: "auto", flex: "0 0 auto" }}
                     >
                       <input
                         type="checkbox"
-                        aria-label="Enable Multi-Disc Wall"
+                        aria-label={t("Multi-Disc Wall")}
                         checked={Boolean(doc.tileGrid?.enabled)}
                         onChange={(e) => {
                           const on = e.target.checked;
@@ -6262,7 +6372,7 @@ export function App() {
                           if (on) setWallCanvasMode("wall");
                         }}
                       />
-                      <span>{doc.tileGrid?.enabled ? "Enabled" : "Off"}</span>
+                      <span>{t(doc.tileGrid?.enabled ? "Enabled" : "Off")}</span>
                     </label>
                   </div>
 
@@ -6307,7 +6417,7 @@ export function App() {
 
                         <div className="field-row">
                           <div className="field-header">
-                            <span>Columns</span>
+                            <span>{t("Columns")}</span>
                             <strong>{tg.cols}</strong>
                           </div>
                           <input
@@ -6327,7 +6437,7 @@ export function App() {
 
                         <div className="field-row">
                           <div className="field-header">
-                            <span>Rows</span>
+                            <span>{t("Rows")}</span>
                             <strong>{tg.rows}</strong>
                           </div>
                           <input
@@ -6347,7 +6457,7 @@ export function App() {
 
                         <div className="field-row">
                           <div className="field-header">
-                            <span>Disc Gap</span>
+                            <span>{t("Disc Gap")}</span>
                             <strong>{tg.gapMm.toFixed(0)} mm</strong>
                           </div>
                           <input
@@ -6366,10 +6476,10 @@ export function App() {
                         </div>
 
                         <div className="inline-control-row">
-                          <span className="inline-label">Tile Labels</span>
+                          <span className="inline-label">{t("Tile Labels")}</span>
                           <select
                             className="inline-select"
-                            aria-label="Tile Registration Marks"
+                            aria-label={t("Tile Labels")}
                             value={tg.registrationMarks}
                             onChange={(e) =>
                               updateTileGrid((g) => ({
@@ -6378,9 +6488,9 @@ export function App() {
                               }))
                             }
                           >
-                            <option value="innerRing">Inner Hub Ring (A1..L12)</option>
-                            <option value="outerRim">Outer Rim (A1..L12)</option>
-                            <option value="none">Off</option>
+                            <option value="innerRing">{t("Inner Hub Ring (A1..L12)")}</option>
+                            <option value="outerRim">{t("Outer Rim (A1..L12)")}</option>
+                            <option value="none">{t("Off")}</option>
                           </select>
                         </div>
 
@@ -6395,13 +6505,13 @@ export function App() {
                               }))
                             }
                           />
-                          <span>Spotlight Convergence</span>
+                          <span>{t("Spotlight Convergence")}</span>
                         </label>
 
                         {tg.spotlightConvergence && (
                           <div className="field-row">
                             <div className="field-header">
-                              <span>Spotlight Distance</span>
+                              <span>{t("Spotlight Distance")}</span>
                               <strong>{(tg.spotlightDistanceMm / 1000).toFixed(1)} m</strong>
                             </div>
                             <input
@@ -6457,8 +6567,8 @@ export function App() {
                             }
                           >
                             {wallCanvasMode === "wall"
-                              ? `Inspect Tile ${tileLabel(tg.activeCol, tg.activeRow)}`
-                              : "Show Full Wall"}
+                              ? t("Inspect Tile {tile}", { tile: tileLabel(tg.activeCol, tg.activeRow) })
+                              : t("Show Full Wall")}
                           </button>
                           <button
                             type="button"
@@ -6466,7 +6576,7 @@ export function App() {
                             style={{ flex: 1 }}
                             onClick={handleExportAssemblyMap}
                           >
-                            Assembly Map
+                            {t("Assembly Map")}
                           </button>
                         </div>
                       </>
@@ -6477,7 +6587,7 @@ export function App() {
                 <div className="insp-divider" />
 
                 <section className="insp-section">
-                  <h2>Reference Tracing Guide</h2>
+                  <h2>{t("Reference Tracing Guide")}</h2>
                   <div className="equal-row">
                     <button
                       type="button"
@@ -6486,7 +6596,7 @@ export function App() {
                       onClick={() => refPhotoInputRef.current?.click()}
                     >
                       <IconImage size={12} />
-                      <span>{referencePhotoUrl ? "Change Photo…" : "Load Reference…"}</span>
+                      <span>{t(referencePhotoUrl ? "Change Photo…" : "Load Reference…")}</span>
                     </button>
                     {referencePhotoUrl && (
                       <button
@@ -6494,13 +6604,13 @@ export function App() {
                         className="btn btn-compact"
                         onClick={() => setReferencePhotoUrl(null)}
                       >
-                        Clear
+                        {t("Clear")}
                       </button>
                     )}
                   </div>
                   {referencePhotoUrl && (
                     <InspectorField
-                      label="Guide Opacity"
+                      label={t("Guide Opacity")}
                       valueLabel={`${Math.round(referencePhotoOpacity * 100)}%`}
                     >
                       <input
@@ -6518,10 +6628,10 @@ export function App() {
                 <div className="insp-divider" />
 
                 <section className="insp-section">
-                  <h2>Optical Physics &amp; Calibration</h2>
+                  <h2>{t("Optical Physics & Calibration")}</h2>
                   {doc.renderStyle !== "stereoParallax3D" && (
                     <InspectorField
-                      label="Parallax Views"
+                      label={t("Parallax Views")}
                       valueLabel={`${doc.views}`}
                       canReset={doc.views !== 16}
                       onReset={() => commitDoc((prev) => ({ ...prev, views: 16 }))}
@@ -6540,7 +6650,7 @@ export function App() {
                   )}
 
                   <InspectorField
-                    label="Light Elevation"
+                    label={t("Light Elevation")}
                     valueLabel={`${Math.round(doc.lightElevationDeg)}°`}
                     help={LIGHT_ELEVATION_HELP}
                     canReset={doc.lightElevationDeg !== 35}
@@ -6559,7 +6669,7 @@ export function App() {
                   </InspectorField>
 
                   <InspectorField
-                    label="Light Azimuth"
+                    label={t("Light Azimuth")}
                     valueLabel={`${Math.round(doc.lightAzimuthDeg)}°`}
                     help={LIGHT_AZIMUTH_HELP}
                     canReset={doc.lightAzimuthDeg !== 225}
@@ -6586,11 +6696,11 @@ export function App() {
                       checked={twinOrders}
                       onChange={(e) => setTwinOrders(e.target.checked)}
                     />
-                    <span>Twin ±1 Orders</span>
+                    <span>{t("Twin ±1 Orders")}</span>
                   </label>
 
-                  {discProfile?.format === doc.format ? <p className="burn-caption">{setupCopy.packSetsTrack}</p> : <InspectorField
-                    label="Spiral Shear Trim"
+                  {discProfile?.format === doc.format ? <p className="burn-caption">{t(setupCopy.packSetsTrack)}</p> : <InspectorField
+                    label={t("Spiral Shear Trim")}
                     valueLabel={`${doc.spiralShearTrimDeg >= 0 ? "+" : ""}${doc.spiralShearTrimDeg.toFixed(1)}°`}
                     help="Per-spindle straightness trim compensating radial spiral lean."
                     canReset={doc.spiralShearTrimDeg !== 0}
@@ -6614,8 +6724,8 @@ export function App() {
                   </InspectorField>}
 
                   <InspectorField
-                    label="Burn Span"
-                    valueLabel={isoPlan ? formatBytes(isoPlan.totalBytes) : "Overflow"}
+                    label={t("Burn Span")}
+                    valueLabel={isoPlan ? formatBytes(isoPlan.totalBytes) : t("Overflow")}
                     canReset={doc.span !== "full"}
                     onReset={() => commitDoc((prev) => ({ ...prev, span: "full" }))}
                   >
@@ -6625,12 +6735,12 @@ export function App() {
                         commitDoc((prev) => ({ ...prev, span: e.target.value as SpanOption }))
                       }
                     >
-                      <option value="quickRing">Quick 7 mm</option>
-                      <option value="halfDisc">Half 20 mm</option>
+                      <option value="quickRing">{t("Quick 7 mm")}</option>
+                      <option value="halfDisc">{t("Half 20 mm")}</option>
                       <option value="full">
-                        {fullCoverageLabel(doc.format)} {doc.format === "cdr700" ? "CD-R / CD-RW" : doc.format === "dvdr" ? "DVD-R (4.7 GB)" : "BD-R (25 GB)"}
+                        {t("Full {mm} mm", { mm: fullCoverageLabel(doc.format).replace(/^Full\s+|\s+mm$/g, "") })} {doc.format === "cdr700" ? "CD-R / CD-RW" : doc.format === "dvdr" ? "DVD-R (4.7 GB)" : "BD-R (25 GB)"}
                       </option>
-                      <option value="band">Lab test band (64 MiB)</option>
+                      <option value="band">{t("Lab test band (64 MiB)")}</option>
                     </select>
                   </InspectorField>
                 </section>
@@ -6638,37 +6748,37 @@ export function App() {
                 <div className="insp-divider" />
 
                 <section className="insp-section">
-                  <h2>Optical Telemetry</h2>
+                  <h2>{t("Optical Telemetry")}</h2>
                   <div className="telemetry-grid">
                     <div className="metric-card">
-                      <span className="metric-label">Dark Field</span>
+                      <span className="metric-label">{t("Dark Field")}</span>
                       <span className="metric-value">
                         {(field.darkFieldRatio * 100).toFixed(1)}%
                       </span>
                     </div>
                     <div className="metric-card">
-                      <span className="metric-label">+1 Lobe</span>
+                      <span className="metric-label">{t("+1 Lobe")}</span>
                       <span className="metric-value">
                         {field.lobes.plusOneDeg === null
-                          ? "TIR trapped"
+                          ? t("TIR trapped")
                           : `${field.lobes.plusOneDeg.toFixed(1)}°`}
                       </span>
                     </div>
                     <div className="metric-card">
-                      <span className="metric-label">PSN Start</span>
+                      <span className="metric-label">{t("PSN Start")}</span>
                       <span className="metric-value">
                         {doc.format === "dvdr" ? "0x030000" : "0x00100000"}
                       </span>
                     </div>
                     <div className="metric-card">
-                      <span className="metric-label">Burn Image</span>
+                      <span className="metric-label">{t("Burn Image")}</span>
                       <span className="metric-value">
-                        {isoPlan ? formatBytes(isoPlan.totalBytes) : "Overflow"}
+                        {isoPlan ? formatBytes(isoPlan.totalBytes) : t("Overflow")}
                       </span>
                     </div>
                   </div>
                   <div className="notice" style={{ marginTop: 8 }}>
-                    {viewingInstructionFor(doc, animationConfig.mode)}
+                    {t(viewingInstructionFor(doc, animationConfig.mode))}
                   </div>
                 </section>
               </div>
@@ -6698,7 +6808,7 @@ export function App() {
               }}
             >
               <IconPen size={13} />
-              <span>Rename</span>
+              <span>{t("Rename")}</span>
             </button>
             <button
               type="button"
@@ -6709,7 +6819,7 @@ export function App() {
               }}
             >
               <IconCopy size={13} />
-              <span>Duplicate</span>
+              <span>{t("Duplicate")}</span>
             </button>
             {ctxLayer.fillMode !== "cover" && (
               <>
@@ -6729,7 +6839,7 @@ export function App() {
                   }}
                 >
                   <IconMirror size={13} />
-                  <span>Mirror</span>
+                  <span>{t("Mirror")}</span>
                 </button>
                 <button
                   type="button"
@@ -6751,7 +6861,7 @@ export function App() {
                   }}
                 >
                   <IconSnap size={13} />
-                  <span>Snap to Ring</span>
+                  <span>{t("Snap to Ring")}</span>
                 </button>
               </>
             )}
@@ -6769,7 +6879,7 @@ export function App() {
                 }}
               >
                 <IconCubeTransparent size={13} />
-                <span>Trim &amp; Straighten…</span>
+                <span>{t("Trim & Straighten…")}</span>
               </button>
             )}
             <div className="menu-sep" />
@@ -6787,7 +6897,7 @@ export function App() {
               }}
             >
               {ctxLayer.isVisible ? <IconEyeOff size={13} /> : <IconEye size={13} />}
-              <span>{ctxLayer.isVisible ? "Hide" : "Show"}</span>
+              <span>{t(ctxLayer.isVisible ? "Hide" : "Show")}</span>
             </button>
             <button
               type="button"
@@ -6806,7 +6916,7 @@ export function App() {
               }}
             >
               <IconBringForward size={13} />
-              <span>Bring Forward</span>
+              <span>{t("Bring Forward")}</span>
             </button>
             <button
               type="button"
@@ -6825,7 +6935,7 @@ export function App() {
               }}
             >
               <IconSendBackward size={13} />
-              <span>Send Backward</span>
+              <span>{t("Send Backward")}</span>
             </button>
             <div className="menu-sep" />
             <button
@@ -6970,12 +7080,28 @@ export function App() {
         onSpeedChange={setSheetSpeed}
         onEjectAfterChange={setSheetEject}
         onExportIso={image => void handleExportIso(image)}
+        selectedIsoPath={selectedIsoPath}
+        burningIsoName={burningIsoName}
+        isoPreviewJson={isoPreviewJson}
+        onPickIso={() => void handlePickIsoForBurn()}
+        onClearIso={() => {
+          setSelectedIsoPath(null);
+          setIsoPreviewJson(null);
+        }}
+        onBurnIso={(isoPath, burnSpeed, profile) => {
+          printQueue.setAuto(false);
+          void handleBurnExistingIso(isoPath, burnSpeed, profile);
+        }}
         onStartBurn={(burnSpeed, profile, image) => {
+          setBurningIsoName(null);
           printQueue.setAuto(false);
           void handleStartBurn(burnSpeed, profile, false, undefined, image);
         }}
         onCancelBurn={handleCancelBurn}
-        onClearBurnSession={clearBurnSession}
+        onClearBurnSession={() => {
+          setBurningIsoName(null);
+          clearBurnSession();
+        }}
         onClose={() => {
           setShowBurnSheet(false);
           if (burnProgress && ["completed", "cancelled", "failed"].includes(burnProgress.stage)) {

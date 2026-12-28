@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { useI18n } from "../lib/i18n";
 import type { StudioDocument } from "../lib/studioTypes";
 import { getBuiltInShapeMesh } from "../lib/studioEngine";
 import { placeModelLayersMm } from "../lib/stereoProjector";
 
 export function FullParallax({ doc }: { doc: StudioDocument }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [pose, setPose] = useState([0, 0]);
@@ -45,18 +47,18 @@ export function FullParallax({ doc }: { doc: StudioDocument }) {
   }, [open, doc, pose]);
   return (
     <details onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary style={{ cursor: "pointer" }}>Full parallax preview</summary>
+      <summary style={{ cursor: "pointer" }}>{t("Full parallax preview")}</summary>
       {open && (
         <div style={{ textAlign: "center", paddingTop: 10 }}>
           {failed ? (
-            "Preview unavailable"
+            t("Preview unavailable")
           ) : (
             <canvas
               ref={canvas}
               width={400}
               height={400}
               tabIndex={0}
-              aria-label="Full parallax simulation"
+              aria-label={t("Full parallax simulation")}
               style={{
                 width: "min(100%, 400px)",
                 touchAction: "none",
@@ -83,11 +85,10 @@ export function FullParallax({ doc }: { doc: StudioDocument }) {
             />
           )}
           <div>
-            {pose[0]}° × {pose[1]}° · 53 cm · Model layers only
+            {pose[0]}° × {pose[1]}° · 53 cm · {t("Model layers only")}
           </div>
           <p>
-            Drag to look around the 3D model. This simulation shows horizontal and vertical movement. Standard
-            burns encode one axis.
+            {t("Drag to look around the 3D model. This simulation shows horizontal and vertical movement. Standard burns encode one axis.")}
           </p>
         </div>
       )}

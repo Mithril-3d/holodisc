@@ -282,24 +282,38 @@ final class AppearanceManager {
 struct AppIconPickerSection: View {
     @Bindable var manager: AppIconManager = .shared
     @Bindable var appearance: AppearanceManager = .shared
+    @Bindable var localization: LocalizationManager = .shared
     @Bindable var haptics: HapticManager = .shared
     @Bindable var burnMonitor: BurnLiveActivityController = .shared
 
     var body: some View {
-        Section("Theme") {
-            LabeledContent("Appearance") {
-                Picker("Appearance", selection: $appearance.selected) {
+        Section(L("Theme")) {
+            LabeledContent(L("Appearance")) {
+                Picker(L("Appearance"), selection: $appearance.selected) {
                     ForEach(HoloDiscAppearance.allCases) { mode in
-                        Text(mode.label).tag(mode)
+                        Text(L(mode.label)).tag(mode)
                     }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .frame(width: 220)
             }
+            LabeledContent(L("Language")) {
+                Picker(L("Language"), selection: $localization.selected) {
+                    ForEach(AppLanguage.allCases) { lang in
+                        Text(lang.label).tag(lang)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: 240)
+            }
+            Text(L("Follow your system language or switch manually between English and Japanese."))
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
 
-        Section("App Icon") {
+        Section(L("App Icon")) {
             LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(minimum: 90), spacing: 10), count: 4),
                 spacing: 10
@@ -317,16 +331,16 @@ struct AppIconPickerSection: View {
             .padding(.vertical, 4)
         }
 
-        Section("Interaction") {
-            Toggle("Trackpad Haptic Feedback", isOn: $haptics.isEnabled)
+        Section(L("Interaction")) {
+            Toggle(L("Trackpad Haptic Feedback"), isOn: $haptics.isEnabled)
                 .onChange(of: haptics.isEnabled) { _, enabled in
                     if enabled { haptics.detent() }
                 }
         }
 
-        Section("Burn Status & Notifications") {
-            Toggle("Live Burn Activity", isOn: $burnMonitor.liveActivityEnabled)
-            Toggle("Burn Completion Notifications", isOn: $burnMonitor.notificationsEnabled)
+        Section(L("Burn Status & Notifications")) {
+            Toggle(L("Live Burn Activity"), isOn: $burnMonitor.liveActivityEnabled)
+            Toggle(L("Burn Completion Notifications"), isOn: $burnMonitor.notificationsEnabled)
         }
     }
 }

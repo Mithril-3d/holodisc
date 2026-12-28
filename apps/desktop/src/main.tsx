@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { HOLODISC_THEME_STORAGE_KEY } from "./components/SettingsModal";
+import { syncDocumentLanguage } from "./lib/i18n";
 import { detectInitialPlatform, setNativeWindowTheme } from "./tauriBridge";
 import "./styles.css";
 
@@ -60,6 +61,7 @@ function renderApp(saved: string | null): void {
 }
 
 document.documentElement.dataset.platform = detectInitialPlatform();
+syncDocumentLanguage();
 const savedTheme = savedThemeMode();
 document.documentElement.dataset.theme = resolveThemeAttribute(savedTheme);
 if (savedTheme === "system") {

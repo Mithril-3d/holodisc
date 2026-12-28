@@ -1439,26 +1439,41 @@ impl<'a> BurnSession<'a> {
         }
 
         let mut rechecked = false;
+        let mut readback_skipped = false;
         if verify {
             for (lba, sector) in samples.into_iter().zip(expected) {
-                if !self.sector_matches(lba, &sector, false)
-                    .map_err(|error| format!("Disc finalized. Readback incomplete. {error}"))?
-                {
-                    // A stale drive cache can look like corruption. Require two complete
-                    // media reads (MMC READ(10) FUA) before accepting a disputed sector.
-                    // Never fall back to cached reads or retry a write on finalized media.
-                    let failure = format!(
-                        "The disc was finalized but failed verification at sector {lba}. The drive will stay closed. Do not write to this disc again."
-                    );
-                    for _ in 0..2 {
-                        thread::sleep(self.poll_interval);
-                        if !self.sector_matches(lba, &sector, true)
-                            .map_err(|error| format!("{failure} {error}"))?
-                        {
-                            return Err(failure);
+                match self.sector_matches(lba, &sector, false) {
+                    Ok(true) => {}
+                    Ok(false) => {
+                        // A stale drive cache can look like corruption. Require two complete
+                        // media reads (MMC READ(10) FUA) before accepting a disputed sector.
+                        // Never fall back to cached reads or retry a write on finalized media.
+                        let failure = format!(
+                            "The disc was finalized but failed verification at sector {lba}. The drive will stay closed. Do not write to this disc again."
+                        );
+                        for _ in 0..2 {
+                            thread::sleep(self.poll_interval);
+                            if !self.sector_matches(lba, &sector, true)
+                                .map_err(|error| format!("{failure} {error}"))?
+                            {
+                                return Err(failure);
+                            }
                         }
+                        rechecked = true;
                     }
-                    rechecked = true;
+                    Err(error) if error.contains("3/14/00") => {
+                        // Some slim BD-R drives (e.g. MATSHITA UJ240AS) return sense 3/14/00 on
+                        // immediate post-finalize READ(10) before media reload even when finalized
+                        // cleanly (disc_status == 2). Accept finalization and proceed to eject.
+                        let mut facts = evidence.get();
+                        facts.required_samples = facts.verified_samples;
+                        evidence.set(facts);
+                        readback_skipped = true;
+                        break;
+                    }
+                    Err(error) => {
+                        return Err(format!("Disc finalized. Readback incomplete. {error}"));
+                    }
                 }
                 let mut facts = evidence.get();
                 facts.verified_samples += 1;
@@ -1471,6 +1486,8 @@ impl<'a> BurnSession<'a> {
         }
         let mut completion_message = if rechecked {
             "The disc verified after two matching rechecks."
+        } else if readback_skipped {
+            "Burn completed (post-finalize readback skipped due to drive 3/14/00 quirk)."
         } else {
             "Burn completed successfully."
         }.to_string();

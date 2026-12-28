@@ -13,6 +13,7 @@ import {
   type ExtendedShapeId,
 } from "../lib/opticalParity";
 import { saveFile } from "../lib/saveFile";
+import { useI18n } from "../lib/i18n";
 import type { StudioDocument } from "../lib/studioTypes";
 import {
   IconClose,
@@ -899,6 +900,7 @@ export function ZoetropeDecalModal({
   onClose,
   onStatusMessage,
 }: ZoetropeDecalModalProps) {
+  const { t } = useI18n();
   const [previewMode, setPreviewMode] = useState<ZoetropePreviewMode>("strobeLocked");
   const [isPlaying, setIsPlaying] = useState(true);
   const [showGuides, setShowGuides] = useState(true);
@@ -973,7 +975,10 @@ export function ZoetropeDecalModal({
       out.push({
         id: "drift",
         severity: "caution",
-        message: `Unlocked strobe timing (drift ${driftDeg >= 0 ? "+" : ""}${driftDeg.toFixed(1)}°/step). Click Auto-Sync RPM for stationary motion.`,
+        message: t(
+          "Unlocked strobe timing (drift {deg}°/step). Click Auto-Sync RPM for stationary motion.",
+          { deg: `${driftDeg >= 0 ? "+" : ""}${driftDeg.toFixed(1)}` },
+        ),
       });
     }
     const nearestStride = Math.round(slotsPerStep);
@@ -981,20 +986,28 @@ export function ZoetropeDecalModal({
       out.push({
         id: "slow-stride",
         severity: "info",
-        message: `Strobe frequency (${strobeHz.toFixed(1)} Hz) is below 1:1 lock at ${targetFps} fps. Raise RPM or frame count.`,
+        message: t(
+          "Strobe frequency ({hz} Hz) is below 1:1 lock at {fps} fps. Raise RPM or frame count.",
+          { hz: strobeHz.toFixed(1), fps: targetFps },
+        ),
       });
     } else if (nearestStride >= 2) {
       out.push({
         id: "multi-stride",
         severity: "info",
-        message: `Disc advances ${nearestStride} slots per ${targetFps} fps snap (sub-harmonic playback).`,
+        message: t("Disc advances {stride} slots per {fps} fps snap (sub-harmonic playback).", {
+          stride: nearestStride,
+          fps: targetFps,
+        }),
       });
     }
     if (stock.radialWidthMm < 12.0) {
       out.push({
         id: "narrow-ring",
         severity: "caution",
-        message: `Narrow printable band (${stock.radialWidthMm.toFixed(1)} mm). Frame detail will be small.`,
+        message: t("Narrow printable band ({mm} mm). Frame detail will be small.", {
+          mm: stock.radialWidthMm.toFixed(1),
+        }),
       });
     }
 
@@ -1008,13 +1021,27 @@ export function ZoetropeDecalModal({
       out.push({
         id: "aspect-cramped",
         severity: "caution",
-        message: `Frame aspect ${aspectRatio.toFixed(2)}:1 is narrow (${sectorArcW.toFixed(1)}×${radialH.toFixed(1)} mm). Lower frame count or enable Middle Ring to widen cells.`,
+        message: t(
+          "Frame aspect {ratio}:1 is narrow ({w}×{h} mm). Lower frame count or enable Middle Ring to widen cells.",
+          {
+            ratio: aspectRatio.toFixed(2),
+            w: sectorArcW.toFixed(1),
+            h: radialH.toFixed(1),
+          },
+        ),
       });
     } else if (aspectRatio > 2.35) {
       out.push({
         id: "aspect-wide",
         severity: "info",
-        message: `Frame aspect ${aspectRatio.toFixed(2)}:1 is wide (${sectorArcW.toFixed(1)}×${radialH.toFixed(1)} mm). Increase frame count for smoother animation.`,
+        message: t(
+          "Frame aspect {ratio}:1 is wide ({w}×{h} mm). Increase frame count for smoother animation.",
+          {
+            ratio: aspectRatio.toFixed(2),
+            w: sectorArcW.toFixed(1),
+            h: radialH.toFixed(1),
+          },
+        ),
       });
     }
 
@@ -1023,7 +1050,10 @@ export function ZoetropeDecalModal({
       out.push({
         id: "fast-shutter",
         severity: "info",
-        message: `High rim speed (${rimSpeed.toFixed(2)} m/s): use bright direct light and shutter <= 1/${shutterDenom} s.`,
+        message: t(
+          "High rim speed ({speed} m/s): use bright direct light and shutter <= 1/{denom} s.",
+          { speed: rimSpeed.toFixed(2), denom: shutterDenom },
+        ),
       });
     }
 
@@ -1031,7 +1061,7 @@ export function ZoetropeDecalModal({
       out.push({
         id: "missing-import",
         severity: "caution",
-        message: "Import a horizontal frame strip or multiple PNG/JPG frames to populate the ring.",
+        message: t("Import a horizontal frame strip or multiple PNG/JPG frames to populate the ring."),
       });
     }
     return out;
@@ -1048,6 +1078,7 @@ export function ZoetropeDecalModal({
     rpm,
     sourceKind,
     importedFrames.length,
+    t,
   ]);
 
   const renderConfig = useMemo<DecalRenderConfig>(
@@ -1392,7 +1423,7 @@ export function ZoetropeDecalModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Zoetrope Spindle Decal Studio"
+      aria-label={t("Zoetrope Decal")}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -1448,7 +1479,7 @@ export function ZoetropeDecalModal({
               <IconDisc size={18} />
             </div>
             <div>
-              <div style={{ fontSize: 15.5, fontWeight: 600 }}>Zoetrope Decal</div>
+              <div style={{ fontSize: 15.5, fontWeight: 600 }}>{t("Zoetrope Decal")}</div>
               <div
                 style={{
                   fontSize: 11.5,
@@ -1456,7 +1487,12 @@ export function ZoetropeDecalModal({
                   fontVariantNumeric: "tabular-nums",
                 }}
               >
-                {Math.round(rpm)} RPM · {frameCount} frames · {targetFps} fps · {strobeHz.toFixed(1)} Hz strobe
+                {t("{rpm} RPM · {frames} frames · {fps} fps · {hz} Hz strobe", {
+                  rpm: Math.round(rpm),
+                  frames: frameCount,
+                  fps: targetFps,
+                  hz: strobeHz.toFixed(1),
+                })}
               </div>
             </div>
           </div>
@@ -1477,13 +1513,13 @@ export function ZoetropeDecalModal({
               }}
             >
               {isLocked
-                ? `Locked · ${strobeHz.toFixed(0)} Hz`
-                : `Drift ${driftDeg >= 0 ? "+" : ""}${driftDeg.toFixed(1)}°`}
+                ? t("Locked · {hz} Hz", { hz: strobeHz.toFixed(0) })
+                : t("Drift {deg}°", { deg: `${driftDeg >= 0 ? "+" : ""}${driftDeg.toFixed(1)}` })}
             </span>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close Zoetrope Decal Studio"
+              aria-label={t("Close")}
               style={iconSquareBtnStyle}
             >
               <IconClose size={14} />
@@ -1547,7 +1583,7 @@ export function ZoetropeDecalModal({
                       cursor: "pointer",
                     }}
                   >
-                    {label}
+                    {t(label)}
                   </button>
                 );
               })}
@@ -1591,8 +1627,11 @@ export function ZoetropeDecalModal({
                   }}
                 >
                   {previewMode === "cutGuides"
-                    ? `12h Index · ${stock.shortLabel} · 15 mm Spindle`
-                    : `Gate 12h · Frame ${String(liveGateFrame + 1).padStart(2, "0")} / ${String(frameCount).padStart(2, "0")}`}
+                    ? t("12h Index · {stock} · 15 mm Spindle", { stock: stock.shortLabel })
+                    : t("Gate 12h · Frame {current} / {total}", {
+                        current: String(liveGateFrame + 1).padStart(2, "0"),
+                        total: String(frameCount).padStart(2, "0"),
+                      })}
                 </div>
               )}
             </div>
@@ -1614,7 +1653,7 @@ export function ZoetropeDecalModal({
                 type="button"
                 disabled={previewMode === "cutGuides"}
                 onClick={() => setIsPlaying((p) => !p)}
-                aria-label={isPlaying ? "Pause spin" : "Play spin"}
+                aria-label={isPlaying ? t("Pause spin") : t("Play spin")}
                 style={{
                   ...miniBtnStyle,
                   background: isPlaying ? "var(--panel-3, #303036)" : "var(--accent-strong, #0ea5e9)",
@@ -1630,7 +1669,7 @@ export function ZoetropeDecalModal({
                 type="button"
                 onClick={() => setSpinDirection((d) => (d === "cw" ? "ccw" : "cw"))}
                 style={miniBtnStyle}
-                title="Toggle Clockwise / Counter-Clockwise"
+                title={t("Toggle Clockwise / Counter-Clockwise")}
               >
                 <IconReset size={11} />
                 <span>{spinDirection.toUpperCase()}</span>
@@ -1645,7 +1684,7 @@ export function ZoetropeDecalModal({
                   color: showGuides ? "var(--accent, #38bdf8)" : "var(--muted, #9898a2)",
                 }}
               >
-                Guides
+                {t("Guides")}
               </button>
 
               <div style={{ flex: 1 }} />
@@ -1656,7 +1695,7 @@ export function ZoetropeDecalModal({
                   fontVariantNumeric: "tabular-nums",
                 }}
               >
-                Shutter &le; 1/{shutterDenom} s
+                {t("Shutter ≤ 1/{denom} s", { denom: shutterDenom })}
               </span>
             </div>
           </div>
@@ -1702,7 +1741,7 @@ export function ZoetropeDecalModal({
                         cursor: "pointer",
                       }}
                     >
-                      {label}
+                      {t(label)}
                     </button>
                   );
                 })}
@@ -1740,14 +1779,14 @@ export function ZoetropeDecalModal({
                             cursor: "pointer",
                           }}
                         >
-                          {label}
+                          {t(label)}
                         </button>
                       );
                     })}
                   </div>
                   {artPreset === "sculpted3DSpin" && (
                     <div style={controlRowStyle}>
-                      <span style={fieldLabelStyle}>3D Shape</span>
+                      <span style={fieldLabelStyle}>{t("3D Shape")}</span>
                       <select
                         value={sculptedShape}
                         onChange={(e) => setSculptedShape(e.target.value as ExtendedShapeId)}
@@ -1777,9 +1816,12 @@ export function ZoetropeDecalModal({
                   }}
                 >
                   <div style={{ color: "var(--text, #f2f2f5)", fontWeight: 600, marginBottom: 2 }}>
-                    {activeDoc?.title || "Active Studio Disc"}
+                    {activeDoc?.title || t("Active Studio Disc")}
                   </div>
-                  Renders {frameCount} rotated 3D snapshots from your active disc layers around the spindle ring.
+                  {t(
+                    "Renders {count} rotated 3D snapshots from your active disc layers around the spindle ring.",
+                    { count: frameCount },
+                  )}
                 </div>
               )}
 
@@ -1813,10 +1855,10 @@ export function ZoetropeDecalModal({
                     <IconImport size={15} style={{ color: "var(--accent, #38bdf8)", flexShrink: 0 }} />
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis" }}>
-                        {importLabel || "Import Frame Strip or Images…"}
+                        {importLabel || t("Import Frame Strip or Images…")}
                       </div>
                       <div style={{ fontSize: 10.5, color: "var(--muted, #9898a2)" }}>
-                        Multi-file PNG/JPG sequence or horizontal sprite strip
+                        {t("Multi-file PNG/JPG sequence or horizontal sprite strip")}
                       </div>
                     </div>
                   </button>
@@ -1830,7 +1872,7 @@ export function ZoetropeDecalModal({
                       style={{ ...miniBtnStyle, alignSelf: "flex-end", color: "var(--danger, #f87171)" }}
                     >
                       <IconTrash size={11} />
-                      <span>Clear Frames</span>
+                      <span>{t("Clear Frames")}</span>
                     </button>
                   )}
                 </div>
@@ -1842,7 +1884,7 @@ export function ZoetropeDecalModal({
             {/* Look & Ring Text */}
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <div style={controlRowStyle}>
-                <span style={fieldLabelStyle}>Palette</span>
+                <span style={fieldLabelStyle}>{t("Palette")}</span>
                 <select
                   value={palette}
                   onChange={(e) => setPalette(e.target.value as ZoetropePaletteId)}
@@ -1850,13 +1892,13 @@ export function ZoetropeDecalModal({
                 >
                   {(Object.keys(PALETTES) as ZoetropePaletteId[]).map((key) => (
                     <option key={key} value={key}>
-                      {PALETTES[key].label}
+                      {t(PALETTES[key].label)}
                     </option>
                   ))}
                 </select>
               </div>
               <div style={controlRowStyle}>
-                <span style={fieldLabelStyle}>Title Ring</span>
+                <span style={fieldLabelStyle}>{t("Title Ring")}</span>
                 <input
                   type="text"
                   value={title}
@@ -1866,7 +1908,7 @@ export function ZoetropeDecalModal({
                 />
               </div>
               <div style={controlRowStyle}>
-                <span style={fieldLabelStyle}>Subtitle</span>
+                <span style={fieldLabelStyle}>{t("Subtitle")}</span>
                 <input
                   type="text"
                   value={subtitle}
@@ -1882,7 +1924,7 @@ export function ZoetropeDecalModal({
             {/* Stock Presets */}
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <div style={controlRowStyle}>
-                <span style={fieldLabelStyle}>Disc Stock</span>
+                <span style={fieldLabelStyle}>{t("Disc Stock")}</span>
                 <select
                   value={stockPreset}
                   onChange={(e) => {
@@ -1892,16 +1934,16 @@ export function ZoetropeDecalModal({
                   }}
                   style={selectStyle}
                 >
-                  <option value="verbatim">Verbatim Printable (22–118 mm)</option>
-                  <option value="standard">Standard Hub (40–118 mm)</option>
-                  <option value="sticker">Full Sticker (15–118 mm)</option>
-                  <option value="custom">Custom Inner / Outer mm</option>
+                  <option value="verbatim">{t("Verbatim Printable (22–118 mm)")}</option>
+                  <option value="standard">{t("Standard Hub (40–118 mm)")}</option>
+                  <option value="sticker">{t("Full Sticker (15–118 mm)")}</option>
+                  <option value="custom">{t("Custom Inner / Outer mm")}</option>
                 </select>
               </div>
               {stockPreset === "custom" && (
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                   <label style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 11 }}>
-                    <span style={{ color: "var(--muted, #9898a2)" }}>Inner Ø (mm)</span>
+                    <span style={{ color: "var(--muted, #9898a2)" }}>{t("Inner Ø (mm)")}</span>
                     <input
                       type="number"
                       min={15}
@@ -1913,7 +1955,7 @@ export function ZoetropeDecalModal({
                     />
                   </label>
                   <label style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 11 }}>
-                    <span style={{ color: "var(--muted, #9898a2)" }}>Outer Ø (mm)</span>
+                    <span style={{ color: "var(--muted, #9898a2)" }}>{t("Outer Ø (mm)")}</span>
                     <input
                       type="number"
                       min={20}
@@ -1933,7 +1975,7 @@ export function ZoetropeDecalModal({
             {/* Speed, Frame Count (8–24) & Sync */}
             <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
               <div style={controlRowStyle}>
-                <span style={fieldLabelStyle}>Camera FPS</span>
+                <span style={fieldLabelStyle}>{t("Camera FPS")}</span>
                 <div style={{ ...segmentedWrapStyle, flex: 1 }}>
                   {FPS_PRESETS.map((fps) => {
                     const active = targetFps === fps;
@@ -1964,7 +2006,7 @@ export function ZoetropeDecalModal({
 
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5 }}>
-                  <span style={{ color: "var(--muted, #9898a2)" }}>Frames (8–24)</span>
+                  <span style={{ color: "var(--muted, #9898a2)" }}>{t("Frames (8–24)")}</span>
                   <span style={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
                     {frameCount}
                   </span>
@@ -1982,7 +2024,7 @@ export function ZoetropeDecalModal({
 
               <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5 }}>
-                  <span style={{ color: "var(--muted, #9898a2)" }}>Turntable RPM</span>
+                  <span style={{ color: "var(--muted, #9898a2)" }}>{t("Turntable RPM")}</span>
                   <span style={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
                     {Math.round(rpm)} RPM
                   </span>
@@ -2033,11 +2075,12 @@ export function ZoetropeDecalModal({
               {!isLocked && (
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                   <span style={{ fontSize: 11, color: "var(--warn, #fbbf24)", fontVariantNumeric: "tabular-nums" }}>
-                    Drift {driftDeg >= 0 ? "+" : ""}
-                    {driftDeg.toFixed(1)}°/step
+                    {t("Drift {deg}°/step", {
+                      deg: `${driftDeg >= 0 ? "+" : ""}${driftDeg.toFixed(1)}`,
+                    })}
                   </span>
                   <button type="button" onClick={handleAutoSyncRpm} style={miniBtnStyle}>
-                    Auto-Sync RPM
+                    {t("Auto-Sync RPM")}
                   </button>
                 </div>
               )}
@@ -2049,22 +2092,22 @@ export function ZoetropeDecalModal({
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
                 <select
-                  aria-label="Paper size"
+                  aria-label={t("Paper size")}
                   value={paperSize}
                   onChange={(e) => setPaperSize(e.target.value as ZoetropePaperSize)}
                   style={selectStyle}
                 >
-                  <option value="usLetter">US Letter</option>
+                  <option value="usLetter">{t("US Letter")}</option>
                   <option value="a4">A4</option>
                 </select>
                 <select
-                  aria-label="Sheet layout"
+                  aria-label={t("Sheet layout")}
                   value={sheetLayout}
                   onChange={(e) => setSheetLayout(e.target.value as ZoetropeSheetLayout)}
                   style={selectStyle}
                 >
-                  <option value="oneUp">1-Up Centered</option>
-                  <option value="twoUp">2-Up Stacked</option>
+                  <option value="oneUp">{t("1-Up Centered")}</option>
+                  <option value="twoUp">{t("2-Up Stacked")}</option>
                 </select>
               </div>
 
@@ -2088,7 +2131,7 @@ export function ZoetropeDecalModal({
                     cursor: "pointer",
                   }}
                 >
-                  <span>{label}</span>
+                  <span>{t(label)}</span>
                   <input
                     type="checkbox"
                     checked={checked}
@@ -2121,7 +2164,7 @@ export function ZoetropeDecalModal({
                       color: w.severity === "caution" ? "var(--warn, #fbbf24)" : "var(--muted, #9898a2)",
                     }}
                   >
-                    {w.severity === "caution" ? "Warning: " : "Note: "}
+                    {w.severity === "caution" ? t("Warning: ") : t("Note: ")}
                     {w.message}
                   </div>
                 ))}
@@ -2141,28 +2184,28 @@ export function ZoetropeDecalModal({
               textOverflow: "ellipsis",
             }}
           >
-            {feedback || "1:1 Scale (120 mm) · 600 DPI PNG · Vector SVG · Printable PDF"}
+            {feedback || t("1:1 Scale (120 mm) · 600 DPI PNG · Vector SVG · Printable PDF")}
           </div>
 
           <div className="burn-mac-footer-right" style={{ flexShrink: 0 }}>
             <button type="button" className="btn btn-compact" onClick={onClose}>
-              Done
+              {t("Done")}
             </button>
             <button type="button" className="btn btn-compact" onClick={handleExportSvg}>
               <IconImport size={12} />
-              <span>Export SVG</span>
+              <span>{t("Export SVG")}</span>
             </button>
             <button type="button" className="btn btn-compact" onClick={handleExportPng600}>
               <IconImage size={12} />
-              <span>Export PNG…</span>
+              <span>{t("Export PNG…")}</span>
             </button>
             <button type="button" className="btn btn-compact" onClick={handleExportPrintableHtml}>
               <IconFilePdf size={12} />
-              <span>Export PDF…</span>
+              <span>{t("Export PDF…")}</span>
             </button>
             <button type="button" className="btn btn-compact btn-primary" onClick={handlePrint1To1}>
               <IconPrinter size={12} />
-              <span>Print…</span>
+              <span>{t("Print…")}</span>
             </button>
           </div>
         </div>

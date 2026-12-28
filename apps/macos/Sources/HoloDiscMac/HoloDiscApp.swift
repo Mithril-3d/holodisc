@@ -29,6 +29,7 @@ public struct HoloDiscApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var model = StudioModel.shared
     @State private var appearance = AppearanceManager.shared
+    @State private var localization = LocalizationManager.shared
     @State private var installer = AppInstallCoordinator.shared
 
     public init() {}
@@ -39,6 +40,7 @@ public struct HoloDiscApp: App {
         Window("HoloDisc", id: "studio") {
             ContentView(model: model)
                 .modifier(UpdateMonitor(model: model))
+                .environment(\.locale, localization.locale)
                 .frame(minWidth: 960, minHeight: 620)
                 .onAppear { appearance.applyCurrentAppearance() }
         }
@@ -57,65 +59,65 @@ public struct HoloDiscApp: App {
             #endif
             CommandGroup(after: .appInfo) {
                 if AppUpdater.shared.enabled {
-                    Button("Check for Updates…") { AppUpdater.shared.check(model: model, menu: true) }
+                    Button(L("Check for Updates…")) { AppUpdater.shared.check(model: model, menu: true) }
                         .disabled(model.updatesPaused || AppUpdater.shared.working)
                 }
                 if installer.isOutsideApplications {
                     Divider()
-                    Button("Install to Applications…") {
+                    Button(L("Install to Applications…")) {
                         installer.showInstallSheet = true
                     }
                     .disabled(model.isBurnActive || model.exportProgress != nil || installer.isInstalling)
                 }
             }
             CommandGroup(replacing: .undoRedo) {
-                Button("Undo") { model.undo() }.keyboardShortcut("z").disabled(model.showHome || !model.canUndo)
-                Button("Redo") { model.redo() }.keyboardShortcut("z", modifiers: [.command, .shift]).disabled(model.showHome || !model.canRedo)
+                Button(L("Undo")) { model.undo() }.keyboardShortcut("z").disabled(model.showHome || !model.canUndo)
+                Button(L("Redo")) { model.redo() }.keyboardShortcut("z", modifiers: [.command, .shift]).disabled(model.showHome || !model.canRedo)
             }
             // File: project documents first (⌘N replaces "New Window" — one
             // studio window), then creation actions, save, import / export.
             CommandGroup(replacing: .newItem) {
-                Button("Home") { model.returnToHome() }.keyboardShortcut("h", modifiers: [.command, .shift])
+                Button(L("Home")) { model.returnToHome() }.keyboardShortcut("h", modifiers: [.command, .shift])
                 Divider()
-                Button("New Project") { model.newProject() }.keyboardShortcut("n")
-                Button("Open…") { model.openProject() }.keyboardShortcut("o")
-                Menu("Open Recent") {
+                Button(L("New Project")) { model.newProject() }.keyboardShortcut("n")
+                Button(L("Open…")) { model.openProject() }.keyboardShortcut("o")
+                Menu(L("Open Recent")) {
                     ForEach(model.recentProjects, id: \.self) { url in
                         Button(url.deletingPathExtension().lastPathComponent) { model.openProject(at: url) }
                     }
                     if !model.recentProjects.isEmpty { Divider() }
-                    Button("Clear Menu") { model.clearRecentProjects() }.disabled(model.recentProjects.isEmpty)
+                    Button(L("Clear Menu")) { model.clearRecentProjects() }.disabled(model.recentProjects.isEmpty)
                 }
                 Divider()
-                Button("Add Curved Text") { model.addCurvedText() }
+                Button(L("Add Curved Text")) { model.addCurvedText() }
                     .keyboardShortcut("t", modifiers: [.command, .shift])
                     .disabled(model.showHome)
-                Menu("Add Shape") {
+                Menu(L("Add Shape")) {
                     ForEach(ParametricShape.standardShapes) { shape in
                         Button(shape.label) { model.addShape(shape) }
                     }
                     Divider()
-                    Section("Platonic Solids") {
+                    Section(L("Platonic Solids")) {
                         ForEach(ParametricShape.platonicSolids) { shape in
                             Button(shape.label) { model.addShape(shape) }
                         }
                     }
                 }
                 .disabled(model.showHome)
-                Button("Photo → 3D Hologram…") { model.openDepthStudio() }
+                Button(L("Photo → 3D Hologram…")) { model.openDepthStudio() }
                     .keyboardShortcut("d", modifiers: [.command, .shift])
                     .disabled(model.showHome || model.meshy.isWorking)
-                Button("AI 3D Model (Meshy)…") { model.openMeshyStudio() }
+                Button(L("AI 3D Model (Meshy)…")) { model.openMeshyStudio() }
                     .keyboardShortcut("g", modifiers: [.command, .shift])
                     .disabled(model.showHome || model.depth.isWorking)
-                Button("Saved 3D Assets…") { model.openSavedAssets() }
+                Button(L("Saved 3D Assets…")) { model.openSavedAssets() }
                     .disabled(model.showHome || model.isGenerating)
                 Divider()
-                Button("Connect Agents…") { model.showOnboardingSheet = true }
+                Button(L("Connect Agents…")) { model.showOnboardingSheet = true }
             }
             CommandGroup(after: .saveItem) {
-                Button("Save") { model.saveProject() }.keyboardShortcut("s").disabled(model.showHome)
-                Button("Save As…") { model.saveProjectAs() }.keyboardShortcut("s", modifiers: [.command, .shift]).disabled(model.showHome)
+                Button(L("Save")) { model.saveProject() }.keyboardShortcut("s").disabled(model.showHome)
+                Button(L("Save As…")) { model.saveProjectAs() }.keyboardShortcut("s", modifiers: [.command, .shift]).disabled(model.showHome)
             }
             CommandGroup(replacing: .importExport) {
                 Button("Import…") { model.chooseImport() }.keyboardShortcut("i").disabled(model.showHome)

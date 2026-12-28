@@ -1,3 +1,4 @@
+import { useI18n } from "../lib/i18n";
 import { STUDIO_TEMPLATES, type TemplateId } from "../lib/studioTypes";
 import { openExternalUrl } from "../tauriBridge";
 import { IconArrowUpRight, IconClose, IconDisc, IconSettings } from "./Icons";
@@ -21,6 +22,7 @@ export function HomeModal({
   onOpenSettings,
   onClose,
 }: HomeModalProps) {
+  const { t } = useI18n();
   if (!open) return null;
 
   return (
@@ -28,7 +30,7 @@ export function HomeModal({
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="HoloDisc Home"
+      aria-label={t("HoloDisc Home")}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -48,7 +50,7 @@ export function HomeModal({
               onClick={onOpenProjectFolder}
               disabled={!isTauri}
             >
-              Open .holodisc Folder
+              {t("Open .holodisc Folder")}
             </button>
             <button
               type="button"
@@ -56,26 +58,26 @@ export function HomeModal({
               onClick={onOpenProjectFile}
               disabled={!isTauri}
             >
-              Open project.json
+              {t("Open project.json")}
             </button>
             <button
               type="button"
               className="btn"
               onClick={() => void openExternalUrl("https://www.holodisc.app/#hardware")}
             >
-              <span>Hardware Guide</span>
+              <span>{t("Hardware Guide")}</span>
               <IconArrowUpRight size={12} />
             </button>
             <button
               type="button"
               className="icon-btn"
               onClick={onOpenSettings}
-              title="Settings"
-              aria-label="Settings"
+              title={t("Settings")}
+              aria-label={t("Settings")}
             >
               <IconSettings size={15} />
             </button>
-            <button type="button" className="icon-btn" onClick={onClose} aria-label="Close Home">
+            <button type="button" className="icon-btn" onClick={onClose} aria-label={t("Close Home")}>
               <IconClose />
             </button>
           </div>

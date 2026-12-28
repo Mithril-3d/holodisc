@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useI18n } from "../lib/i18n";
 import type { MacosTemplateId } from "../lib/opticalParity";
 import { STARTER_CATALOG } from "../lib/starterCatalog";
 import {
@@ -24,6 +25,7 @@ export function SidebarTools({
   menu, updateAction, onMenuChange, pendingTemplate, onSelectTemplate, onOpenAssets,
   onOpenHardware, onSendFeedback, onOpenSettings,
 }: SidebarToolsProps) {
+  const { t } = useI18n();
   const popup = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
   const startAtEnd = useRef(false);
@@ -104,14 +106,14 @@ export function SidebarTools({
         }
       }}
     >
-      <button type="button" className="sidebar-footer-btn" title="Library" {...menuButton("library", libraryOpen)}>
-        Library <IconChevronUp size={11} />
+      <button type="button" className="sidebar-footer-btn" title={t("Library")} {...menuButton("library", libraryOpen)}>
+        {t("Library")} <IconChevronUp size={11} />
       </button>
       {updateAction}
-      <button type="button" className="sidebar-footer-btn" title="Help" aria-label="Help" {...menuButton("help", menu === "help")}>
+      <button type="button" className="sidebar-footer-btn" title={t("Help")} aria-label={t("Help")} {...menuButton("help", menu === "help")}>
         <IconHelp size={17} />
       </button>
-      <button type="button" className="sidebar-footer-btn" title="Settings (Ctrl+,)" aria-label="Settings"
+      <button type="button" className="sidebar-footer-btn" title={t("Settings (Ctrl+,)")} aria-label={t("Settings")}
         onClick={() => { onMenuChange(null); onOpenSettings(); }}>
         <IconSettings size={17} />
       </button>
@@ -120,35 +122,35 @@ export function SidebarTools({
           key={menu}
           ref={popup}
           role="menu"
-          aria-label={menu === "templates" ? "Starter Templates" : menu === "help" ? "Help" : "Library"}
+          aria-label={menu === "templates" ? t("Starter Templates") : menu === "help" ? t("Help") : t("Library")}
           className={`menu-popover ${menu === "templates" ? "templates-popover-rich" : "sidebar-tools-menu"}`}
           onKeyDown={navigate}
         >
           {menu === "library" ? (
             <>
               <button type="button" role="menuitem" tabIndex={-1} className="menu-item" aria-haspopup="menu"
-                title="Load a ready-to-customize holographic disc template" onClick={() => onMenuChange("templates")}>
-                <IconSparkles /> Templates <IconChevronRight size={12} />
+                title={t("Load a ready-to-customize holographic disc template")} onClick={() => onMenuChange("templates")}>
+                <IconSparkles /> {t("Templates")} <IconChevronRight size={12} />
               </button>
               <button type="button" role="menuitem" tabIndex={-1} className="menu-item"
-                title="Browse imported and generated 3D models saved for reuse" onClick={() => { close(); onOpenAssets(); }}>
-                <IconTray /> Saved 3D Assets
+                title={t("Browse imported and generated 3D models saved for reuse")} onClick={() => { close(); onOpenAssets(); }}>
+                <IconTray /> {t("Saved 3D Assets")}
               </button>
             </>
           ) : menu === "help" ? (
             <>
               <button type="button" role="menuitem" tabIndex={-1} className="menu-item"
-                title="Recommended USB BD-R burners, blank discs & viewing lights" onClick={() => { close(); onOpenHardware(); }}>
-                <IconDisc /> Hardware Guide <IconArrowUpRight size={12} />
+                title={t("Recommended USB BD-R burners, blank discs & viewing lights")} onClick={() => { close(); onOpenHardware(); }}>
+                <IconDisc /> {t("Hardware Guide")} <IconArrowUpRight size={12} />
               </button>
               <button type="button" role="menuitem" tabIndex={-1} className="menu-item"
-                title="Send feedback, ideas, or bug reports" onClick={() => { close(); onSendFeedback(); }}>
-                <IconMessageSquare /> Send Feedback <IconArrowUpRight size={12} />
+                title={t("Send feedback, ideas, or bug reports")} onClick={() => { close(); onSendFeedback(); }}>
+                <IconMessageSquare /> {t("Send Feedback")} <IconArrowUpRight size={12} />
               </button>
             </>
           ) : (
             <>
-              <div className="template-popover-header">Starter Templates</div>
+              <div className="template-popover-header">{t("Starter Templates")}</div>
               {STARTER_CATALOG.map((tpl) => (
                 <button key={tpl.id} type="button" role="menuitem" tabIndex={-1} className="template-popover-row"
                   aria-busy={pendingTemplate === tpl.id} onClick={() => onSelectTemplate(tpl.id)}>

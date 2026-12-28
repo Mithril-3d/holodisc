@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useI18n } from "../lib/i18n";
 import {
   IconCheck,
   IconCubeTransparent,
@@ -36,6 +37,7 @@ export function SavedAssetsList({
   onInsertAsset,
   onDeleteAsset,
 }: SavedAssetsListProps) {
+  const { t } = useI18n();
   const [addedId, setAddedId] = useState<string | null>(null);
 
   return (
@@ -45,15 +47,15 @@ export function SavedAssetsList({
           <div className="layer-empty-icon">
             <IconTray size={18} />
           </div>
-          <div className="layer-empty-title">No saved 3D assets yet</div>
+          <div className="layer-empty-title">{t("No saved 3D assets yet")}</div>
           <div className="layer-empty-sub">
-            Imported .OBJ/.STL models and generated AI 3D meshes are saved here automatically for reuse across discs.
+            {t("Imported .OBJ/.STL models and generated AI 3D meshes are saved here automatically for reuse across discs.")}
           </div>
         </div>
       ) : (
         <>
           <div className="sidebar-label-row" style={{ padding: "0 2px" }}>
-            <span className="sidebar-label">3D Models</span>
+            <span className="sidebar-label">{t("3D Models")}</span>
             <span className="sidebar-count">{assets.length}</span>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -68,7 +70,7 @@ export function SavedAssetsList({
                   <div className="saved-asset-info">
                     <span className="saved-asset-name">{asset.name}</span>
                     <span className="saved-asset-meta">
-                      {asset.triangles.toLocaleString()} tris{savedDate ? ` · ${savedDate}` : ""}
+                      {t("{count} tris", { count: asset.triangles.toLocaleString() })}{savedDate ? ` · ${savedDate}` : ""}
                     </span>
                   </div>
                   <button
@@ -81,13 +83,13 @@ export function SavedAssetsList({
                     }}
                   >
                     {isAdded ? <IconCheck size={12} /> : <IconPlusCircle size={13} />}
-                    <span>{isAdded ? "Added" : "Add to Disc"}</span>
+                    <span>{t(isAdded ? "Added" : "Add to Disc")}</span>
                   </button>
                   <button
                     type="button"
                     className="icon-ghost icon-danger"
-                    title="Remove from Saved 3D Assets"
-                    aria-label={`Remove ${asset.name}`}
+                    title={t("Remove from Saved 3D Assets")}
+                    aria-label={t("Remove {name}", { name: asset.name })}
                     onClick={() => onDeleteAsset(asset.id)}
                   >
                     <IconTrash size={13} />

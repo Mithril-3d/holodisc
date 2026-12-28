@@ -1,5 +1,6 @@
 import { agentModels, checkAgentModels, loadAgentModels, saveAgentModels } from "../lib/agentModels";
 import { appVersion } from "../lib/appVersion";
+import { useI18n, type LanguagePreference } from "../lib/i18n";
 import { BurnHistory } from "./BurnHistory";
 import { compatibilityUrl, discAdvice } from "../lib/burnReport";
 import { useEffect, useState } from "react";
@@ -379,6 +380,7 @@ export function SettingsModal({
   onCopyMcpSnippet,
   onApiKeysChange,
 }: SettingsModalProps) {
+  const { preference: languagePref, setLanguage, t } = useI18n();
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab ?? "agents");
   const [apiKeys, setApiKeys] = useState<StoredApiKeys>(() => loadStoredApiKeys());
   const [draftKeys, setDraftKeys] = useState<Record<ApiProviderId, string>>({
@@ -643,8 +645,8 @@ export function SettingsModal({
             flexShrink: 0,
           }}
         >
-          <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>Settings</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close Settings">
+          <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{t("Settings")}</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={t("Close")}>
             <IconClose />
           </button>
         </div>
@@ -693,7 +695,7 @@ export function SettingsModal({
                   >
                     {renderTabIcon(tab.id)}
                   </span>
-                  <span>{tab.label}</span>
+                  <span>{t(tab.label)}</span>
                 </button>
               );
             })}
@@ -705,7 +707,7 @@ export function SettingsModal({
               <>
                 {onSetupDiscs && <DiscProfiles onSetup={onSetupDiscs} />}
                 <div className="settings-group">
-                  <h3>Optical Drive &amp; Burn Defaults</h3>
+                  <h3>{t("Optical Drive & Burn Defaults")}</h3>
                   <div
                     className="boxed-list"
                     style={{
@@ -716,7 +718,7 @@ export function SettingsModal({
                     }}
                   >
                     <div className="settings-row boxed-list-row">
-                      <span>Default Disc Format</span>
+                      <span>{t("Default Disc Format")}</span>
                       <div className="segmented settings-inline-control">
                         <button
                           type="button"
@@ -743,10 +745,10 @@ export function SettingsModal({
                     </div>
 
                     <div className="settings-row boxed-list-row">
-                      <span>Default Write Speed</span>
+                      <span>{t("Default Write Speed")}</span>
                       <select
                         className="settings-inline-control"
-                        aria-label="Default Write Speed"
+                        aria-label={t("Default Write Speed")}
                         value={defaultSpeed}
                         onChange={(e) => handleSpeedSelect(e.target.value as BurnSpeed)}
                       >
@@ -754,7 +756,7 @@ export function SettingsModal({
                         <option value="x4">4×</option>
                         <option value="x6">6×</option>
                         <option value="x8">8× (DVD-R)</option>
-                        <option value="max">Drive maximum</option>
+                        <option value="max">{t("Drive maximum")}</option>
                       </select>
                     </div>
 
@@ -764,7 +766,7 @@ export function SettingsModal({
                         checked={ejectAfter}
                         onChange={(e) => handleEjectToggle(e.target.checked)}
                       />
-                      <span>Eject after burn</span>
+                      <span>{t("Eject after burn")}</span>
                     </label>
 
                     <label className="checkbox-row boxed-list-row">
@@ -773,14 +775,14 @@ export function SettingsModal({
                         checked={smartTrimOuterRing}
                         onChange={(e) => handleSmartTrimToggle(e.target.checked)}
                       />
-                      <span>Trim blank edge on full discs</span>
+                      <span>{t("Trim blank edge on full discs")}</span>
                     </label>
                   </div>
                 </div>
 
                 <div className="settings-group">
                   <details>
-                  <summary style={{ cursor: "pointer" }}>Drive details</summary>
+                  <summary style={{ cursor: "pointer" }}>{t("Drive details")}</summary>
                   <div
                     style={{
                       display: "grid",
@@ -789,19 +791,19 @@ export function SettingsModal({
                     }}
                   >
                     <div className="metric-card">
-                      <span className="metric-label">SCSI Transport</span>
+                      <span className="metric-label">{t("SCSI Transport")}</span>
                       <span className="metric-value">
                         {hostPlatform?.transportName ?? "Virtual SCSI MMC-5"}
                       </span>
                     </div>
                     <div className="metric-card">
-                      <span className="metric-label">Device Path Format</span>
+                      <span className="metric-label">{t("Device Path Format")}</span>
                       <span className="metric-value mono-code">
                         {hostPlatform?.deviceExample ?? "virtual://bdr"}
                       </span>
                     </div>
                   </div>
-                  <div className="burn-caption">{discAdvice.bdr}</div>
+                  <div className="burn-caption">{t(discAdvice.bdr)}</div>
                   </details>
                   <div>
                     <button
@@ -809,7 +811,7 @@ export function SettingsModal({
                       className="btn btn-compact"
                       onClick={() => void openExternalUrl(compatibilityUrl)}
                     >
-                      <span>Drive compatibility</span>
+                      <span>{t("Drive compatibility")}</span>
                       <IconArrowUpRight size={11} />
                     </button>
                   </div>
@@ -821,11 +823,11 @@ export function SettingsModal({
             {activeTab === "mcpServer" && (
               <>
                 <div className="settings-group">
-                  <h3>Headless Studio MCP</h3>
+                  <h3>{t("Headless Studio MCP")}</h3>
                   <p style={{ margin: 0, fontSize: 12, color: "var(--muted)", lineHeight: 1.45 }}>
-                    Agents can edit projects, check approximate layer placement and test a virtual
-                    drive. Use HoloDisc Studio to review, export and burn artwork. Only the original
-                    CD calibration template supports ISO export and burning through MCP.
+                    {t(
+                      "Agents can edit projects, check approximate layer placement and test a virtual drive. Use HoloDisc Studio to review, export and burn artwork. Only the original CD calibration template supports ISO export and burning through MCP.",
+                    )}
                   </p>
 
                   {mcpStatus?.setupError && (
@@ -843,7 +845,7 @@ export function SettingsModal({
                     }}
                   >
                     <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                      <span style={{ fontSize: 12, fontWeight: 500 }}>Executable Path</span>
+                      <span style={{ fontSize: 12, fontWeight: 500 }}>{t("Executable Path")}</span>
                       <code
                         className="mono-code"
                         style={{
@@ -875,7 +877,7 @@ export function SettingsModal({
                           }
                         }}
                       />
-                      <span>Read-only mode (--read-only, disables burning and file writes)</span>
+                      <span>{t("Read-only mode (--read-only, disables burning and file writes)")}</span>
                     </label>
 
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -884,22 +886,22 @@ export function SettingsModal({
                         className="btn btn-compact"
                         disabled={Boolean(mcpStatus?.setupError)}
                         onClick={() =>
-                          void copyText("json", mcpJsonSnippet, "Copied MCP JSON config to clipboard.")
+                          void copyText("json", mcpJsonSnippet, t("Copied MCP JSON config to clipboard."))
                         }
                       >
                         <IconCopy size={12} />
-                        <span>Copy JSON Config</span>
+                        <span>{t("Copy JSON Config")}</span>
                       </button>
                       <button
                         type="button"
                         className="btn btn-compact"
                         disabled={Boolean(mcpStatus?.setupError)}
                         onClick={() =>
-                          void copyText("cli", mcpCliCommand, "Copied Claude CLI command to clipboard.")
+                          void copyText("cli", mcpCliCommand, t("Copied Claude CLI command to clipboard."))
                         }
                       >
                         <IconCopy size={12} />
-                        <span>Copy CLI Command</span>
+                        <span>{t("Copy CLI Command")}</span>
                       </button>
                     </div>
                   </div>
@@ -912,7 +914,7 @@ export function SettingsModal({
                 </div>
 
                 <div className="settings-group">
-                  <h3>One-Click Connect</h3>
+                  <h3>{t("One-Click Connect")}</h3>
                   <div className="media-list">
                     {mcpClients.map((client) => {
                       const isConnected = Boolean(client.connected || connectedMcpIds[client.id]);
@@ -943,7 +945,7 @@ export function SettingsModal({
                                     background: "var(--success)",
                                     display: "inline-block",
                                   }}
-                                  title="Connected"
+                                  title={t("Connected")}
                                 />
                               )}
                             </div>
@@ -966,7 +968,7 @@ export function SettingsModal({
                             disabled={isBusy || Boolean(mcpStatus?.setupError)}
                             onClick={() => void handleConnectMcpClient(client)}
                           >
-                            {isBusy ? "Connecting…" : isConnected ? "Reconnect" : "Connect"}
+                            {t(isBusy ? "Connecting…" : isConnected ? "Reconnect" : "Connect")}
                           </button>
                         </div>
                       );
@@ -978,10 +980,11 @@ export function SettingsModal({
 
             {activeTab === "aiApis" && (
               <div className="settings-group">
-                <h3>AI &amp; API Keys</h3>
+                <h3>{t("AI & API Keys")}</h3>
                 <p style={{ margin: 0, fontSize: 12, color: "var(--muted)", lineHeight: 1.45 }}>
-                  Stored locally in your private app profile. Keys are masked, sent only to their
-                  official API endpoints, and never logged.
+                  {t(
+                    "Stored locally in your private app profile. Keys are masked, sent only to their official API endpoints, and never logged.",
+                  )}
                 </p>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -1012,7 +1015,7 @@ export function SettingsModal({
                           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                             <span style={{ fontSize: 13, fontWeight: 600 }}>{provider.label}</span>
                             <span style={{ fontSize: 11.5, color: "var(--muted)" }}>
-                              {provider.purpose}
+                              {t(provider.purpose)}
                             </span>
                           </div>
                           {configured && !isEditing && (
@@ -1034,7 +1037,7 @@ export function SettingsModal({
                                     background: "var(--success)",
                                   }}
                                 />
-                                Saved
+                                {t("Saved")}
                               </span>
                               <button
                                 type="button"
@@ -1043,14 +1046,14 @@ export function SettingsModal({
                                   setEditingKey((prev) => ({ ...prev, [provider.id]: true }))
                                 }
                               >
-                                Replace
+                                {t("Replace")}
                               </button>
                               <button
                                 type="button"
                                 className="btn btn-compact btn-danger"
                                 onClick={() => handleClearKey(provider.id)}
                               >
-                                Clear
+                                {t("Clear")}
                               </button>
                             </div>
                           )}
@@ -1080,7 +1083,7 @@ export function SettingsModal({
                               disabled={!draftKeys[provider.id].trim()}
                               onClick={() => handleSaveKey(provider.id)}
                             >
-                              Save
+                              {t("Save")}
                             </button>
                             {configured && (
                               <button
@@ -1091,7 +1094,7 @@ export function SettingsModal({
                                   setEditingKey((prev) => ({ ...prev, [provider.id]: false }));
                                 }}
                               >
-                                Cancel
+                                {t("Cancel")}
                               </button>
                             )}
                           </div>
@@ -1106,7 +1109,7 @@ export function SettingsModal({
             {activeTab === "depthModels" && (
               <>
                 <div className="settings-group">
-                  <h3>Depth Relief Engines</h3>
+                  <h3>{t("Depth Relief Engines")}</h3>
                   <div
                     style={{
                       padding: 12,
@@ -1120,13 +1123,13 @@ export function SettingsModal({
                   >
                     <div className="settings-row">
                       <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                        <strong style={{ fontSize: 12.5 }}>On-Device Bilateral &amp; Sobel Relief</strong>
+                        <strong style={{ fontSize: 12.5 }}>{t("On-Device Bilateral & Sobel Relief")}</strong>
                         <span style={{ fontSize: 11.5, color: "var(--muted)" }}>
-                          Runs locally with zero uploads. Preserves sharp silhouettes and smooths relief surfaces.
+                          {t("Runs locally with zero uploads. Preserves sharp silhouettes and smooths relief surfaces.")}
                         </span>
                       </div>
                       <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--success)" }}>
-                        Ready
+                        {t("Ready")}
                       </span>
                     </div>
 
@@ -1139,14 +1142,14 @@ export function SettingsModal({
 
                     <div className="settings-row">
                       <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                        <strong style={{ fontSize: 12.5 }}>Gemini Vision Depth Boost</strong>
+                        <strong style={{ fontSize: 12.5 }}>{t("Gemini Vision Depth Boost")}</strong>
                         <span style={{ fontSize: 11.5, color: "var(--muted)" }}>
-                          Optional foreground-background semantic depth prior fused with local edge relief.
+                          {t("Optional foreground-background semantic depth prior fused with local edge relief.")}
                         </span>
                       </div>
                       {apiKeys.gemini ? (
                         <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--success)" }}>
-                          Key Configured
+                          {t("Key Configured")}
                         </span>
                       ) : (
                         <button
@@ -1154,7 +1157,7 @@ export function SettingsModal({
                           className="btn btn-compact"
                           onClick={() => setActiveTab("aiApis")}
                         >
-                          Add Gemini Key
+                          {t("Add Gemini Key")}
                         </button>
                       )}
                     </div>
@@ -1162,7 +1165,7 @@ export function SettingsModal({
                 </div>
 
                 <div className="settings-group">
-                  <h3>Relief Defaults</h3>
+                  <h3>{t("Relief Defaults")}</h3>
                   <div
                     style={{
                       padding: 12,
@@ -1175,7 +1178,7 @@ export function SettingsModal({
                     }}
                   >
                     <div className="settings-row">
-                      <span>Default Mesh Grid Resolution</span>
+                      <span>{t("Default Mesh Grid Resolution")}</span>
                       <div className="segmented segmented-3" style={{ width: 200 }}>
                         {([64, 96, 128] as const).map((res) => (
                           <button
@@ -1199,7 +1202,7 @@ export function SettingsModal({
                           updateDepthPrefs({ ...depthPrefs, preferGeminiBoost: e.target.checked })
                         }
                       />
-                      <span>Enable Gemini Vision depth boost automatically when available</span>
+                      <span>{t("Enable Gemini Vision depth boost automatically when available")}</span>
                     </label>
                   </div>
                 </div>
@@ -1209,10 +1212,11 @@ export function SettingsModal({
             {activeTab === "agents" && (
               <>
                 <div className="settings-group">
-                  <h3>Review Council Providers</h3>
+                  <h3>{t("Review Council Providers")}</h3>
                   <p style={{ margin: 0, fontSize: 12, color: "var(--muted)", lineHeight: 1.45 }}>
-                    Choose which configured AI providers participate in Pre-Burn Multi-Agent Optical
-                    Review alongside deterministic optical physics checks.
+                    {t(
+                      "Choose which configured AI providers participate in Pre-Burn Multi-Agent Optical Review alongside deterministic optical physics checks.",
+                    )}
                   </p>
 
                   <div
@@ -1250,17 +1254,17 @@ export function SettingsModal({
                                 })
                               }
                             />
-                            <span>{item.label}</span>
+                            <span>{t(item.label)}</span>
                           </label>
                           {hasKey ? (
-                            <span style={{ fontSize: 11.5, color: "var(--success)" }}>Ready</span>
+                            <span style={{ fontSize: 11.5, color: "var(--success)" }}>{t("Ready")}</span>
                           ) : (
                             <button
                               type="button"
                               className="btn btn-compact"
                               onClick={() => setActiveTab("aiApis")}
                             >
-                              Add Key
+                              {t("Add Key")}
                             </button>
                           )}
                         </div>
@@ -1270,7 +1274,7 @@ export function SettingsModal({
                 </div>
 
                 <div className="settings-group">
-                  <h3>Designer &amp; Pre-Burn Automation</h3>
+                  <h3>{t("Designer & Pre-Burn Automation")}</h3>
                   <div
                     style={{
                       padding: 12,
@@ -1283,10 +1287,10 @@ export function SettingsModal({
                     }}
                   >
                     <div className="settings-row">
-                      <span>Default AI Designer Provider</span>
+                      <span>{t("Default AI Designer Provider")}</span>
                       <select
                         className="settings-inline-control"
-                        aria-label="Default AI Designer Provider"
+                        aria-label={t("Default AI Designer Provider")}
                         value={reviewPrefs.preferredDesignerProvider}
                         onChange={(e) =>
                           updateReviewPrefs({
@@ -1296,7 +1300,7 @@ export function SettingsModal({
                           })
                         }
                       >
-                        <option value="auto">Auto (First configured key)</option>
+                        <option value="auto">{t("Auto (First configured key)")}</option>
                         <option value="openai">OpenAI</option>
                         <option value="anthropic">Anthropic</option>
                         <option value="gemini">Gemini</option>
@@ -1305,10 +1309,10 @@ export function SettingsModal({
 
                     {(["openai", "anthropic"] as const).map((provider) => (
                       <div className="settings-row" key={provider}>
-                        <span>{provider === "openai" ? "OpenAI model" : "Claude model"}</span>
+                        <span>{t(provider === "openai" ? "OpenAI model" : "Claude model")}</span>
                         <select
                           className="settings-inline-control"
-                          aria-label={provider === "openai" ? "OpenAI model" : "Claude model"}
+                          aria-label={t(provider === "openai" ? "OpenAI model" : "Claude model")}
                           value={models[provider]}
                           onChange={(e) => {
                             const next = checkAgentModels({ ...models, [provider]: e.target.value });
@@ -1332,7 +1336,7 @@ export function SettingsModal({
                           })
                         }
                       />
-                      <span>Prompt for Pre-Burn Optical Review before writing to disc</span>
+                      <span>{t("Prompt for Pre-Burn Optical Review before writing to disc")}</span>
                     </label>
                   </div>
                 </div>
@@ -1341,7 +1345,7 @@ export function SettingsModal({
 
             {activeTab === "appearance" && (
               <div className="settings-group">
-                <h3>Appearance</h3>
+                <h3>{t("Appearance")}</h3>
                 <div
                   style={{
                     padding: 12,
@@ -1354,7 +1358,7 @@ export function SettingsModal({
                   }}
                 >
                   <div className="settings-row">
-                    <span>Interface Theme</span>
+                    <span>{t("Interface Theme")}</span>
                     <div className="segmented segmented-3" style={{ width: 230 }}>
                       {(
                         [
@@ -1369,14 +1373,55 @@ export function SettingsModal({
                           className={`btn btn-compact ${effectiveTheme === opt.id ? "btn-active" : ""}`}
                           onClick={() => handleThemeSelect(opt.id)}
                         >
+                          {t(opt.label)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <p style={{ margin: 0, fontSize: 12, color: "var(--muted)", lineHeight: 1.45 }}>
+                    {t(
+                      "Dark mode keeps the optical disc stage at obsidian black for accurate hologram contrast evaluation.",
+                    )}
+                  </p>
+                </div>
+
+                <h3 style={{ marginTop: 16 }}>{t("Language")}</h3>
+                <div
+                  style={{
+                    padding: 12,
+                    borderRadius: 10,
+                    background: "var(--panel-2)",
+                    border: "1px solid var(--border)",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 12,
+                  }}
+                >
+                  <div className="settings-row">
+                    <span>{t("Interface Language")}</span>
+                    <div className="segmented segmented-3" style={{ width: 240 }}>
+                      {(
+                        [
+                          { id: "system", label: t("System") },
+                          { id: "en", label: "English" },
+                          { id: "ja", label: "日本語" },
+                        ] as ReadonlyArray<{ id: LanguagePreference; label: string }>
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          className={`btn btn-compact ${languagePref === opt.id ? "btn-active" : ""}`}
+                          onClick={() => setLanguage(opt.id)}
+                        >
                           {opt.label}
                         </button>
                       ))}
                     </div>
                   </div>
                   <p style={{ margin: 0, fontSize: 12, color: "var(--muted)", lineHeight: 1.45 }}>
-                    Dark mode keeps the optical disc stage at obsidian black for accurate hologram
-                    contrast evaluation.
+                    {t(
+                      "Follow your system language or switch manually between English and Japanese.",
+                    )}
                   </p>
                 </div>
               </div>
@@ -1384,7 +1429,7 @@ export function SettingsModal({
 
             {activeTab === "about" && (
               <div className="settings-group">
-                <h3>About HoloDisc</h3>
+                <h3>{t("About HoloDisc")}</h3>
                 <div className="about-card">
                   <div className="brand-mark" aria-hidden="true">
                     <div className="brand-mark-hole" />
@@ -1413,7 +1458,7 @@ export function SettingsModal({
                     onClick={() => void openExternalUrl("https://buymeacoffee.com/cosmoscharf")}
                   >
                     <IconCoffee size={13} />
-                    <span>Buy Me a Coffee</span>
+                    <span>{t("Buy Me a Coffee")}</span>
                   </button>
                   <button
                     type="button"
@@ -1423,7 +1468,7 @@ export function SettingsModal({
                     }
                   >
                     <IconMessageSquare size={13} />
-                    <span>Send Feedback</span>
+                    <span>{t("Send Feedback")}</span>
                   </button>
                 </div>
 
@@ -1440,7 +1485,7 @@ export function SettingsModal({
                       className="about-link-row"
                       onClick={() => void openExternalUrl(link.url)}
                     >
-                      <span>{link.label}</span>
+                      <span>{t(link.label)}</span>
                       <IconArrowUpRight size={12} className="muted-icon" />
                     </button>
                   ))}

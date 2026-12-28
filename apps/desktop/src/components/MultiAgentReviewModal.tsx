@@ -1,4 +1,5 @@
 import { appVersion } from "../lib/appVersion";
+import { useI18n } from "../lib/i18n";
 import { parallaxSummary, type ParallaxReport } from "../lib/parallax";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { tintWaveShiftNm, wavelengthToRgb } from "../lib/spectralTint";
@@ -702,6 +703,7 @@ export function MultiAgentReviewModal({
   onOpenDesigner,
   onClose,
 }: MultiAgentReviewModalProps) {
+  const { t } = useI18n();
   const stripCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const anaglyphCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const depthCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -831,7 +833,7 @@ export function MultiAgentReviewModal({
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Pre-Burn Optical Review Pack"
+      aria-label={t("Pre-Burn Optical Review")}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -856,7 +858,7 @@ export function MultiAgentReviewModal({
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>Pre-Burn Optical Review</h2>
+            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{t("Pre-Burn Optical Review")}</h2>
             <span
               style={{
                 padding: "2px 8px",
@@ -874,7 +876,7 @@ export function MultiAgentReviewModal({
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+            <button type="button" className="icon-btn" onClick={onClose} aria-label={t("Close")}>
               <IconClose />
             </button>
           </div>
@@ -906,9 +908,9 @@ export function MultiAgentReviewModal({
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <strong style={{ fontSize: 12.5 }}>Multi-Angle Optical Strip</strong>
+              <strong style={{ fontSize: 12.5 }}>{t("Multi-Angle Optical Strip")}</strong>
               <span style={{ fontSize: 11.5, color: "var(--muted)" }}>
-                Viewing tilts −20°, −8°, +8°, +20°
+                {t("Viewing tilts −20°, −8°, +8°, +20°")}
               </span>
             </div>
             <canvas
@@ -938,8 +940,8 @@ export function MultiAgentReviewModal({
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <strong style={{ fontSize: 12.5 }}>Red-Cyan Stereo L/R Anaglyph</strong>
-                <span style={{ fontSize: 11, color: "var(--muted)" }}>Depth disparity</span>
+                <strong style={{ fontSize: 12.5 }}>{t("Red-Cyan Stereo L/R Anaglyph")}</strong>
+                <span style={{ fontSize: 11, color: "var(--muted)" }}>{t("Depth disparity")}</span>
               </div>
               <canvas
                 ref={anaglyphCanvasRef}
@@ -969,8 +971,8 @@ export function MultiAgentReviewModal({
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <strong style={{ fontSize: 12.5 }}>Z-Depth &amp; Safe-Zone Map</strong>
-                <span style={{ fontSize: 11, color: "var(--muted)" }}>24 mm hub · 58 mm rim</span>
+                <strong style={{ fontSize: 12.5 }}>{t("Z-Depth & Safe-Zone Map")}</strong>
+                <span style={{ fontSize: 11, color: "var(--muted)" }}>{t("24 mm hub · 58 mm rim")}</span>
               </div>
               <canvas
                 ref={depthCanvasRef}
@@ -1002,7 +1004,7 @@ export function MultiAgentReviewModal({
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <strong style={{ fontSize: 13 }}>Optical Audit Checklist</strong>
+              <strong style={{ fontSize: 13 }}>{t("Optical Audit Checklist")}</strong>
               {audit.suggestedFixPrompt && onOpenDesigner && (
                 <button
                   type="button"
@@ -1010,7 +1012,7 @@ export function MultiAgentReviewModal({
                   onClick={() => onOpenDesigner(audit.suggestedFixPrompt!)}
                 >
                   <IconSparkles size={12} className="accent-icon" />
-                  <span>Fix in AI Designer</span>
+                  <span>{t("Fix in AI Designer")}</span>
                 </button>
               )}
             </div>
@@ -1041,10 +1043,10 @@ export function MultiAgentReviewModal({
                           flexShrink: 0,
                         }}
                       />
-                      <span style={{ fontSize: 12.5, fontWeight: 600 }}>{check.label}</span>
+                      <span style={{ fontSize: 12.5, fontWeight: 600 }}>{t(check.label)}</span>
                     </div>
                     <span style={{ fontSize: 11.5, color: "var(--muted)", paddingLeft: 14 }}>
-                      {check.detail}
+                      {t(check.detail)}
                     </span>
                   </div>
                   <strong
@@ -1055,7 +1057,7 @@ export function MultiAgentReviewModal({
                       fontVariantNumeric: "tabular-nums",
                     }}
                   >
-                    {check.value}
+                    {t(check.value)}
                   </strong>
                 </div>
               ))}
@@ -1076,11 +1078,11 @@ export function MultiAgentReviewModal({
           >
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                <strong style={{ fontSize: 13 }}>AI Vision Council Critique</strong>
+                <strong style={{ fontSize: 13 }}>{t("AI Vision Council Critique")}</strong>
                 <span style={{ fontSize: 11.5, color: "var(--muted)" }}>
                   {configuredReviewers.length > 0
-                    ? `Ready with ${configuredReviewers.map((r) => r.provider).join(", ")}`
-                    : "Optional — add an OpenAI, Anthropic, or Gemini key in Settings for vision critique."}
+                    ? t("Ready with {providers}", { providers: configuredReviewers.map((r) => r.provider).join(", ") })
+                    : t("Optional — add an OpenAI, Anthropic, or Gemini key in Settings for vision critique.")}
                 </span>
               </div>
 
@@ -1092,13 +1094,13 @@ export function MultiAgentReviewModal({
                   onClick={() => void handleRunAiCouncil()}
                 >
                   <IconSparkles size={12} />
-                  <span>{aiBusy ? "Reviewing…" : "Run AI Review"}</span>
+                  <span>{aiBusy ? t("Reviewing…") : t("Run AI Review")}</span>
                 </button>
               ) : (
                 onOpenSettings && (
                   <button type="button" className="btn btn-compact" onClick={onOpenSettings}>
                     <IconSettings size={12} />
-                    <span>Configure AI Keys</span>
+                    <span>{t("Configure AI Keys")}</span>
                   </button>
                 )
               )}
@@ -1123,9 +1125,9 @@ export function MultiAgentReviewModal({
                       <strong style={{ fontSize: 12.5 }}>{v.provider}</strong>
                       <span style={{ fontSize: 12, color: "var(--muted)", fontVariantNumeric: "tabular-nums" }}>
                         {v.status === "running"
-                          ? "Inspecting optical proof…"
+                          ? t("Inspecting optical proof…")
                           : v.status === "error"
-                            ? "Error"
+                            ? t("Error")
                             : `${v.verdict} · ${(v.score ?? 0).toFixed(1)} / 10`}
                       </span>
                     </div>
@@ -1160,10 +1162,10 @@ export function MultiAgentReviewModal({
           }}
         >
           <button type="button" className="btn" onClick={handleDownloadProof}>
-            Download Proof PNG
+            {t("Download Proof PNG")}
           </button>
           <button type="button" className="btn btn-primary" onClick={onClose}>
-            Done
+            {t("Done")}
           </button>
         </div>
       </div>

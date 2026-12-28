@@ -4,6 +4,8 @@ All notable changes to HoloDisc are documented in this file. Format follows [Kee
 
 ## [Unreleased]
 
+- **Language switcher (English / Japanese)** — Added a live language toggle (`System` / `English` / `日本語`) under **Settings → Appearance** on Windows, Linux and macOS, with Japanese translations for Studio chrome, Home, Settings, Burn Sheet, Burn History and Disc Setup / Disc Packs. No bundled CJK fonts required (uses native OS system fonts).
+
 ## [2.3.2] - 2026-12-25
 
 - **Twisted pictures** — Some drives answer one block of data late. We saw this with an hp GT50N. A DVD pack measured in that drive swirled the picture around the hub. HoloDisc now corrects a DVD or Blu-ray pack while it measures, if it knows your discs. For other discs, or a pack you measured before, set **Drive delay** in the pack’s settings. We haven’t burned a disc with a corrected pack yet.

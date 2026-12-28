@@ -40,15 +40,15 @@ export interface BurnMasterOptions {
 }
 
 export const INTERACTIVE_STEREO_OPTIONS: BurnMasterOptions = {
-  radialBins: 240,
-  angularBins: 960,
-  rasterSize: 384,
+  radialBins: 320,
+  angularBins: 1280,
+  rasterSize: 512,
 };
 
 export const BURN_MASTER_OPTIONS: BurnMasterOptions = {
-  radialBins: 320,
-  angularBins: 1536,
-  rasterSize: 768,
+  radialBins: 640,
+  angularBins: 3072,
+  rasterSize: 1536,
 };
 
 const TINT_CODE_MAP: Record<SpectralTint, number> = {

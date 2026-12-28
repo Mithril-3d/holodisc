@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { normalizeMesh, parseObjMesh, type Mesh } from "@holodisc/optical/multiview";
+import { useI18n } from "../lib/i18n";
 import { meshToObjText } from "../lib/studioEngine";
 import { downloadMeshyAsset } from "../tauriBridge";
 import type { StudioQueueJob } from "./ActivityQueueDrawer";
@@ -209,6 +210,7 @@ export function MeshyModal({
   onUpdateJob,
   onAddModel,
 }: MeshyModalProps) {
+  const { t, locale } = useI18n();
   const open = panel !== null;
   const [inputTab, setInputTab] = useState<"text" | "image">("text");
   const tab = panel === "saved" ? "saved" : inputTab;
@@ -313,33 +315,33 @@ export function MeshyModal({
     if (activeJobIdRef.current) {
       onUpdateJob?.(activeJobIdRef.current, {
         status: "cancelled",
-        detail: "Cancelled by user",
+        detail: t("Cancelled by user"),
       });
       activeJobIdRef.current = null;
     }
     setIsWorking(false);
-    setStageLabel("Cancelled");
+    setStageLabel(t("Cancelled"));
   };
 
   const handlePasteButton = async () => {
     setErrorText(null);
     if (!navigator.clipboard?.read) {
-      setErrorText("Press Ctrl+V / ⌘V to paste an image from your clipboard.");
+      setErrorText(t("Press Ctrl+V / ⌘V to paste an image from your clipboard."));
       return;
     }
     try {
       const items = await navigator.clipboard.read();
       for (const item of items) {
-        const imageType = item.types.find((t) => t.startsWith("image/"));
+        const imageType = item.types.find((type) => type.startsWith("image/"));
         if (imageType) {
           const blob = await item.getType(imageType);
           await handleLoadImageBlob(blob, "Clipboard Image");
           return;
         }
       }
-      setErrorText("No image found on clipboard.");
+      setErrorText(t("No image found on clipboard."));
     } catch {
-      setErrorText("Clipboard read blocked — press Ctrl+V / ⌘V directly.");
+      setErrorText(t("Clipboard read blocked — press Ctrl+V / ⌘V directly."));
     }
   };
 
@@ -347,7 +349,7 @@ export function MeshyModal({
     if (tab === "saved" || isWorking) return;
     const apiKey = meshyKey.trim();
     if (!apiKey) {
-      setErrorText("Add a Meshy API key below or in Settings → AI & APIs.");
+      setErrorText(t("Add a Meshy API key below or in Settings → AI & APIs."));
       return;
     }
     const modelName =
@@ -366,13 +368,13 @@ export function MeshyModal({
     setResult(null);
     setLiveThumb(null);
     setProgress(4);
-    setStageLabel("Submitting task to Meshy…");
+    setStageLabel(t("Submitting task to Meshy…"));
 
     onEnqueueJob?.({
       id: jobId,
       kind: "ai3D",
       title: `Meshy 3D · ${modelName}`,
-      detail: "Submitting generation task…",
+      detail: t("Submitting generation task…"),
       status: "running",
       progress: 4,
     });
@@ -429,19 +431,19 @@ export function MeshyModal({
         throw new Error("Unexpected task ID response from Meshy.");
       }
 
-      setStageLabel("Sculpting 3D geometry…");
+      setStageLabel(t("Sculpting 3D geometry…"));
       setProgress(10);
-      onUpdateJob?.(jobId, { progress: 10, detail: "Sculpting 3D geometry…" });
+      onUpdateJob?.(jobId, { progress: 10, detail: t("Sculpting 3D geometry…") });
 
       // Poll until terminal status
       let finishedTask: MeshyTaskResponse | null = null;
       for (let attempt = 0; attempt < 240; attempt++) {
         await new Promise<void>((resolve, reject) => {
-          const t = window.setTimeout(resolve, 2500);
+          const timer = window.setTimeout(resolve, 2500);
           ctrl.signal.addEventListener(
             "abort",
             () => {
-              window.clearTimeout(t);
+              window.clearTimeout(timer);
               reject(new DOMException("Aborted", "AbortError"));
             },
             { once: true },
@@ -470,8 +472,8 @@ export function MeshyModal({
 
         const detail =
           task.status === "PENDING"
-            ? "Queued on Meshy…"
-            : `Sculpting 3D mesh (${pct}%)…`;
+            ? t("Queued on Meshy…")
+            : t("Sculpting 3D mesh ({pct}%)…", { pct });
         setStageLabel(detail);
         onUpdateJob?.(jobId, { progress: pct, detail });
 
@@ -497,9 +499,9 @@ export function MeshyModal({
         throw new Error("Meshy completed without a downloadable .obj or .glb mesh.");
       }
 
-      setStageLabel("Downloading generated 3D mesh…");
+      setStageLabel(t("Downloading generated 3D mesh…"));
       setProgress(97);
-      onUpdateJob?.(jobId, { progress: 97, detail: "Downloading 3D mesh…" });
+      onUpdateJob?.(jobId, { progress: 97, detail: t("Downloading 3D mesh…") });
 
       const meshBuf = await downloadMeshyAsset(downloadUrl, ctrl.signal);
       if (ctrl.signal.aborted) {
@@ -524,11 +526,11 @@ export function MeshyModal({
       };
       setResult(generated);
       setProgress(100);
-      setStageLabel("3D model ready");
+      setStageLabel(t("3D model ready"));
       onUpdateJob?.(jobId, {
         status: "done",
         progress: 100,
-        detail: `${Math.floor(parsedMesh.indices.length / 3).toLocaleString()} triangles ready`,
+        detail: t("{count} triangles ready", { count: Math.floor(parsedMesh.indices.length / 3).toLocaleString() }),
       });
       activeJobIdRef.current = null;
       // If user closed the modal while Meshy sculpted in the background, insert directly onto the disc
@@ -572,9 +574,9 @@ export function MeshyModal({
       <div className="modal-card model-dialog">
         <div className="modal-header">
           <h2 id="model-title">
-            {tab === "saved" ? "Saved 3D Assets" : "3D Model"}
+            {tab === "saved" ? t("Saved 3D Assets") : t("3D Model")}
           </h2>
-          <div className="mac-seg-track mac-seg-3" role="tablist" aria-label="3D Model">
+          <div className="mac-seg-track mac-seg-3" role="tablist" aria-label={t("3D Model")}>
             {modelTabs.map(({ id, label }, index) => (
               <button
                 key={id}
@@ -599,11 +601,11 @@ export function MeshyModal({
                   button?.click();
                 }}
               >
-                {label}
+                {t(label)}
               </button>
             ))}
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={t("Close")}>
             <IconClose />
           </button>
         </div>
@@ -627,11 +629,11 @@ export function MeshyModal({
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 600 }}>
                       <IconKey size={13} />
-                      Meshy API key required
+                      {t("Meshy API key required")}
                     </span>
                     {onOpenSettings && (
                       <button type="button" className="btn btn-compact" onClick={onOpenSettings}>
-                        Settings → AI &amp; APIs
+                        {t("Settings → AI & APIs")}
                       </button>
                     )}
                   </div>
@@ -641,7 +643,7 @@ export function MeshyModal({
                       className="text-input"
                       autoComplete="off"
                       spellCheck={false}
-                      placeholder="Paste Meshy API key (msy_...)"
+                      placeholder={t("Paste Meshy API key (msy_...)")}
                       value={quickKeyDraft}
                       onChange={(e) => setQuickKeyDraft(e.target.value)}
                       onKeyDown={(e) => {
@@ -655,7 +657,7 @@ export function MeshyModal({
                       disabled={!quickKeyDraft.trim()}
                       onClick={handleSaveQuickKey}
                     >
-                      Save Key
+                      {t("Save Key")}
                     </button>
                   </div>
                 </div>
@@ -665,7 +667,7 @@ export function MeshyModal({
               {tab === "text" ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                   <label htmlFor="meshy-prompt" style={{ fontSize: 12, color: "var(--muted)" }}>
-                    Sculptural Object Prompt
+                    {t("Sculptural Object Prompt")}
                   </label>
                   <textarea
                     id="meshy-prompt"
@@ -673,7 +675,7 @@ export function MeshyModal({
                     disabled={isWorking}
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
-                    placeholder="Describe one clear sculptural object — e.g. coiled chrome koi fish, faceted crystal owl, antique brass astrolabe…"
+                    placeholder={t("Describe one clear sculptural object — e.g. coiled chrome koi fish, faceted crystal owl, antique brass astrolabe…")}
                     style={{
                       width: "100%",
                       resize: "vertical",
@@ -714,7 +716,7 @@ export function MeshyModal({
                       if (file && file.type.startsWith("image/")) {
                         void handleLoadImageBlob(file, file.name);
                       } else {
-                        setErrorText("Drop a PNG, JPEG, or WebP image.");
+                        setErrorText(t("Drop a PNG, JPEG, or WebP image."));
                       }
                     }}
                     style={{
@@ -751,7 +753,7 @@ export function MeshyModal({
                             disabled={isWorking}
                             onClick={() => fileInputRef.current?.click()}
                           >
-                            Replace
+                            {t("Replace")}
                           </button>
                           <button
                             type="button"
@@ -759,7 +761,7 @@ export function MeshyModal({
                             disabled={isWorking}
                             onClick={() => void handlePasteButton()}
                           >
-                            Paste
+                            {t("Paste")}
                           </button>
                         </div>
                       </>
@@ -768,10 +770,10 @@ export function MeshyModal({
                         <IconImage size={24} className="muted-icon" />
                         <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
                           <strong style={{ fontSize: 13 }}>
-                            Drop an image, paste (Ctrl+V), or upload
+                            {t("Drop an image, paste (Ctrl+V), or upload")}
                           </strong>
                           <span style={{ fontSize: 11.5, color: "var(--muted)" }}>
-                            A single subject on a clean background produces the sharpest holographic mesh.
+                            {t("A single subject on a clean background produces the sharpest holographic mesh.")}
                           </span>
                         </div>
                         <div style={{ display: "flex", gap: 8 }}>
@@ -781,7 +783,7 @@ export function MeshyModal({
                             disabled={isWorking}
                             onClick={() => fileInputRef.current?.click()}
                           >
-                            Choose Image
+                            {t("Choose Image")}
                           </button>
                           <button
                             type="button"
@@ -789,7 +791,7 @@ export function MeshyModal({
                             disabled={isWorking}
                             onClick={() => void handlePasteButton()}
                           >
-                            Paste Clipboard
+                            {t("Paste Clipboard")}
                           </button>
                         </div>
                       </>
@@ -812,8 +814,8 @@ export function MeshyModal({
               >
                 {tab === "text" && (
                   <div className="settings-row">
-                    <span>Art Style</span>
-                    <div className="mac-seg-track mac-seg-3" role="group" aria-label="Art Style">
+                    <span>{t("Art Style")}</span>
+                    <div className="mac-seg-track mac-seg-3" role="group" aria-label={t("Art Style")}>
                       {(
                         [
                           { id: "realistic", label: "Realistic" },
@@ -829,7 +831,7 @@ export function MeshyModal({
                           className={`mac-seg-btn${artStyle === s.id ? " mac-seg-active" : ""}`}
                           onClick={() => setArtStyle(s.id)}
                         >
-                          {s.label}
+                          {t(s.label)}
                         </button>
                       ))}
                     </div>
@@ -837,8 +839,8 @@ export function MeshyModal({
                 )}
 
                 <div className="settings-row">
-                  <span>Topology</span>
-                  <div className="mac-seg-track" role="group" aria-label="Topology">
+                  <span>{t("Topology")}</span>
+                  <div className="mac-seg-track" role="group" aria-label={t("Topology")}>
                     <button
                       type="button"
                       disabled={isWorking}
@@ -846,7 +848,7 @@ export function MeshyModal({
                       className={`mac-seg-btn${topology === "triangle" ? " mac-seg-active" : ""}`}
                       onClick={() => setTopology("triangle")}
                     >
-                      Triangle
+                      {t("Triangle")}
                     </button>
                     <button
                       type="button"
@@ -855,14 +857,14 @@ export function MeshyModal({
                       className={`mac-seg-btn${topology === "quad" ? " mac-seg-active" : ""}`}
                       onClick={() => setTopology("quad")}
                     >
-                      Quad
+                      {locale === "ja" ? t("Quad (Mesh)") : "Quad"}
                     </button>
                   </div>
                 </div>
 
                 <div className="settings-row">
-                  <span>Target Polycount</span>
-                  <div className="mac-seg-track mac-seg-4" role="group" aria-label="Target Polycount">
+                  <span>{t("Target Polycount")}</span>
+                  <div className="mac-seg-track mac-seg-4" role="group" aria-label={t("Target Polycount")}>
                     {([10, 20, 30, 50] as const).map((count, i) => (
                       <button
                         key={count}
@@ -870,7 +872,7 @@ export function MeshyModal({
                         disabled={isWorking}
                         className={`mac-seg-btn${polycount === count * 1000 ? " mac-seg-active" : ""}`}
                         aria-pressed={polycount === count * 1000}
-                        title={["Fast / Crisp", "Balanced", "Detailed", "High Relief"][i]}
+                        title={t(["Fast / Crisp", "Balanced", "Detailed", "High Relief"][i])}
                         onClick={() => setPolycount(count * 1000)}
                       >
                         {count}k
@@ -921,7 +923,7 @@ export function MeshyModal({
 
                   <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5 }}>
-                      <strong>{result ? result.name : stageLabel || "Generating…"}</strong>
+                      <strong>{result ? result.name : stageLabel || t("Generating…")}</strong>
                       <span style={{ color: "var(--muted)", fontVariantNumeric: "tabular-nums" }}>
                         {result
                           ? `${Math.floor(result.mesh.indices.length / 3).toLocaleString()} tris`
@@ -933,8 +935,8 @@ export function MeshyModal({
                     </div>
                     <span style={{ fontSize: 11.5, color: "var(--muted)" }}>
                       {result
-                        ? "Downloaded & normalized — ready to insert straight onto your disc."
-                        : "Tracked live in the Activity Queue. You can cancel anytime."}
+                        ? t("Downloaded & normalized — ready to insert straight onto your disc.")
+                        : t("Tracked live in the Activity Queue. You can cancel anytime.")}
                     </span>
                   </div>
                 </div>
@@ -947,23 +949,23 @@ export function MeshyModal({
           <div className="modal-footer burn-mac-footer">
             <button type="button" className="btn" onClick={onImportNew}>
               <IconImport size={13} />
-              <span>Import 3D / Splat…</span>
+              <span>{t("Import 3D / Splat…")}</span>
             </button>
-            <button type="button" className="btn" onClick={onClose}>Done</button>
+            <button type="button" className="btn" onClick={onClose}>{t("Done")}</button>
           </div>
         ) : (
           <div className="modal-footer burn-mac-footer">
             <div>
               {isWorking && (
                 <button type="button" className="btn btn-danger" onClick={handleCancelGeneration}>
-                  Cancel Generation
+                  {t("Cancel Generation")}
                 </button>
               )}
             </div>
 
             <div className="burn-mac-footer-right">
               <button type="button" className="btn" onClick={onClose}>
-                {isWorking ? "Continue in Background" : "Cancel"}
+                {isWorking ? t("Continue in Background") : t("Cancel")}
               </button>
               {result && !isWorking ? (
                 <>
@@ -974,11 +976,11 @@ export function MeshyModal({
                     onClick={() => void handleGenerate()}
                   >
                     <IconRefresh size={13} />
-                    <span>Regenerate</span>
+                    <span>{t("Regenerate")}</span>
                   </button>
                   <button type="button" className="btn btn-primary" onClick={handleInsertToDisc}>
                     <IconPlusCircle size={13} />
-                    <span>Add to Disc</span>
+                    <span>{t("Add to Disc")}</span>
                   </button>
                 </>
               ) : (
@@ -989,7 +991,7 @@ export function MeshyModal({
                   onClick={() => void handleGenerate()}
                 >
                   <IconMagicWand size={13} />
-                  <span>{isWorking ? "Generating…" : "Generate 3D Model"}</span>
+                  <span>{isWorking ? t("Generating…") : t("Generate 3D Model")}</span>
                 </button>
               )}
             </div>

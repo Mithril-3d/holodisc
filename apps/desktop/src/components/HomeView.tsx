@@ -1,5 +1,6 @@
 import { NightlyBadge } from "./NightlyBadge";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
+import { useI18n } from "../lib/i18n";
 import {
   type MacosStarterTemplate,
   type MacosTemplateId,
@@ -88,7 +89,7 @@ const TINT_PREVIEW_COLORS: Record<SpectralTint, string> = {
   prismMotion: "#ec4899",
 };
 
-function formatRelativeTime(value: string | number | Date): string {
+function formatRelativeTime(value: string | number | Date, locale?: string, justNowLabel = "Just now"): string {
   const date = value instanceof Date ? value : new Date(value);
   const ts = date.getTime();
   if (!Number.isFinite(ts)) return "";
@@ -96,13 +97,13 @@ function formatRelativeTime(value: string | number | Date): string {
   const absSec = Math.abs(diffSec);
   const rtf =
     typeof Intl !== "undefined" && typeof Intl.RelativeTimeFormat === "function"
-      ? new Intl.RelativeTimeFormat(undefined, { numeric: "auto", style: "short" })
+      ? new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "short" })
       : null;
 
   const fmt = (amount: number, unit: Intl.RelativeTimeFormatUnit, fallback: string) =>
     rtf ? rtf.format(amount, unit) : fallback;
 
-  if (absSec < 45) return "Just now";
+  if (absSec < 45) return justNowLabel;
   if (absSec < 3600) {
     const mins = Math.round(diffSec / 60);
     return fmt(mins, "minute", `${Math.abs(mins)}m ago`);
@@ -493,6 +494,7 @@ export function HomeView({
   onDropFiles,
   onClose,
 }: HomeViewProps) {
+  const { t, locale } = useI18n();
   const [viewMode, setViewMode] = useState<HomeViewMode>(() => {
     if (typeof window === "undefined") return "grid";
     const saved = window.localStorage.getItem(VIEW_MODE_STORAGE_KEY);
@@ -623,7 +625,7 @@ export function HomeView({
           }}
         >
           <IconDisc size={13} />
-          <span>Open</span>
+          <span>{t("Open")}</span>
         </button>
         {onRenameProject && (
           <button
@@ -633,7 +635,7 @@ export function HomeView({
             onClick={() => startInlineRename(entry)}
           >
             <IconPen size={13} />
-            <span>Rename</span>
+            <span>{t("Rename")}</span>
           </button>
         )}
         {onDuplicateProject && (
@@ -647,7 +649,7 @@ export function HomeView({
             }}
           >
             <IconCopy size={13} />
-            <span>Duplicate</span>
+            <span>{t("Duplicate")}</span>
           </button>
         )}
         {onRevealProject && entry.path && (
@@ -661,7 +663,7 @@ export function HomeView({
             }}
           >
             <IconArrowUpRight size={13} />
-            <span>{revealLabel}</span>
+            <span>{t(revealLabel)}</span>
           </button>
         )}
         {onDeleteProject && (
@@ -678,7 +680,7 @@ export function HomeView({
               style={{ color: "var(--danger, #f87171)" }}
             >
               <IconTrash size={13} />
-              <span>Remove</span>
+              <span>{t("Remove")}</span>
             </button>
           </>
         )}
@@ -753,8 +755,8 @@ export function HomeView({
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search projects…"
-                    aria-label="Search projects"
+                    placeholder={t("Search projects…")}
+                    aria-label={t("Search projects…")}
                     className="text-input"
                     style={{
                       width: "100%",
@@ -766,10 +768,10 @@ export function HomeView({
                 </div>
 
                 {/* Grid / List Toggle */}
-                <div className="mac-seg-track" role="group" aria-label="View mode" style={{ width: 64 }}>
+                <div className="mac-seg-track" role="group" aria-label={t("View mode")} style={{ width: 64 }}>
                   <button
                     type="button"
-                    aria-label="Grid View"
+                    aria-label={t("Grid View")}
                     aria-pressed={viewMode === "grid"}
                     onClick={() => setViewMode("grid")}
                     className={`mac-seg-btn ${viewMode === "grid" ? "mac-seg-active" : ""}`}
@@ -779,7 +781,7 @@ export function HomeView({
                   </button>
                   <button
                     type="button"
-                    aria-label="List View"
+                    aria-label={t("List View")}
                     aria-pressed={viewMode === "list"}
                     onClick={() => setViewMode("list")}
                     className={`mac-seg-btn ${viewMode === "list" ? "mac-seg-active" : ""}`}
@@ -793,7 +795,7 @@ export function HomeView({
 
             {onOpenHardware && (
               <button type="button" className="btn btn-compact" onClick={onOpenHardware} style={{ gap: 5 }}>
-                <span>Get Hardware</span>
+                <span>{t("Get Hardware")}</span>
                 <IconArrowUpRight size={11} />
               </button>
             )}
@@ -802,11 +804,11 @@ export function HomeView({
               type="button"
               className="btn btn-compact"
               onClick={onOpenFile}
-              title="Open .holodisc or project.json file"
+              title={t("Open .holodisc or project.json file")}
               style={{ gap: 5 }}
             >
               <IconImport size={13} />
-              <span>Open…</span>
+              <span>{t("Open…")}</span>
             </button>
 
             {isTauri && (
@@ -814,25 +816,25 @@ export function HomeView({
                 type="button"
                 className="btn btn-compact"
                 onClick={onOpenFolder}
-                title="Open .holodisc project folder"
+                title={t("Open .holodisc project folder")}
                 style={{ gap: 5 }}
               >
                 <IconFolderPlus size={13} />
-                <span>Folder…</span>
+                <span>{t("Folder…")}</span>
               </button>
             )}
 
             <button type="button" className="btn btn-compact btn-primary" onClick={onNewBlankDisc} style={{ gap: 5 }}>
               <IconPlus size={13} />
-              <span>New Disc</span>
+              <span>{t("New Disc")}</span>
             </button>
 
             <button
               type="button"
               className="icon-btn"
               onClick={onOpenSettings}
-              title="Settings"
-              aria-label="Settings"
+              title={t("Settings")}
+              aria-label={t("Settings")}
             >
               <IconSettings size={15} />
             </button>
@@ -842,8 +844,8 @@ export function HomeView({
                 type="button"
                 className="icon-btn"
                 onClick={onClose}
-                title="Close Home"
-                aria-label="Close Home"
+                title={t("Close Home")}
+                aria-label={t("Close Home")}
               >
                 <IconClose size={14} />
               </button>
@@ -855,10 +857,10 @@ export function HomeView({
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
             <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: "var(--text, #f2f2f5)" }}>
-              Recent Projects
+              {t("Recent Projects")}
             </h2>
             <span style={{ fontSize: 12, color: "var(--muted, #9898a2)", fontVariantNumeric: "tabular-nums" }}>
-              {filteredProjects.length} {filteredProjects.length === 1 ? "disc" : "discs"}
+              {t(filteredProjects.length === 1 ? "{count} disc" : "{count} discs", { count: filteredProjects.length })}
             </span>
           </div>
 
@@ -878,10 +880,10 @@ export function HomeView({
             >
               <IconDisc size={30} style={{ color: "var(--muted, #9898a2)" }} />
               <div style={{ fontSize: 14.5, fontWeight: 500 }}>
-                {query ? `No saved discs matching "${searchQuery.trim()}"` : "No saved discs yet"}
+                {query ? t('No saved discs matching "{query}"', { query: searchQuery.trim() }) : t("No saved discs yet")}
               </div>
               <div style={{ fontSize: 12.5, color: "var(--muted, #9898a2)" }}>
-                Start a blank disc, pick a starter template below, or drop .holodisc, 3D models, splats, or images here.
+                {t("Start a blank disc, pick a starter template below, or drop .holodisc, 3D models, splats, or images here.")}
               </div>
             </div>
           ) : viewMode === "grid" ? (
@@ -896,9 +898,9 @@ export function HomeView({
                 const isHovered = hoveredId === entry.id;
                 const isConfirming = confirmDeleteId === entry.id;
                 const isRenaming = renamingId === entry.id;
-                const layerText = `${entry.layerCount} layer${entry.layerCount === 1 ? "" : "s"}`;
-                const metaText = entry.isAutosave ? `${layerText} · Autosave` : layerText;
-                const relTime = formatRelativeTime(entry.modifiedAt);
+                const layerText = t(entry.layerCount === 1 ? "{count} layer" : "{count} layers", { count: entry.layerCount });
+                const metaText = entry.isAutosave ? `${layerText} · ${t("Autosave")}` : layerText;
+                const relTime = formatRelativeTime(entry.modifiedAt, locale, t("Just now"));
 
                 return (
                   <div
@@ -1009,7 +1011,7 @@ export function HomeView({
                       {isConfirming ? (
                         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                           <span style={{ fontSize: 12, fontWeight: 600, color: "var(--danger, #f87171)" }}>
-                            Remove?
+                            {t("Remove?")}
                           </span>
                           <div style={{ flex: 1 }} />
                           <button
@@ -1017,7 +1019,7 @@ export function HomeView({
                             onClick={() => setConfirmDeleteId(null)}
                             style={inlineMiniBtnStyle}
                           >
-                            Cancel
+                            {t("Cancel")}
                           </button>
                           <button
                             type="button"
@@ -1032,7 +1034,7 @@ export function HomeView({
                               color: "#ffffff",
                             }}
                           >
-                            Remove
+                            {t("Remove")}
                           </button>
                         </div>
                       ) : isRenaming ? (
@@ -1103,11 +1105,11 @@ export function HomeView({
                 const isHovered = hoveredId === entry.id;
                 const isConfirming = confirmDeleteId === entry.id;
                 const isRenaming = renamingId === entry.id;
-                const layerText = `${entry.layerCount} layer${entry.layerCount === 1 ? "" : "s"}`;
+                const layerText = t(entry.layerCount === 1 ? "{count} layer" : "{count} layers", { count: entry.layerCount });
                 const metaText = entry.isAutosave
-                  ? `${layerText} · Autosave`
-                  : `${layerText} · ${formatRenderStyleLabel(entry.renderStyle)}`;
-                const relTime = formatRelativeTime(entry.modifiedAt);
+                  ? `${layerText} · ${t("Autosave")}`
+                  : `${layerText} · ${t(formatRenderStyleLabel(entry.renderStyle))}`;
+                const relTime = formatRelativeTime(entry.modifiedAt, locale, t("Just now"));
 
                 return (
                   <div
@@ -1207,14 +1209,14 @@ export function HomeView({
                     {isConfirming ? (
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                         <span style={{ fontSize: 12, fontWeight: 600, color: "var(--danger, #f87171)" }}>
-                          Remove?
+                          {t("Remove?")}
                         </span>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
                           style={inlineMiniBtnStyle}
                         >
-                          Cancel
+                          {t("Cancel")}
                         </button>
                         <button
                           type="button"
@@ -1229,7 +1231,7 @@ export function HomeView({
                             color: "#ffffff",
                           }}
                         >
-                          Remove
+                          {t("Remove")}
                         </button>
                       </div>
                     ) : (
@@ -1247,8 +1249,8 @@ export function HomeView({
                         {onRenameProject && (
                           <button
                             type="button"
-                            title="Rename"
-                            aria-label={`Rename ${entry.title}`}
+                            title={t("Rename")}
+                            aria-label={`${t("Rename")} ${entry.title}`}
                             onClick={() => startInlineRename(entry)}
                             style={rowActionBtnStyle}
                           >
@@ -1258,8 +1260,8 @@ export function HomeView({
                         {onDuplicateProject && (
                           <button
                             type="button"
-                            title="Duplicate"
-                            aria-label={`Duplicate ${entry.title}`}
+                            title={t("Duplicate")}
+                            aria-label={`${t("Duplicate")} ${entry.title}`}
                             onClick={() => onDuplicateProject(entry)}
                             style={rowActionBtnStyle}
                           >
@@ -1269,8 +1271,8 @@ export function HomeView({
                         {onRevealProject && entry.path && (
                           <button
                             type="button"
-                            title={revealLabel}
-                            aria-label={`${revealLabel}: ${entry.title}`}
+                            title={t(revealLabel)}
+                            aria-label={`${t(revealLabel)}: ${entry.title}`}
                             onClick={() => onRevealProject(entry)}
                             style={rowActionBtnStyle}
                           >
@@ -1280,8 +1282,8 @@ export function HomeView({
                         {onDeleteProject && (
                           <button
                             type="button"
-                            title="Delete"
-                            aria-label={`Delete ${entry.title}`}
+                            title={t("Delete")}
+                            aria-label={`${t("Delete")} ${entry.title}`}
                             onClick={() => setConfirmDeleteId(entry.id)}
                             style={{ ...rowActionBtnStyle, color: "var(--danger, #f87171)" }}
                           >
@@ -1301,10 +1303,10 @@ export function HomeView({
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
             <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: "var(--text, #f2f2f5)" }}>
-              Starter Templates
+              {t("Starter Templates")}
             </h2>
             <span style={{ fontSize: 12, color: "var(--muted, #9898a2)", fontVariantNumeric: "tabular-nums" }}>
-              {templates.length ? `${filteredTemplates.length} templates` : <progress aria-label="Starter Templates" />}
+              {templates.length ? t("{count} templates", { count: filteredTemplates.length }) : <progress aria-label={t("Starter Templates")} />}
             </span>
           </div>
 
@@ -1384,10 +1386,10 @@ export function HomeView({
         >
           <IconDisc size={36} style={{ color: "var(--accent, #38bdf8)" }} />
           <div className="drop-overlay-title" style={{ fontSize: 17, fontWeight: 600 }}>
-            Drop to Open or Import into HoloDisc
+            {t("Drop to Open or Import into HoloDisc")}
           </div>
           <div className="drop-overlay-subtitle" style={{ fontSize: 12.5 }}>
-            Supports .holodisc, .obj, .stl, .glb, .ply, .splat, and PNG/JPG/WebP/SVG images
+            {t("Supports .holodisc, .obj, .stl, .glb, .ply, .splat, and PNG/JPG/WebP/SVG images")}
           </div>
         </div>
       )}

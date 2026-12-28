@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { AppUpdates, type UpdateNotice } from "../lib/appUpdates";
+import { useI18n } from "../lib/i18n";
 import { isTauriRuntime, updateBridge } from "../tauriBridge";
 import { IconDownload } from "./Icons";
 
@@ -58,9 +59,10 @@ export function UpdateButton({ updates: { controller: updates, blocked, advice }
   updates: UpdateState;
   onActivate: () => void;
 }) {
+  const { t } = useI18n();
   if (!updates.showButton) return null;
-  const help = advice ?? (blocked ? paused : updates.busy ? updates.label
-    : "Save changes to the Projects Library, install HoloDisc " + updates.available!.version + " and restart.");
+  const help = advice ?? (blocked ? t(paused) : updates.busy ? updates.label
+    : t("Save changes to the Projects Library, install HoloDisc {version} and restart.", { version: updates.available!.version }));
   return (
     <button
       type="button" className="sidebar-footer-btn update-button"
@@ -80,15 +82,16 @@ export function UpdateButton({ updates: { controller: updates, blocked, advice }
 }
 
 export function UpdateSettings({ updates: { controller: updates, blocked, advice } }: { updates: UpdateState }) {
+  const { t } = useI18n();
   if (!updates.enabled) return null;
   const busy = updates.busy || blocked;
-  const message = advice ?? (blocked ? paused : updates.busy ? updates.label : updates.notice?.text);
+  const message = advice ?? (blocked ? t(paused) : updates.busy ? updates.label : updates.notice?.text);
   return (
     <div className="update-settings">
       <div className="update-actions">
         <button type="button" className="btn btn-compact" disabled={busy}
-          title="Check GitHub for a newer release without downloading it."
-          onClick={() => void updates.run("check")}>Check for Updates</button>
+          title={t("Check GitHub for a newer release without downloading it.")}
+          onClick={() => void updates.run("check")}>{t("Check for Updates")}</button>
         {updates.available && !updates.busy && (
           <button type="button" className="btn btn-primary btn-compact"
             disabled={busy || !!advice}
@@ -105,7 +108,7 @@ export function UpdateSettings({ updates: { controller: updates, blocked, advice
       <label className="checkbox-row">
         <input type="checkbox" checked={updates.daily}
           onChange={event => updates.setDaily(event.target.checked)} />
-        Check for updates daily
+        {t("Check for updates daily")}
       </label>
     </div>
   );

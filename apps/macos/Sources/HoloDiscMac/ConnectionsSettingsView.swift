@@ -16,16 +16,17 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    @MainActor
     var title: String {
         switch self {
-        case .agents: "Agents"
-        case .mcpServer: "MCP Server"
-        case .aiServices: "AI & APIs"
-        case .models: "Depth Models"
-        case .opticalDrive: "Optical Drive"
+        case .agents: L("Agents")
+        case .mcpServer: L("MCP Server")
+        case .aiServices: L("AI & APIs")
+        case .models: L("Depth Models")
+        case .opticalDrive: L("Optical Drive")
         case .discProfiles: DiscSetupCopy.packs
-        case .appearance: "Appearance"
-        case .about: "About"
+        case .appearance: L("Appearance")
+        case .about: L("About")
         }
     }
 
