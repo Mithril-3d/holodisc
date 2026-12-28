@@ -36,6 +36,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MANUAL_PUBLISH: ${{ inputs.publish_release == true }}
           MANUAL_SIGN: ${{ inputs.sign_windows == true }}
+          HAS_AZURE_SIGNING: ${{ vars.AZURE_CLIENT_ID != '' }}
         run: |
           set -euo pipefail
           publish="$MANUAL_PUBLISH"
@@ -51,7 +52,7 @@ jobs:
             esac
           fi
           sign="$MANUAL_SIGN"
-          if [[ "$publish" == true ]]; then sign=true; fi
+          if [[ "$publish" == true && "$HAS_AZURE_SIGNING" == true ]]; then sign=true; fi
           echo "build=true" >> "$GITHUB_OUTPUT"
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
           echo "sign=$sign" >> "$GITHUB_OUTPUT"
@@ -117,7 +118,6 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    environment: ${{ (needs.check-release.outputs.sign == 'true') && 'windows-signing' || 'windows-test' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -148,7 +148,7 @@ jobs:
       - name: Upload Windows installer artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ (needs.check-release.outputs.sign == 'true') && 'holodisc-windows-installers' || 'holodisc-windows-unsigned-test' }}
+          name: holodisc-windows-installers
           if-no-files-found: error
           path: |
             apps/desktop/src-tauri/target/release/bundle/msi/*.msi
@@ -171,4 +171,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release upload "$GITHUB_REF_NAME" installers/{msi/*.msi,nsis/*.exe}
+          gh release upload "$GITHUB_REF_NAME" installers/{msi/*.msi,nsis/*.exe} --clobber
