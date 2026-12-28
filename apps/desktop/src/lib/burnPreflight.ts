@@ -1,3 +1,4 @@
+import { english } from "../i18n/messages";
 import type { DiscFormat } from "@holodisc/optical/dvd";
 import type { DiscProbe, OpticalDrive } from "../tauriBridge";
 import type { StudioImage } from "./studioBurn";
@@ -12,11 +13,13 @@ export function stagingBytes(format: DiscFormat, virtual: boolean, packsFiles: b
   return (packsFiles || (!virtual && format === "bdr")) ? bytes + GiB : 0;
 }
 
-export function storageIssue(required: number, free: number | null) {
+export function storageIssue(required: number, free: number | null, t = english) {
   if (!required) return null;
-  if (free == null || !Number.isSafeInteger(free) || free < 0) return storageUnavailable;
+  if (free == null || !Number.isSafeInteger(free) || free < 0) return t(storageUnavailable);
   return free < required
-    ? `Free up space. ${Math.ceil(required / GiB * 10) / 10} GiB needed · ${Math.floor(free / GiB * 10) / 10} GiB free.`
+    ? t("Free up space. {needed} GiB needed · {free} GiB free.", {
+        needed: Math.ceil(required / GiB * 10) / 10, free: Math.floor(free / GiB * 10) / 10,
+      })
     : null;
 }
 

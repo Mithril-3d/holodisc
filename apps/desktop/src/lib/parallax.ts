@@ -1,3 +1,4 @@
+import { english } from "../i18n/messages";
 import { placeModelLayersMm, MACOS_STEREO_PARALLAX_GAIN, usesFullBandLighting } from "./stereoProjector";
 import { getBuiltInShapeMesh } from "./studioEngine";
 import type { StudioDocument, StudioLayer } from "./studioTypes";
@@ -88,10 +89,12 @@ export function auditParallax(ids: Uint16Array, weights: Float32Array, depths: F
   return { active, travel, changed:fraction, warning:active<8 || travel<3 || depth>12 || fraction<.01 };
 }
 
-export function parallaxSummary(r: ParallaxReport) {
+export function parallaxSummary(r: ParallaxReport, t = english) {
   const advice = r.active < 8 ? "Some views are dim. Try Neutral color."
     : r.travel > 12 * 2 * Math.tan(15.75 * Math.PI / 180) * MACOS_STEREO_PARALLAX_GAIN
       ? "Reduce depth so the edges are sharp."
       : r.warning ? "Weak parallax. Add depth or rotate the model to see its sides." : "";
-  return `${r.active} of 8 views active · ${r.travel.toFixed(1)} mm estimated movement. ${advice}`.trim();
+  return t("{active} of 8 views active · {travel} mm estimated movement. {advice}", {
+    active: r.active, travel: r.travel.toFixed(1), advice: t(advice),
+  }).trim();
 }

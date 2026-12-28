@@ -37,13 +37,13 @@ struct MCPServerSettingsSection: View {
                 Spacer()
 
                 if detectedUnconnectedCount > 0 {
-                    Button("Connect All (\(detectedUnconnectedCount))") {
+                    Button(StudioLanguage.label("Connect All ({v1})", "\(detectedUnconnectedCount)")) {
                         connectAllDetected()
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
                 } else if connectedCount > 0 {
-                    Label("\(connectedCount) Connected", systemImage: "checkmark.circle.fill")
+                    Label(StudioLanguage.label("{v1} Connected", "\(connectedCount)"), systemImage: "checkmark.circle.fill")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Theme.ok)
                 }
@@ -162,12 +162,12 @@ struct MCPServerSettingsSection: View {
 
             HStack(spacing: 8) {
                 Button("Copy JSON Config") {
-                    copyToPasteboard(installer.jsonConfigSnippet(readOnly: readOnlyMode), label: "Copied MCP JSON config")
+                    copyToPasteboard(installer.jsonConfigSnippet(readOnly: readOnlyMode), label: StudioLanguage.label("Copied MCP JSON config"))
                 }
                 .controlSize(.small)
 
                 Button("Copy Claude CLI Command") {
-                    copyToPasteboard(installer.claudeCodeCommand(readOnly: readOnlyMode), label: "Copied claude mcp add command")
+                    copyToPasteboard(installer.claudeCodeCommand(readOnly: readOnlyMode), label: StudioLanguage.label("Copied claude mcp add command"))
                 }
                 .controlSize(.small)
 
@@ -215,7 +215,7 @@ struct MCPServerSettingsSection: View {
         do {
             try installer.connect(target, readOnly: readOnlyMode)
             HapticManager.shared.confirmation()
-            feedbackMessage = "Connected \(target.displayName). Restart the client if it is already open."
+            feedbackMessage = StudioLanguage.label("Connected {v1}. Restart the client if it is already open.", "\(target.displayName)")
             refresh()
         } catch {
             rowErrorMessages[target] = error.localizedDescription
@@ -230,7 +230,7 @@ struct MCPServerSettingsSection: View {
         do {
             try installer.disconnect(target)
             HapticManager.shared.detent()
-            feedbackMessage = "Disconnected \(target.displayName)."
+            feedbackMessage = StudioLanguage.label("Disconnected {v1}.", "\(target.displayName)")
             refresh()
         } catch {
             rowErrorMessages[target] = error.localizedDescription
@@ -247,8 +247,8 @@ struct MCPServerSettingsSection: View {
             HapticManager.shared.confirmation()
             let names = connected.map(\.displayName).joined(separator: ", ")
             feedbackMessage = connected.isEmpty
-                ? "No supported MCP clients detected yet."
-                : "Connected \(names)."
+                ? StudioLanguage.label("No supported MCP clients detected yet.")
+                : StudioLanguage.label("Connected {v1}.", "\(names)")
             refresh()
         } catch {
             errorMessage = error.localizedDescription
@@ -285,7 +285,7 @@ struct MCPServerSettingsSection: View {
         do {
             try installer.exportMCPBundle(to: url, readOnly: readOnlyMode)
             HapticManager.shared.confirmation()
-            feedbackMessage = "Exported \(url.lastPathComponent)."
+            feedbackMessage = StudioLanguage.label("Exported {v1}.", "\(url.lastPathComponent)")
             NSWorkspace.shared.activateFileViewerSelecting([url])
         } catch {
             errorMessage = error.localizedDescription

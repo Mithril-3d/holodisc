@@ -17,10 +17,10 @@ enum CameraAxisLock: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .free: "Free Orbit"
-        case .horizontalOnly: "Horizontal Only (Spin)"
-        case .verticalOnly: "Vertical Only (Tilt)"
-        case .locked: "Lock Camera"
+        case .free: StudioLanguage.label("Free Orbit")
+        case .horizontalOnly: StudioLanguage.label("Horizontal Only (Spin)")
+        case .verticalOnly: StudioLanguage.label("Vertical Only (Tilt)")
+        case .locked: StudioLanguage.label("Lock Camera")
         }
     }
 
@@ -35,10 +35,10 @@ enum CameraAxisLock: String, CaseIterable, Identifiable {
 
     var tooltip: String {
         switch self {
-        case .free: "Camera Axis"
-        case .horizontalOnly: "Horizontal Only"
-        case .verticalOnly: "Vertical Only"
-        case .locked: "Camera Locked"
+        case .free: StudioLanguage.label("Camera Axis")
+        case .horizontalOnly: StudioLanguage.label("Horizontal Only")
+        case .verticalOnly: StudioLanguage.label("Vertical Only")
+        case .locked: StudioLanguage.label("Camera Locked")
         }
     }
 }
@@ -48,9 +48,9 @@ enum StudioMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .design: "Design"
-        case .animate: "Motion"
-        case .mixtape: "Files"
+        case .design: StudioLanguage.label("Design")
+        case .animate: StudioLanguage.label("Motion")
+        case .mixtape: StudioLanguage.label("Files")
         }
     }
     var symbol: String {
@@ -75,9 +75,9 @@ enum StereoEyePreview: String, CaseIterable, Identifiable {
     }
     var help: String {
         switch self {
-        case .left: "Preview left-eye stereo view"
-        case .center: "Center view (orbit gently to scrub stereo parallax)"
-        case .right: "Preview right-eye stereo view"
+        case .left: StudioLanguage.label("Preview left-eye stereo view")
+        case .center: StudioLanguage.label("Center view (orbit gently to scrub stereo parallax)")
+        case .right: StudioLanguage.label("Preview right-eye stereo view")
         }
     }
 }
@@ -390,20 +390,20 @@ final class StudioModel {
     }
 
     var printQueueStatus: String {
-        guard let head = printQueue.first else { return "Queue empty" }
-        guard head.prepared else { return "Preparing files" }
-        if isCheckingPrint { return "Checking disc" }
-        if head.drive.isVirtual { return selectedDrive.isVirtual ? "Ready" : "Select the queued drive" }
-        guard monitoringConnectedDrive, head.matches(selectedDrive) else { return "Select the queued drive" }
+        guard let head = printQueue.first else { return StudioLanguage.label("Queue empty") }
+        guard head.prepared else { return StudioLanguage.label("Preparing files") }
+        if isCheckingPrint { return StudioLanguage.label("Checking disc") }
+        if head.drive.isVirtual { return selectedDrive.isVirtual ? StudioLanguage.label("Ready") : StudioLanguage.label("Select the queued drive") }
+        guard monitoringConnectedDrive, head.matches(selectedDrive) else { return StudioLanguage.label("Select the queued drive") }
         if let reason = driveProbe?.notReadyReason { return reason }
         guard let driveProbe, head.compatible(driveProbe) else {
-            return "Insert a blank disc"
+            return StudioLanguage.label("Insert a blank disc")
         }
-        guard head.accepts(driveProbe) else { return "Check write speed" }
+        guard head.accepts(driveProbe) else { return StudioLanguage.label("Check write speed") }
         if let unknownDiscQuestion { return unknownDiscQuestion }
-        if automaticPauseReason != nil { return "Auto paused" }
-        if autoPrint, queue.waitingForReplacement(selectedDrive, probe: driveProbe) { return "Insert another blank disc" }
-        return "Ready"
+        if automaticPauseReason != nil { return StudioLanguage.label("Auto paused") }
+        if autoPrint, queue.waitingForReplacement(selectedDrive, probe: driveProbe) { return StudioLanguage.label("Insert another blank disc") }
+        return StudioLanguage.label("Ready")
     }
 
     private var savedDriveCalibration: Data {
@@ -673,7 +673,7 @@ final class StudioModel {
 
     func exportTileWallAssemblyMap() {
         if let url = TileWallAssemblyMapExporter.exportPNG(project: project, tiles: wallTiles) {
-            status = "Exported assembly map to \(url.lastPathComponent)"
+            showStatus("Exported assembly map to {v1}", "\(url.lastPathComponent)")
         }
     }
     /// The physical drive the toolbar and Disc menu show and act on: the
@@ -698,8 +698,20 @@ final class StudioModel {
     @ObservationIgnored private nonisolated(unsafe) var probeTask: Task<Void, Never>?
     /// Largest cleanly separated frame count per light (computed once in the background).
     private(set) var cleanFrames: [Illuminant: Int] = [:]
+    // Keep the source and its values until the toast expires. A language
+    // change should redraw the toast without restarting its dismissal timer.
+    private var statusText: (() -> String)?
     var status: String? {
-        didSet { scheduleStatusAutoClear() }
+        get { statusText?() }
+        set {
+            statusText = newValue.map { text in { text } }
+            scheduleStatusAutoClear()
+        }
+    }
+
+    private func showStatus(_ key: String, _ values: String..., departure: Departure? = nil) {
+        statusText = { StudioLanguage.format(key, values: values) + (departure?.note ?? "") }
+        scheduleStatusAutoClear()
     }
     var errorMessage: String?
     // Share the sheet so queue checks stay suspended and a trial can pass directly to Burn Disc.
@@ -909,8 +921,8 @@ final class StudioModel {
     var saveStateLabel: String? {
         switch saveState {
         case .saving: "Saving…"
-        case .failed: "Not Saved"
-        case .saved: hasUnsavedChanges ? "Edited" : "Saved"
+        case .failed: StudioLanguage.label("Not Saved")
+        case .saved: hasUnsavedChanges ? "Edited" : StudioLanguage.label("Saved")
         case .idle: hasUnsavedChanges ? "Edited" : nil
         }
     }
@@ -967,7 +979,7 @@ final class StudioModel {
         if !restored.problems.isEmpty {
             errorMessage = restored.problems.joined(separator: "\n\n")
         } else if !restored.archived.isEmpty {
-            status = "Unsaved work from an earlier session is in File › Open Recent"
+            showStatus("Unsaved work from an earlier session is in File › Open Recent")
         }
     }
 
@@ -1079,7 +1091,7 @@ final class StudioModel {
         /// Where unnamed work went (`Projects/Archive`), if there was any.
         var archived: URL?
 
-        var note: String { archived == nil ? "" : " · the previous project is in File › Open Recent" }
+        var note: String { archived == nil ? "" : StudioLanguage.label(" · the previous project is in File › Open Recent") }
     }
 
     /// Put the open project safely away before another one takes its place:
@@ -1183,7 +1195,7 @@ final class StudioModel {
         show(fresh)
         mode = .design
         showHome = false
-        status = "New project" + departure.note
+        showStatus("New project", departure: departure)
     }
 
     func openTemplate(_ template: StarterTemplate) {
@@ -1199,14 +1211,14 @@ final class StudioModel {
         stereoEyePreview = .center
         mode = next.animation.mode == .tiltFlipbook ? .animate : .design
         showHome = false
-        status = "Opened \(template.label)" + departure.note
+        showStatus("Opened {v1}", template.label, departure: departure)
     }
 
     /// File › Open…
     func openProject() {
         guard documentActionsAllowed() else { return }
         let panel = NSOpenPanel()
-        panel.title = "Open HoloDisc Project"
+        panel.title = StudioLanguage.label("Open HoloDisc Project")
         panel.allowsMultipleSelection = false
         panel.canChooseFiles = true
         panel.treatsFilePackagesAsDirectories = false
@@ -1225,18 +1237,18 @@ final class StudioModel {
     func openProject(at url: URL, afterOpen: (@MainActor () -> Void)? = nil) {
         guard documentActionsAllowed() else { return }
         guard ProjectStore.isProjectPackage(url) else {
-            errorMessage = "\(url.lastPathComponent) is not a HoloDisc project (.holodisc)."
+            errorMessage = StudioLanguage.label("{v1} is not a HoloDisc project (.holodisc).", "\(url.lastPathComponent)")
             return
         }
         guard !session.isOpen(url) else {
             showHome = false
-            status = "\(documentName) is already open"
+            showStatus("{v1} is already open", "\(documentName)")
             afterOpen?()
             return
         }
         openRequestID &+= 1
         let request = openRequestID
-        status = "Opening \(url.lastPathComponent)…"
+        showStatus("Opening {v1}…", "\(url.lastPathComponent)")
         Task {
             do {
                 let document = try await Task.detached(priority: .userInitiated) {
@@ -1253,7 +1265,7 @@ final class StudioModel {
                 mode = .design
                 showHome = false
                 savedProjects = session.store.savedProjects()
-                status = "Opened \(documentName)" + departure.note
+                showStatus("Opened {v1}", documentName, departure: departure)
                 afterOpen?()
             } catch {
                 guard request == openRequestID else { return }
@@ -1271,7 +1283,7 @@ final class StudioModel {
             guard try session.saveDocument(project) else { return saveProjectAs() }
             autosaveTask?.cancel()
             noteSaved(recents: true)
-            status = "Saved \(documentName)"
+            showStatus("Saved {v1}", "\(documentName)")
         } catch {
             let reason = Self.describe(error)
             saveState = .failed(reason)
@@ -1282,7 +1294,7 @@ final class StudioModel {
     /// File › Save As…: choose a `.holodisc` package and continue in it.
     func saveProjectAs() {
         let panel = NSSavePanel()
-        panel.title = "Save HoloDisc Project"
+        panel.title = StudioLanguage.label("Save HoloDisc Project")
         panel.allowedContentTypes = [Self.projectType]
         panel.canCreateDirectories = true
         panel.isExtensionHidden = false
@@ -1296,7 +1308,7 @@ final class StudioModel {
             documentToken &+= 1
             noteSaved(recents: true)
             rememberDocument()
-            status = "Saved \(documentName)"
+            showStatus("Saved {v1}", "\(documentName)")
         } catch {
             errorMessage = "Couldn’t save \(url.lastPathComponent).\n\n\(Self.describe(error))"
         }
@@ -1310,7 +1322,7 @@ final class StudioModel {
     /// New / Open wait for a running burn: its sheet shows that project.
     private func documentActionsAllowed() -> Bool {
         guard !isBurning else {
-            status = "Finish or cancel the burn before switching projects"
+            showStatus("Finish or cancel the burn before switching projects")
             return false
         }
         return true
@@ -1599,7 +1611,7 @@ final class StudioModel {
         selection = project.layers.last?.id
         stereoEyePreview = .center
         mode = next.animation.mode == .tiltFlipbook ? .animate : .design
-        status = "Applied \(template.label)"
+        showStatus("Applied {v1}", "\(template.label)")
     }
 
     /// Switch hologram render style cleanly, defaulting `.stereoParallax3D` to
@@ -1617,7 +1629,7 @@ final class StudioModel {
             }
             if next.animation.mode != .static3D {
                 next.animation.mode = .static3D
-                note = "Turned Motion off for binocular 3D stereo"
+                note = StudioLanguage.label("Turned Motion off for binocular 3D stereo")
             }
         }
         stereoEyePreview = .center
@@ -1723,7 +1735,7 @@ final class StudioModel {
         stereoEyePreview = .center
         self.mode = mode
         showHome = false
-        status = "Opened \(preview.title)" + departure.note
+        status = StudioLanguage.label("Opened {v1}", "\(preview.title)") + departure.note
     }
 
     func previewCalibrationSpokes(for snapshot: DiscProject? = nil) {
@@ -1980,11 +1992,11 @@ final class StudioModel {
 
     private func scheduleStatusAutoClear() {
         statusClearTask?.cancel()
-        guard let current = status, exportProgress == nil, !isBurning, !isEjecting else { return }
+        guard statusText != nil, exportProgress == nil, !isBurning, !isEjecting else { return }
         statusClearTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(3.6))
             guard !Task.isCancelled, let self else { return }
-            if self.status == current, self.exportProgress == nil, !self.isBurning, !self.isEjecting {
+            if self.statusText != nil, self.exportProgress == nil, !self.isBurning, !self.isEjecting {
                 withAnimation(.easeOut(duration: 0.25)) { self.status = nil }
             }
         }
@@ -2221,7 +2233,7 @@ final class StudioModel {
         } else if preset == .bdWideStereo || preset == .dvdStereo {
             spinning = false
         }
-        status = "\(preset.label) · \(preset.viewingGuide)"
+        status = StudioLanguage.label(preset.label) + " · " + StudioLanguage.label(preset.viewingGuide)
     }
 
     func importModel(_ url: URL, includeOnDisc: Bool = false, name: String? = nil, centerpiece: Bool = false) {
@@ -2229,7 +2241,7 @@ final class StudioModel {
         let token = documentToken
         let ext = url.pathExtension.lowercased()
         let needsPrep = (ext == "ply" || ext == "splat")
-        status = needsPrep ? "Loading \(url.lastPathComponent) for prep…" : "Importing \(url.lastPathComponent)…"
+        status = needsPrep ? StudioLanguage.label("Loading {v1} for prep…", "\(url.lastPathComponent)") : StudioLanguage.label("Importing {v1}…", "\(url.lastPathComponent)")
         Task {
             do {
                 if needsPrep {
@@ -2300,8 +2312,8 @@ final class StudioModel {
         if includeOnDisc, let sourceURL { addMedia([sourceURL], crate: .threeD) }
         let fileLabel = sourceURL?.lastPathComponent ?? name
         status = isSplat
-            ? "Imported Gaussian splat · \(fileLabel) · \(mesh.triangleCount) triangles"
-            : "Imported \(fileLabel) · \(mesh.triangleCount) triangles"
+            ? StudioLanguage.label("Imported Gaussian splat · {v1} · {v2} triangles", "\(fileLabel)", "\(mesh.triangleCount)")
+            : StudioLanguage.label("Imported {v1} · {v2} triangles", "\(fileLabel)", "\(mesh.triangleCount)")
     }
 
     func openMeshPrep(for layerID: UUID) {
@@ -2359,14 +2371,14 @@ final class StudioModel {
             $0.layers[idx].pitch3DDeg = 0
             $0.layers[idx].roll3DDeg = 0
         }
-        status = "Trimmed \(layerName) · \(trimmed.triangleCount) triangles"
+        showStatus("Trimmed {v1} · {v2} triangles", "\(layerName)", "\(trimmed.triangleCount)")
     }
 
     func importDesign(_ url: URL) {
         let name = url.deletingPathExtension().lastPathComponent
         let token = documentToken
         guard !project.discFormat.keepsPicturesFlat else { return importFlatPicture(url, name: name) }
-        status = "Cutting out & extruding \(url.lastPathComponent)…"
+        showStatus("Cutting out & extruding {v1}…", "\(url.lastPathComponent)")
         Task {
             do {
                 let (cutout, place, extrudedMesh) = try await Task.detached {
@@ -2394,11 +2406,11 @@ final class StudioModel {
                     layer.fillMode = .cover
                     layer.coverZoom = place.coverZoom
                     add(layer, isDiscArtwork: place.isDiscArtwork)
-                    status = "Cut out (\(cutout.backend.rawValue)) & extruded \(url.lastPathComponent) · \(extrudedMesh.triangleCount) tris"
+                    showStatus("Cut out ({v1}) & extruded {v2} · {v3} tris", "\(cutout.backend.rawValue)", "\(url.lastPathComponent)", "\(extrudedMesh.triangleCount)")
                 } else {
                     add(DiscLayer(name: name, content: .design2D(cutout.designBitmap, ReliefSettings()), radiusMm: 41,
                                   angleDeg: nextAngle, scale: 12, depthScale: 1))
-                    status = "Cut out (\(cutout.backend.rawValue)) & embossed \(url.lastPathComponent) · \(cutout.width)×\(cutout.height) px"
+                    showStatus("Cut out ({v1}) & embossed {v2} · {v3}×{v4} px", "\(cutout.backend.rawValue)", "\(url.lastPathComponent)", "\(cutout.width)", "\(cutout.height)")
                 }
             } catch {
                 guard documentToken == token else { return }
@@ -2410,7 +2422,7 @@ final class StudioModel {
     /// The whole picture as it is: no cutout and no extrusion.
     private func importFlatPicture(_ url: URL, name: String) {
         let token = documentToken
-        status = "Reading \(url.lastPathComponent)…"
+        showStatus("Reading {v1}…", "\(url.lastPathComponent)")
         Task {
             do {
                 let bitmap = try await Task.detached {
@@ -2418,7 +2430,7 @@ final class StudioModel {
                 }.value
                 guard documentToken == token else { return }
                 add(.flatPicture(name: name, bitmap: bitmap))
-                status = "Imported \(url.lastPathComponent) · \(bitmap.width)×\(bitmap.height) px"
+                showStatus("Imported {v1} · {v2}×{v3} px", "\(url.lastPathComponent)", "\(bitmap.width)", "\(bitmap.height)")
             } catch {
                 guard documentToken == token else { return }
                 fail(error)
@@ -2430,7 +2442,7 @@ final class StudioModel {
     func importFlipbook(_ urls: [URL]) {
         let name = urls.count == 1 ? urls[0].deletingPathExtension().lastPathComponent : "Flipbook"
         let token = documentToken
-        status = "Decoding frames…"
+        showStatus("Decoding frames…")
         Task {
             do {
                 let frames = try await Task.detached {
@@ -2449,7 +2461,7 @@ final class StudioModel {
                 }
                 selection = layer.id
                 mode = .animate
-                status = "Flipbook \(name) · \(frames.count) frames on the tilt timeline"
+                showStatus("Flipbook {v1} · {v2} frames on the tilt timeline", "\(name)", "\(frames.count)")
             } catch {
                 guard documentToken == token else { return }
                 fail(error)
@@ -2507,8 +2519,8 @@ final class StudioModel {
                         next.discSpan = .autoFit
                     }
                 }
-                let target = crate.map { " to /\($0.folder)/" } ?? ""
-                status = "Added \(files.count) file\(files.count == 1 ? "" : "s")\(target) · \(formatBytes(project.mediaBytes)) total"
+                let target = crate.map { StudioLanguage.label(" to /{v1}/", "\($0.folder)") } ?? ""
+                showStatus(files.count == 1 ? "Added {v1} file{v2} · {v3} total" : "Added {v1} files{v2} · {v3} total", "\(files.count)", target, formatBytes(project.mediaBytes))
             } catch {
                 guard documentToken == token else { return }
                 fail(error)
@@ -2588,7 +2600,7 @@ final class StudioModel {
                     guard let self else { return }
                     if !others.isEmpty { self.importFiles(others) }
                     if extraProjects > 0 {
-                        let plural = extraProjects == 1 ? "project was" : "projects were"
+                        let plural = extraProjects == 1 ? StudioLanguage.label("project was") : StudioLanguage.label("projects were")
                         let note = "\(extraProjects) other \(plural) not opened (one project at a time)"
                         self.status = self.status.map { "\($0) · \(note)" } ?? note
                     }
@@ -2698,7 +2710,7 @@ final class StudioModel {
         }
         project = next
         layerSelection.reconcile(validOrderedIDs: project.layers.map(\.id), fallbackToLast: true)
-        status = "Applied \(bp.volumeName) · title, arcs, \(bp.recommendedAnimation.motion.label) animation, liner notes"
+        showStatus("Applied {v1} · title, arcs, {v2} animation, liner notes", "\(bp.volumeName)", "\(bp.recommendedAnimation.motion.label)")
     }
 
     /// Public read-only token so async sheet/agent completions can verify the same document is still open.
@@ -2757,7 +2769,7 @@ final class StudioModel {
     private func addHologramRelief(_ mesh: TriangleMesh, name: String, fillMode: LayerFillMode = .ring) {
         add(DiscLayer(name: name, content: .model3D(mesh), radiusMm: 41, angleDeg: nextAngle, scale: 12,
                       depthScale: 1, fillMode: fillMode))
-        status = "Added \(name) · \(mesh.triangleCount) triangles"
+        showStatus("Added {v1} · {v2} triangles", "\(name)", "\(mesh.triangleCount)")
     }
 
     /// “Add 3D Hologram to Disc”: the relief on screen in the depth sheet
@@ -2823,7 +2835,7 @@ final class StudioModel {
             guard documentToken == token else { return nil }
             add(DiscLayer(name: asset.name, content: .model3D(mesh), radiusMm: 41, angleDeg: nextAngle, scale: 10,
                           depthScale: 0.7))
-            status = "Added \(asset.name) · \(mesh.triangleCount) triangles"
+            showStatus("Added {v1} · {v2} triangles", "\(asset.name)", "\(mesh.triangleCount)")
             return nil
         } catch {
             return Self.describe(error)
@@ -2863,7 +2875,7 @@ final class StudioModel {
             } else {
                 layerSelection.reconcile(validOrderedIDs: project.layers.map(\.id), fallbackToLast: true)
             }
-            status = report.badges.isEmpty ? report.summary : "AI Agent · \(report.badges.joined(separator: ", "))"
+            status = report.badges.isEmpty ? report.summary : StudioLanguage.label("AI Agent · {v1}", "\(report.badges.joined(separator: ", "))")
         }
         if let vp = report.viewingPreset {
             applyViewingPreset(vp)
@@ -2884,7 +2896,7 @@ final class StudioModel {
         }
         selection = layers.first?.id
         project = next
-        status = "Placed \(layers.count) prism layers for \(request.name)"
+        showStatus("Placed {v1} prism layers for {v2}", "\(layers.count)", "\(request.name)")
     }
 
     func fulfillDeferredAsset(_ request: DeferredAssetRequest, content: LayerContent) {
@@ -2905,7 +2917,7 @@ final class StudioModel {
             selection = layer.id
         }
         project = next
-        status = "Placed \(request.name)"
+        showStatus("Placed {v1}", "\(request.name)")
     }
 
     // MARK: Export
@@ -2935,16 +2947,16 @@ final class StudioModel {
         guard exportTask == nil else { return }
         let discProfile = self.discProfile(for: snapshot.discFormat)
         exportProgress = 0
-        status = "Writing \(url.lastPathComponent)…"
+        showStatus("Writing {v1}…", "\(url.lastPathComponent)")
         exportTask = Task { [weak self] in
             guard let self else { return }
             defer { self.exportTask = nil }
-            self.status = "Building master hologram field…"
+            self.showStatus("Building master hologram field…")
             let masterField = await Task.detached(priority: .userInitiated) {
                 AnimationComposer.compose(snapshot, options: .burn(snapshot.discFormat, discProfile: discProfile))
             }.value
             guard !Task.isCancelled else { self.exportProgress = nil; return }
-            self.status = "Writing \(url.lastPathComponent)…"
+            self.showStatus("Writing {v1}…", "\(url.lastPathComponent)")
             let writer: HybridISOWriter
             do { writer = try Self.writer(snapshot, field: masterField, discProfile: discProfile) } catch {
                 self.exportProgress = nil
@@ -2972,7 +2984,7 @@ final class StudioModel {
                 }.value
                 poll.cancel()
                 self.exportProgress = nil
-                self.status = "Exported \(url.lastPathComponent) · \(formatBytes(writer.plan.totalBytes))"
+                self.showStatus("Exported {v1} · {v2}", "\(url.lastPathComponent)", "\(formatBytes(writer.plan.totalBytes))")
                 NSWorkspace.shared.activateFileViewerSelecting([url])
             } catch {
                 poll.cancel()
@@ -2985,7 +2997,7 @@ final class StudioModel {
     /// HUD line while an image is written: `Writing disc.iso · 42% · ~38 s left`.
     static func exportStatus(_ name: String, fraction: Double, remainingSeconds: Double?) -> String {
         let percent = Int((min(1, max(0, fraction)) * 100).rounded(.down))
-        var line = "Writing \(name) · \(percent)%"
+        var line = StudioLanguage.label("Writing {v1} · {v2}%", "\(name)", "\(percent)")
         if fraction < 1, let remainingSeconds { line += " · " + BurnETATracker.formatRemaining(remainingSeconds) }
         return line
     }
@@ -3110,7 +3122,7 @@ final class StudioModel {
         let drive = selectedDrive.isVirtual ? OpticalDrive.virtualDrive(for: snapshot.discFormat) : selectedDrive
         if !drive.isVirtual {
             guard let probe = driveProbe, !isProbingDrive else {
-                fail(BurnError.notReady("Check the drive and insert a matching blank disc."))
+                fail(BurnError.notReady(StudioLanguage.label("Check the drive and insert a matching blank disc.")))
                 return
             }
             if let issue = BurnPreflight.issue(snapshot, drive: drive, probe: probe, discProfile: discProfile) {
@@ -3127,7 +3139,7 @@ final class StudioModel {
         if let photoTrial {
             guard queued == nil, key == photoTrial.key, photoTrial.trim == snapshot.spiralShearTrimDeg,
                   photoTrial.preset == snapshot.mediaPreset else {
-                fail(BurnError.notReady("The drive or disc changed. Refresh the drive before burning."))
+                fail(BurnError.notReady(StudioLanguage.label("The drive or disc changed. Refresh the drive before burning.")))
                 return
             }
         }
@@ -3141,7 +3153,7 @@ final class StudioModel {
         burnPreparing = true
         burnedDrive = drive
         burnedViewingInstruction = snapshot.viewingInstruction
-        burnProjectTitle = snapshot.title.isEmpty ? "Untitled Disc" : snapshot.title
+        burnProjectTitle = snapshot.title.isEmpty ? StudioLanguage.label("Untitled Disc") : snapshot.title
         burnedDiscFormat = snapshot.discFormat
         burnedRenderStyle = snapshot.renderStyle
         burnField = calibrationRing || queued != nil || snapshot != project ? .blank() : field
@@ -3222,7 +3234,7 @@ final class StudioModel {
         guard !isBurnActive, !isEjecting, !isProbingDrive, image.driveID == selectedDrive.id,
               image.key == DriveCalibrationKey(probe: driveProbe, isVirtual: selectedDrive.isVirtual, speed: burnSpeed)
         else {
-            fail(BurnError.notReady("Drive or media changed. Check the calibration before burning."))
+            fail(BurnError.notReady(StudioLanguage.label("Drive or media changed. Check the calibration before burning.")))
             return
         }
         do { try image.validate() } catch { fail(error); return }
@@ -3245,8 +3257,8 @@ final class StudioModel {
         burnedRenderStyle = nil
         burnProjectTitle = image.url.lastPathComponent
         burnedViewingInstruction = image.kind == .calibration
-            ? "Tilt and rotate the disc under one small white LED. Look for five groups of spokes. If you see only circles, stop before adjusting trim or burning another disc."
-            : "Tilt the disc under one small white light to check the result."
+            ? StudioLanguage.label("Tilt and rotate the disc under one small white LED. Look for five groups of spokes. If you see only circles, stop before adjusting trim or burning another disc.")
+            : StudioLanguage.label("Tilt the disc under one small white light to check the result.")
         if let tip = image.kind.viewingInstruction { burnedViewingInstruction = tip }
         burnField = nil
         burnedMap = image.map
@@ -3312,12 +3324,12 @@ final class StudioModel {
                         self.queue.ejected(drive)
                         self.driveProbe = nil
                         self.driveProbeError = DriveIssue.trayOpenText
-                        self.status = "Burn completed and disc ejected from \(drive.displayName)"
+                        self.showStatus("Burn completed and disc ejected from {v1}", "\(drive.displayName)")
                     } catch {
-                        self.status = "Burn completed on \(drive.displayName)"
+                        self.showStatus("Burn completed on {v1}", "\(drive.displayName)")
                     }
                 } else {
-                    self.status = "Burn completed on \(drive.displayName)"
+                    self.showStatus("Burn completed on {v1}", "\(drive.displayName)")
                 }
             }
         }
@@ -3365,8 +3377,8 @@ final class StudioModel {
 
     func chooseReferenceGuidePhoto() {
         let panel = NSOpenPanel()
-        panel.title = "Import Reference Photo Guide"
-        panel.prompt = "Use as Guide"
+        panel.title = StudioLanguage.label("Import Reference Photo Guide")
+        panel.prompt = StudioLanguage.label("Use as Guide")
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
         panel.allowedContentTypes = [.image, .png, .jpeg, .heic, .tiff, .webP, .svg]
@@ -3376,14 +3388,14 @@ final class StudioModel {
 
     func loadReferenceGuidePhoto(from url: URL) {
         guard let image = NSImage(contentsOf: url) else {
-            errorMessage = "Could not open “\(url.lastPathComponent)” as a reference photo."
+            errorMessage = StudioLanguage.label("Could not open “{v1}” as a reference photo.", "\(url.lastPathComponent)")
             return
         }
         referenceGuideImage = image
         referenceGuideName = url.lastPathComponent
         showReferenceGuide = true
         HapticManager.shared.detent()
-        status = "Reference guide loaded: \(url.lastPathComponent)"
+        showStatus("Reference guide loaded: {v1}", "\(url.lastPathComponent)")
     }
 
     func clearReferenceGuidePhoto() {
@@ -3446,11 +3458,11 @@ final class StudioModel {
     func ejectDisc(drive: OpticalDrive? = nil) {
         guard !isEjecting, !isBurning, !isSettingUpDisc else { return }
         guard let target = drive ?? connectedDrive else {
-            status = "No optical drive connected"
+            showStatus("No optical drive connected")
             return
         }
         if target.isVirtual {
-            status = "Virtual Dry-Run has no disc to eject"
+            showStatus("Virtual Dry-Run has no disc to eject")
             return
         }
         let targetIsSelected = !selectedDrive.isVirtual && selectedDrive.id == target.id
@@ -3461,7 +3473,7 @@ final class StudioModel {
         }
         invalidatePrintCheck()
         isEjecting = true
-        status = "Ejecting \(target.displayName)…"
+        showStatus("Ejecting {v1}…", "\(target.displayName)")
         let burner = burner
         Task {
             defer { isEjecting = false }
@@ -3474,7 +3486,7 @@ final class StudioModel {
                     driveProbe = nil
                     driveProbeError = DriveIssue.trayOpenText
                 }
-                status = "Ejected disc from \(target.displayName)"
+                showStatus("Ejected disc from {v1}", "\(target.displayName)")
             } catch {
                 fail(error)
             }

@@ -1,3 +1,4 @@
+import { useLocale } from "../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { normalizeMesh, type Mesh } from "@holodisc/optical/multiview";
 import { meshToObjText } from "../lib/studioEngine";
@@ -613,6 +614,7 @@ export function DepthHologramModal({
   onUpdateJob,
   onAddReliefMesh,
 }: DepthHologramModalProps) {
+  const { t } = useLocale();
   const [photo, setPhoto] = useState<DecodedSourcePhoto | null>(null);
   const [leftView, setLeftView] = useState<"depth" | "source">("depth");
   const [reliefDepthMm, setReliefDepthMm] = useState(4.5);
@@ -673,7 +675,7 @@ export function DepthHologramModal({
     async (target: DecodedSourcePhoto) => {
       const key = loadStoredApiKeys().gemini;
       if (!key) {
-        setErrorText("Add a Gemini API key in Settings → AI & APIs to enable Vision Depth Boost.");
+        setErrorText(t("Add a Gemini API key in Settings → AI & APIs to enable Vision Depth Boost."));
         return;
       }
       abortRef.current?.abort();
@@ -686,8 +688,8 @@ export function DepthHologramModal({
       onEnqueueJob?.({
         id: jobId,
         kind: "photo3D",
-        title: `Gemini Depth Boost · ${target.name}`,
-        detail: "Requesting semantic depth prior…",
+        title: `${t("Gemini Depth Boost")} · ${target.name}`,
+        detail: t("Requesting semantic depth prior…"),
         status: "running",
         progress: 40,
       });
@@ -696,18 +698,18 @@ export function DepthHologramModal({
         const prior = await requestGeminiDepthBoost(target, key, ctrl.signal);
         if (runId !== boostRunRef.current) {
           // A newer photo replaced this one while the request was in flight.
-          onUpdateJob?.(jobId, { status: "cancelled", detail: "Cancelled" });
+          onUpdateJob?.(jobId, { status: "cancelled", detail: t("Cancelled") });
           return;
         }
         setGeminiPrior(prior);
         onUpdateJob?.(jobId, {
           status: "done",
           progress: 100,
-          detail: "Fused Gemini Vision depth with local edge relief",
+          detail: t("Fused Gemini Vision depth with local edge relief"),
         });
       } catch (err) {
         if ((err as Error).name === "AbortError") {
-          onUpdateJob?.(jobId, { status: "cancelled", detail: "Cancelled" });
+          onUpdateJob?.(jobId, { status: "cancelled", detail: t("Cancelled") });
         } else {
           const msg = err instanceof Error ? err.message : "Gemini Depth Boost failed.";
           if (runId === boostRunRef.current) setErrorText(msg);
@@ -733,15 +735,15 @@ export function DepthHologramModal({
       onEnqueueJob?.({
         id: jobId,
         kind: "photo3D",
-        title: `Photo → 3D · ${fallbackName}`,
-        detail: "Estimating Sobel/bilateral depth…",
+        title: t("Photo → 3D · {v1}", { v1: fallbackName }),
+        detail: t("Estimating Sobel/bilateral depth…"),
         status: "running",
         progress: 30,
       });
       try {
         const decoded = await decodeImageFileToSource(file, fallbackName);
         if (loadId !== photoLoadRef.current) {
-          onUpdateJob?.(jobId, { status: "cancelled", detail: "Superseded by a newer photo" });
+          onUpdateJob?.(jobId, { status: "cancelled", detail: t("Superseded by a newer photo") });
           return;
         }
         // A boost started while this photo decoded was for the previous photo: supersede it too.
@@ -753,7 +755,7 @@ export function DepthHologramModal({
         onUpdateJob?.(jobId, {
           status: "done",
           progress: 100,
-          detail: `${decoded.width}×${decoded.height} depth relief ready`,
+          detail: t("{v1}×{v2} depth relief ready", { v1: String(decoded.width), v2: String(decoded.height) }),
         });
         // Settings → Depth Models: fuse the Gemini Vision depth prior automatically when a key is
         // saved. Skipped when the dialog closed while the photo was decoding.
@@ -762,7 +764,7 @@ export function DepthHologramModal({
         }
       } catch (err) {
         if (loadId !== photoLoadRef.current) {
-          onUpdateJob?.(jobId, { status: "cancelled", detail: "Superseded by a newer photo" });
+          onUpdateJob?.(jobId, { status: "cancelled", detail: t("Superseded by a newer photo") });
           return;
         }
         const msg = err instanceof Error ? err.message : "Could not load photo.";
@@ -847,7 +849,7 @@ export function DepthHologramModal({
   const handlePasteButton = async () => {
     setErrorText(null);
     if (!navigator.clipboard?.read) {
-      setErrorText("Press Ctrl+V / ⌘V to paste an image from your clipboard.");
+      setErrorText(t("Press Ctrl+V / ⌘V to paste an image from your clipboard."));
       return;
     }
     try {
@@ -860,9 +862,9 @@ export function DepthHologramModal({
           return;
         }
       }
-      setErrorText("No image found on clipboard.");
+      setErrorText(t("No image found on clipboard."));
     } catch {
-      setErrorText("Clipboard read blocked — press Ctrl+V / ⌘V directly in this dialog.");
+      setErrorText(t("Clipboard read blocked — press Ctrl+V / ⌘V directly in this dialog."));
     }
   };
 
@@ -883,7 +885,7 @@ export function DepthHologramModal({
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Photo to 3D Hologram"
+      aria-label={t("Photo to 3D Hologram")}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -899,9 +901,9 @@ export function DepthHologramModal({
         <div className="modal-header" style={{ flexShrink: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <IconMagicWand size={16} className="accent-icon" />
-            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>Create 3D Hologram</h2>
+            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{t("Create 3D Hologram")}</h2>
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={t("Close")}>
             <IconClose />
           </button>
         </div>
@@ -942,7 +944,7 @@ export function DepthHologramModal({
               if (file && file.type.startsWith("image/")) {
                 void handleLoadBlob(file, file.name);
               } else {
-                setErrorText("Drop a PNG, JPEG, or WebP photo.");
+                setErrorText(t("Drop a PNG, JPEG, or WebP photo."));
               }
             }}
             style={{
@@ -972,16 +974,16 @@ export function DepthHologramModal({
                 >
                   {photo
                     ? `${photo.name} (${photo.width}×${photo.height})`
-                    : "Drop a PNG, JPG, or WebP photo, paste (Ctrl+V), or choose a file"}
+                    : t("Drop a PNG, JPG, or WebP photo, paste (Ctrl+V), or choose a file")}
                 </span>
                 <span style={{ fontSize: 11.5, color: "var(--muted)" }}>
                   {boostBusy
-                    ? "Sending photo to Gemini Vision for depth boost…"
+                    ? t("Sending photo to Gemini Vision for depth boost…")
                     : geminiPrior
-                      ? "Gemini Vision depth boost fused with local edge-aware bilateral relief"
+                      ? t("Gemini Vision depth boost fused with local edge-aware bilateral relief")
                       : autoGeminiBoost && hasGeminiKey
-                        ? "Local Sobel depth estimation — auto boost sends each photo to Gemini Vision"
-                        : "Local Sobel edge-aware bilateral depth estimation — instant & private"}
+                        ? t("Local Sobel depth estimation — auto boost sends each photo to Gemini Vision")
+                        : t("Local Sobel edge-aware bilateral depth estimation — instant & private")}
                 </span>
               </div>
             </div>
@@ -992,14 +994,14 @@ export function DepthHologramModal({
                 className="btn btn-compact"
                 onClick={() => void handlePasteButton()}
               >
-                Paste
+                {t("Paste")}
               </button>
               <button
                 type="button"
                 className="btn btn-compact"
                 onClick={() => fileInputRef.current?.click()}
               >
-                {photo ? "Replace" : "Choose Photo"}
+                {photo ? t("Replace") : t("Choose Photo")}
               </button>
             </div>
           </div>
@@ -1031,7 +1033,7 @@ export function DepthHologramModal({
                   }}
                 >
                   <span style={{ fontSize: 12, fontWeight: 500, color: "var(--muted)" }}>
-                    {leftView === "depth" ? "Estimated Depth Map" : "Source Photo"}
+                    {leftView === "depth" ? t("Estimated Depth Map") : t("Source Photo")}
                   </span>
                   <div className="segmented" style={{ width: 132 }}>
                     <button
@@ -1039,14 +1041,14 @@ export function DepthHologramModal({
                       className={`btn btn-compact ${leftView === "depth" ? "btn-active" : ""}`}
                       onClick={() => setLeftView("depth")}
                     >
-                      Depth
+                      {t("Depth")}
                     </button>
                     <button
                       type="button"
                       className={`btn btn-compact ${leftView === "source" ? "btn-active" : ""}`}
                       onClick={() => setLeftView("source")}
                     >
-                      Source
+                      {t("Source")}
                     </button>
                   </div>
                 </div>
@@ -1080,7 +1082,7 @@ export function DepthHologramModal({
                   }}
                 >
                   <span style={{ fontSize: 12, fontWeight: 500, color: "var(--muted)" }}>
-                    3D Relief Preview · Drag to orbit
+                    {t("3D Relief Preview · Drag to orbit")}
                   </span>
                   <button
                     type="button"
@@ -1089,7 +1091,7 @@ export function DepthHologramModal({
                       setOrbitYaw(24);
                       setOrbitPitch(18);
                     }}
-                    title="Reset orbit angle"
+                    title={t("Reset orbit angle")}
                   >
                     <IconReset size={11} />
                   </button>
@@ -1148,7 +1150,7 @@ export function DepthHologramModal({
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
               <div className="field-row">
                 <div className="field-header">
-                  <span>Relief Depth</span>
+                  <span>{t("Relief Depth")}</span>
                   <strong>{reliefDepthMm.toFixed(1)} mm</strong>
                 </div>
                 <input
@@ -1163,7 +1165,7 @@ export function DepthHologramModal({
 
               <div className="field-row">
                 <div className="field-header">
-                  <span>Background Threshold</span>
+                  <span>{t("Background Threshold")}</span>
                   <strong>{Math.round(bgThreshold * 100)}%</strong>
                 </div>
                 <input
@@ -1178,7 +1180,7 @@ export function DepthHologramModal({
 
               <div className="field-row">
                 <div className="field-header">
-                  <span>Surface Smoothing</span>
+                  <span>{t("Surface Smoothing")}</span>
                   <strong>{Math.round(smoothing * 100)}%</strong>
                 </div>
                 <input
@@ -1193,8 +1195,8 @@ export function DepthHologramModal({
 
               <div className="field-row">
                 <div className="field-header">
-                  <span>Placement</span>
-                  <strong>{placement === "fullDisc" ? "Full Disc" : "Ring"}</strong>
+                  <span>{t("Placement")}</span>
+                  <strong>{placement === "fullDisc" ? t("Full Disc") : t("Ring")}</strong>
                 </div>
                 <div className="segmented">
                   <button
@@ -1202,14 +1204,14 @@ export function DepthHologramModal({
                     className={`btn btn-compact ${placement === "ring" ? "btn-active" : ""}`}
                     onClick={() => setPlacement("ring")}
                   >
-                    Ring
+                    {t("Ring")}
                   </button>
                   <button
                     type="button"
                     className={`btn btn-compact ${placement === "fullDisc" ? "btn-active" : ""}`}
                     onClick={() => setPlacement("fullDisc")}
                   >
-                    Full Disc
+                    {t("Full Disc")}
                   </button>
                 </div>
               </div>
@@ -1231,11 +1233,11 @@ export function DepthHologramModal({
                   checked={invertPolarity}
                   onChange={(e) => setInvertPolarity(e.target.checked)}
                 />
-                <span>Invert Polarity</span>
+                <span>{t("Invert Polarity")}</span>
               </label>
 
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ fontSize: 11.5, color: "var(--muted)" }}>Grid</span>
+                <span style={{ fontSize: 11.5, color: "var(--muted)" }}>{t("Grid")}</span>
                 <div className="segmented segmented-3" style={{ width: 156 }}>
                   {([64, 96, 128] as const).map((res) => (
                     <button
@@ -1258,7 +1260,7 @@ export function DepthHologramModal({
                   onClick={() => void handleGeminiDepthBoost()}
                 >
                   <IconSparkles size={12} className="accent-icon" />
-                  <span>{boostBusy ? "Boosting…" : geminiPrior ? "Re-run Gemini Boost" : "Gemini Depth Boost"}</span>
+                  <span>{boostBusy ? t("Boosting…") : geminiPrior ? t("Re-run Gemini Boost") : "Gemini Depth Boost"}</span>
                 </button>
               ) : (
                 onOpenSettings && (
@@ -1266,10 +1268,10 @@ export function DepthHologramModal({
                     type="button"
                     className="btn btn-compact"
                     onClick={onOpenSettings}
-                    title="Configure Gemini API key for optional Vision depth boost"
+                    title={t("Configure Gemini API key for optional Vision depth boost")}
                   >
                     <IconSparkles size={12} />
-                    <span>Enable Gemini Boost…</span>
+                    <span>{t("Enable Gemini Boost…")}</span>
                   </button>
                 )
               )}
@@ -1283,14 +1285,14 @@ export function DepthHologramModal({
           <span style={{ fontSize: 12, color: "var(--muted)", fontVariantNumeric: "tabular-nums" }}>
             {photo
               ? triCount > 0
-                ? `${triCount.toLocaleString()} triangles ready`
-                : "Threshold cut all geometry — lower Background Threshold"
-              : "Pick or paste a photo to generate a 3D relief mesh"}
+                ? t("{v1} triangles ready", { v1: String(triCount.toLocaleString()) })
+                : t("Threshold cut all geometry — lower Background Threshold")
+              : t("Pick or paste a photo to generate a 3D relief mesh")}
           </span>
 
           <div className="burn-mac-footer-right">
             <button type="button" className="btn" onClick={onClose}>
-              Cancel
+              {t("Cancel")}
             </button>
             <button
               type="button"
@@ -1299,7 +1301,7 @@ export function DepthHologramModal({
               onClick={handleAddToDisc}
             >
               <IconPlusCircle size={13} />
-              <span>Add to Disc</span>
+              <span>{t("Add to Disc")}</span>
             </button>
           </div>
         </div>

@@ -80,13 +80,13 @@ APP_BUNDLE="$DIST_DIR/HoloDisc.app"
 APP_BINARY="$APP_BUNDLE/Contents/MacOS/HoloDisc"
 BUNDLE_ID="org.holodisc.studio"
 if [ "$NIGHTLY" = 1 ]; then
-  HOLODISC_VERSION="${HOLODISC_VERSION:-2.3.7}"
+  HOLODISC_VERSION="${HOLODISC_VERSION:-2.3.8}"
   BUNDLE_ID="org.holodisc.studio.nightly"
   APP_BUNDLE="$DIST_DIR/HoloDisc Nightly.app"
   APP_BINARY="$APP_BUNDLE/Contents/MacOS/HoloDisc Nightly"
   SWIFTPM_ARCH_ARGS+=(--scratch-path "$ROOT_DIR/.build/nightly" -Xswiftc -DHOLODISC_NIGHTLY)
 fi
-HOLODISC_VERSION="${HOLODISC_VERSION:-2.3.6}"
+HOLODISC_VERSION="${HOLODISC_VERSION:-2.3.7}"
 WORK_DIR="$(mktemp -d /tmp/holodisc-mac-build.XXXXXX)"
 cleanup() { rm -rf "$WORK_DIR"; }
 trap cleanup EXIT
@@ -454,6 +454,7 @@ def doc(name, exts, role="Viewer"):
     return {"CFBundleTypeName": name, "CFBundleTypeExtensions": exts, "CFBundleTypeRole": role,
             "LSHandlerRank": "Alternate"}
 info = {
+    "CFBundleDevelopmentRegion": "en",
     "CFBundleExecutable": "HoloDisc",
     "CFBundleIdentifier": sys.argv[2],
     "CFBundleName": "HoloDisc",

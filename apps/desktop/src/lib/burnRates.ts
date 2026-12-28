@@ -1,3 +1,4 @@
+import { english } from "../i18n/messages";
 import type { DiscFormat } from "@holodisc/optical/dvd";
 import type { BurnProgress, BurnSpeed, DiscProbe } from "../tauriBridge";
 
@@ -40,26 +41,35 @@ export function burnPhase(progress: BurnProgress | null) {
   return { preparing: false, percent };
 }
 
-export function formatDriveRates(progress: BurnProgress | null): string | null {
+export function formatDriveRates(progress: BurnProgress | null, t = english): string | null {
   if (!progress?.requestedKbs) return null;
   const rate = (n: number) => n.toLocaleString("en-US") + " kB/s";
-  const request = "Requested " + rate(progress.requestedKbs);
+  const request = t("Requested {rate}", { rate: rate(progress.requestedKbs) });
   if (!progress.driveStartKbs || !progress.driveEndKbs) {
-    return request + " · Drive rates unavailable";
+    return request + " · " + t("Drive rates unavailable");
   }
-  return request + " · Drive start " + rate(progress.driveStartKbs) + " · End " + rate(progress.driveEndKbs);
+  return request + " · " + t("Drive start {start} · End {end}", { start: rate(progress.driveStartKbs), end: rate(progress.driveEndKbs) });
 }
 
-export function formatBurnEta(progress: BurnProgress | null): string | null {
+export function formatBurnEta(progress: BurnProgress | null, t = english): string | null {
   if (!progress || progress.stage !== "writing") return null;
   if (progress.clustersWritten < 64 || progress.totalClusters <= progress.clustersWritten) return null;
   if (progress.speedMbS <= 0.1) return null;
   const remainingBytes = Math.max(0, progress.totalBytes - progress.bytesWritten);
   const secs = remainingBytes / (progress.speedMbS * 1_048_576);
   if (!Number.isFinite(secs) || secs <= 0 || secs > 86400) return null;
-  if (Math.round(secs) < 60) return `~${Math.max(1, Math.round(secs))}s left`;
+  if (Math.round(secs) < 60) return t("~{seconds}s left", { seconds: Math.max(1, Math.round(secs)) });
   const mins = Math.floor(Math.round(secs) / 60);
   const remSecs = Math.round(secs) % 60;
-  if (mins >= 10) return `~${Math.round(secs / 60)}m left`;
-  return `~${mins}m ${remSecs}s left`;
+  if (mins >= 10) return t("~{minutes}m left", { minutes: Math.round(secs / 60) });
+  return t("~{minutes}m {seconds}s left", { minutes: mins, seconds: remSecs });
+}
+
+/** Keep the original drive response for reports and diagnostic checks. */
+export function burnMessage(progress: BurnProgress, t: typeof english): string {
+  if (progress.stage === "probing" && progress.preparationPercent != null &&
+      progress.message === `Preparing disc image ${progress.preparationPercent}%. No data written yet.`) {
+    return t("Preparing disc image {percent}%. No data written yet.", { percent: progress.preparationPercent });
+  }
+  return t(progress.message);
 }

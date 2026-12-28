@@ -1,3 +1,4 @@
+import { useLocale } from "../i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { normalizeMesh, type Mesh } from "@holodisc/optical/multiview";
 import {
@@ -208,6 +209,7 @@ export function SplatPrepModal({
   onApply,
   onClose,
 }: SplatPrepModalProps) {
+  const { t } = useLocale();
   const [yawDeg, setYawDeg] = useState(0);
   const [pitchDeg, setPitchDeg] = useState(0);
   const [rollDeg, setRollDeg] = useState(0);
@@ -471,7 +473,7 @@ export function SplatPrepModal({
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Trim and Straighten 3D Model"
+      aria-label={t("Trim and Straighten 3D Model")}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -497,7 +499,7 @@ export function SplatPrepModal({
           <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
             <IconCube size={16} className="accent-icon" />
             <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
-              {isEditingExistingLayer ? "Trim & Straighten" : "Prepare 3D Import"}
+              {isEditingExistingLayer ? t("Trim & Straighten") : t("Prepare 3D Import")}
             </h2>
             <span
               style={{
@@ -511,7 +513,7 @@ export function SplatPrepModal({
               {meshName ?? normalizedMesh.name}
             </span>
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={t("Close")}>
             <IconClose />
           </button>
         </div>
@@ -531,7 +533,7 @@ export function SplatPrepModal({
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                <span style={{ fontSize: 11.5, color: "var(--muted)" }}>View</span>
+                <span style={{ fontSize: 11.5, color: "var(--muted)" }}>{t("View")}</span>
                 {(
                   [
                     { label: "3/4", y: 26, p: 18 },
@@ -563,7 +565,7 @@ export function SplatPrepModal({
                 className={`btn btn-compact ${wireframe ? "btn-active" : ""}`}
                 onClick={() => setWireframe((v) => !v)}
               >
-                {wireframe ? "Wireframe" : "Shaded"}
+                {wireframe ? t("Wireframe") : t("Shaded")}
               </button>
             </div>
 
@@ -614,7 +616,7 @@ export function SplatPrepModal({
                   pointerEvents: "none",
                 }}
               >
-                {stats.keptTris.toLocaleString()} / {stats.totalTris.toLocaleString()} tris kept · Drag to orbit
+                {stats.keptTris.toLocaleString()} / {stats.totalTris.toLocaleString()} {t("tris kept · Drag to orbit")}
               </div>
             </div>
 
@@ -626,7 +628,7 @@ export function SplatPrepModal({
                 onClick={() => setRollDeg((v) => wrapAngle(v + 180))}
               >
                 <IconFlipVertical size={12} />
-                <span>Flip 180°</span>
+                <span>{t("Flip 180°")}</span>
               </button>
               <button
                 type="button"
@@ -634,7 +636,7 @@ export function SplatPrepModal({
                 onClick={() => setYawDeg((v) => wrapAngle(v - 90))}
               >
                 <IconReset size={12} />
-                <span>Yaw −90°</span>
+                <span>{t("Yaw −90°")}</span>
               </button>
               <button
                 type="button"
@@ -642,7 +644,7 @@ export function SplatPrepModal({
                 onClick={() => setYawDeg((v) => wrapAngle(v + 90))}
               >
                 <IconRefresh size={12} />
-                <span>Yaw +90°</span>
+                <span>{t("Yaw +90°")}</span>
               </button>
               <button
                 type="button"
@@ -650,7 +652,7 @@ export function SplatPrepModal({
                 onClick={() => setPitchDeg((v) => wrapAngle(v + 90))}
               >
                 <IconRotateClockwise size={12} />
-                <span>Pitch +90°</span>
+                <span>{t("Pitch +90°")}</span>
               </button>
             </div>
           </div>
@@ -677,12 +679,12 @@ export function SplatPrepModal({
               }}
             >
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <strong style={{ fontSize: 12.5 }}>Straighten</strong>
+                <strong style={{ fontSize: 12.5 }}>{t("Straighten")}</strong>
                 {(yawDeg !== 0 || pitchDeg !== 0 || rollDeg !== 0) && (
                   <button
                     type="button"
                     className="icon-ghost"
-                    title="Reset orientation"
+                    title={t("Reset orientation")}
                     onClick={() => {
                       setYawDeg(0);
                       setPitchDeg(0);
@@ -696,7 +698,7 @@ export function SplatPrepModal({
 
               <div className="field-row">
                 <div className="field-header">
-                  <span>Yaw</span>
+                  <span>{t("Yaw")}</span>
                   <strong>{yawDeg}°</strong>
                 </div>
                 <input
@@ -711,7 +713,7 @@ export function SplatPrepModal({
 
               <div className="field-row">
                 <div className="field-header">
-                  <span>Pitch</span>
+                  <span>{t("Pitch")}</span>
                   <strong>{pitchDeg}°</strong>
                 </div>
                 <input
@@ -726,7 +728,7 @@ export function SplatPrepModal({
 
               <div className="field-row">
                 <div className="field-header">
-                  <span>Roll</span>
+                  <span>{t("Roll")}</span>
                   <strong>{rollDeg}°</strong>
                 </div>
                 <input
@@ -752,22 +754,22 @@ export function SplatPrepModal({
               }}
             >
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <strong style={{ fontSize: 12.5 }}>3D Crop Box</strong>
+                <strong style={{ fontSize: 12.5 }}>{t("3D Crop Box")}</strong>
                 <button
                   type="button"
                   className="btn btn-compact"
                   onClick={handleOutlierTrim}
-                  title="Auto-trim outer 3.5% background outliers, center, and auto-scale"
+                  title={t("Auto-trim outer 3.5% background outliers, center, and auto-scale")}
                 >
-                  Outlier Trim &amp; Center
+                  {t("Outlier Trim & Center")}
                 </button>
               </div>
 
               <div className="field-row">
                 <div className="field-header">
-                  <span>Radial Trim</span>
+                  <span>{t("Radial Trim")}</span>
                   <strong>
-                    {crop.radialRadius >= 1.75 ? "Off" : `${Math.round(crop.radialRadius * 100)}%`}
+                    {crop.radialRadius >= 1.75 ? t("Off") : `${Math.round(crop.radialRadius * 100)}%`}
                   </strong>
                 </div>
                 <input
@@ -784,7 +786,7 @@ export function SplatPrepModal({
 
               <div className="field-row">
                 <div className="field-header">
-                  <span>Min X (Left)</span>
+                  <span>{t("Min X (Left)")}</span>
                   <strong>{crop.minX.toFixed(2)}</strong>
                 </div>
                 <input
@@ -804,7 +806,7 @@ export function SplatPrepModal({
 
               <div className="field-row">
                 <div className="field-header">
-                  <span>Max X (Right)</span>
+                  <span>{t("Max X (Right)")}</span>
                   <strong>{crop.maxX.toFixed(2)}</strong>
                 </div>
                 <input
@@ -824,7 +826,7 @@ export function SplatPrepModal({
 
               <div className="field-row">
                 <div className="field-header">
-                  <span>Min Y (Floor)</span>
+                  <span>{t("Min Y (Floor)")}</span>
                   <strong>{crop.minY.toFixed(2)}</strong>
                 </div>
                 <input
@@ -844,7 +846,7 @@ export function SplatPrepModal({
 
               <div className="field-row">
                 <div className="field-header">
-                  <span>Max Y (Top)</span>
+                  <span>{t("Max Y (Top)")}</span>
                   <strong>{crop.maxY.toFixed(2)}</strong>
                 </div>
                 <input
@@ -864,7 +866,7 @@ export function SplatPrepModal({
 
               <div className="field-row">
                 <div className="field-header">
-                  <span>Min Z (Back)</span>
+                  <span>{t("Min Z (Back)")}</span>
                   <strong>{crop.minZ.toFixed(2)}</strong>
                 </div>
                 <input
@@ -884,7 +886,7 @@ export function SplatPrepModal({
 
               <div className="field-row">
                 <div className="field-header">
-                  <span>Max Z (Front)</span>
+                  <span>{t("Max Z (Front)")}</span>
                   <strong>{crop.maxZ.toFixed(2)}</strong>
                 </div>
                 <input
@@ -909,12 +911,12 @@ export function SplatPrepModal({
         <div className="modal-footer burn-mac-footer">
           <button type="button" className="btn" disabled={!isModified} onClick={handleResetAll}>
             <IconReset size={12} />
-            <span>Reset All</span>
+            <span>{t("Reset All")}</span>
           </button>
 
           <div className="burn-mac-footer-right">
             <button type="button" className="btn" onClick={onClose}>
-              Cancel
+              {t("Cancel")}
             </button>
             <button
               type="button"
@@ -923,7 +925,7 @@ export function SplatPrepModal({
               onClick={handleApply}
             >
               {isEditingExistingLayer ? <IconCheck size={13} /> : <IconPlusCircle size={13} />}
-              <span>{isEditingExistingLayer ? "Apply Trim" : "Add to Disc"}</span>
+              <span>{isEditingExistingLayer ? t("Apply Trim") : t("Add to Disc")}</span>
             </button>
           </div>
         </div>

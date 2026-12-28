@@ -12,7 +12,7 @@ const failures: Record<string, string> = {
 };
 
 export type UpdateAction = "daily" | "check" | "sidebar" | "download" | "reveal";
-export type UpdateNotice = { kind: "ok" | "info" | "error"; text: string };
+export type UpdateNotice = { kind: "ok" | "info" | "error"; text: string; values?: Record<string, string> };
 export type UpdateIO = {
   native: typeof updateBridge;
   read: (key: string) => string | null;
@@ -133,9 +133,9 @@ export class AppUpdates {
       const last = this.lastCheck || Number(this.io.read(key));
       if (!this.daily || this.saved || (last > 0 && last <= now && now - last < day)) return;
     }
-    const show = (kind: UpdateNotice["kind"], text: string) => {
+    const show = (kind: UpdateNotice["kind"], text: string, values?: UpdateNotice["values"]) => {
       if (automatic || this.paused) return;
-      this.notice = { kind, text };
+      this.notice = { kind, text, values };
       if (action === "sidebar") this.io.notify(this.notice);
     };
     if (!automatic) this.notice = null;
@@ -165,8 +165,8 @@ export class AppUpdates {
         this.available = next;
         this.io.write(this.reminderKey, next?.version ?? "");
         if (!next) return show("ok", "HoloDisc is up to date.");
-        if (this.saved) return show("ok", "Saved HoloDisc " + next.version + " to Downloads.");
-        if (automatic || action === "check") return show("info", "HoloDisc " + next.version + " is available.");
+        if (this.saved) return show("ok", "Saved HoloDisc {version} to Downloads.", { version: next.version });
+        if (automatic || action === "check") return show("info", "HoloDisc {v1} is available.", { v1: next.version });
       }
       // Never pass a renderer-chosen URL or file name. The backend rechecks the
       // newest release, the installed package, and drive state before saving.

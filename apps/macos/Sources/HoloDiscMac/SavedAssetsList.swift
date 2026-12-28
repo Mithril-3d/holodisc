@@ -28,12 +28,12 @@ struct SavedAssetsList: View {
                 emptyState
             } else {
                 if !depths.isEmpty {
-                    section("Depth Holograms", count: depths.count) {
+                    section(StudioLanguage.label("Depth Holograms"), count: depths.count) {
                         ForEach(depths) { asset in depthRow(asset) }
                     }
                 }
                 if !meshes.isEmpty {
-                    section("3D Models", count: meshes.count) {
+                    section(StudioLanguage.label("3D Models"), count: meshes.count) {
                         ForEach(meshes) { asset in meshRow(asset) }
                     }
                 }
@@ -96,7 +96,7 @@ struct SavedAssetsList: View {
     private func depthRow(_ asset: SavedDepthAsset) -> some View {
         let isNB3 = asset.depthModel == DepthEstimationBackend.nanoBanana3DepthModelID
         let variant = asset.depthModel.flatMap(DepthPro2Variant.resolve)
-        let modelLabel = isNB3 ? "Nano Banana 3" : ("Depth Anything V2" + (variant.map { " \($0.shortLabel)" } ?? ""))
+        let modelLabel = isNB3 ? StudioLanguage.label("Nano Banana 3") : (StudioLanguage.label("Depth Anything V2") + (variant.map { " \($0.shortLabel)" } ?? ""))
         let detail = [modelLabel, Self.date(asset.createdAt)]
         return row(
             id: asset.id,
@@ -167,7 +167,7 @@ struct SavedAssetsList: View {
                     Image(systemName: "folder")
                 }
                 .controlSize(.small)
-                .accessibilityLabel("Reveal in Finder")
+                .accessibilityLabel(StudioLanguage.label("Reveal in Finder"))
                 addButton(id: id, add: add)
             }
             .padding(.horizontal, 12)

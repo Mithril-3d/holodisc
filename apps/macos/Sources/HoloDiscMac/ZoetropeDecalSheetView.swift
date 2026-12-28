@@ -14,17 +14,17 @@ private enum ZoetropePreviewMode: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .strobeLocked: "Strobe"
-        case .rawSpin: "Spin"
-        case .staticGuides: "Cut Guides"
+        case .strobeLocked: StudioLanguage.label("Strobe")
+        case .rawSpin: StudioLanguage.label("Spin")
+        case .staticGuides: StudioLanguage.label("Cut Guides")
         }
     }
 
     var helpText: String {
         switch self {
-        case .strobeLocked: "Samples disc rotation every 1 / target FPS so you see the exact camera/strobe zoetrope animation"
-        case .rawSpin: "Continuous real-time spin at display refresh rate (shows un-strobed motion & aliasing)"
-        case .staticGuides: "Flat stationary disc with 1:1 cut guides, spindle cutout, and frame numbers"
+        case .strobeLocked: StudioLanguage.label("Samples disc rotation every 1 / target FPS so you see the exact camera/strobe zoetrope animation")
+        case .rawSpin: StudioLanguage.label("Continuous real-time spin at display refresh rate (shows un-strobed motion & aliasing)")
+        case .staticGuides: StudioLanguage.label("Flat stationary disc with 1:1 cut guides, spindle cutout, and frame numbers")
         }
     }
 }
@@ -36,10 +36,10 @@ private enum StockPickerKind: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .verbatim: "Verbatim 22–118"
-        case .standard: "Standard 40–118"
-        case .sticker: "Sticker 15–118"
-        case .custom: "Custom"
+        case .verbatim: StudioLanguage.label("Verbatim 22–118")
+        case .standard: StudioLanguage.label("Standard 40–118")
+        case .sticker: StudioLanguage.label("Sticker 15–118")
+        case .custom: StudioLanguage.label("Custom")
         }
     }
 }
@@ -189,7 +189,7 @@ struct ZoetropeDecalSheetView: View {
                 HStack(spacing: 10) {
                     Picker("Preview Mode", selection: $previewMode) {
                         ForEach(ZoetropePreviewMode.allCases) { mode in
-                            Text(mode.label).tag(mode)
+                            Text(StudioLanguage.label(mode.label)).tag(mode)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -292,7 +292,7 @@ struct ZoetropeDecalSheetView: View {
                         .fill(isStatic ? Theme.warn : Theme.accent)
                         .frame(width: 6, height: 6)
                     Text(isStatic
-                         ? "12h Index · \(config.stock.shortLabel)"
+                         ? StudioLanguage.label("12h Index · {v1}", "\(config.stock.shortLabel)")
                          : String(format: "Gate 12h · Frame %02d / %02d", activeFrame, n))
                         .font(.system(size: 10.5, weight: .medium).monospacedDigit())
                         .foregroundStyle(.primary)
@@ -337,7 +337,7 @@ struct ZoetropeDecalSheetView: View {
             .tint(isPlaying ? Theme.panelRaised : Theme.accent)
             .controlSize(.small)
             .disabled(previewMode == .staticGuides)
-            .accessibilityLabel(isPlaying ? "Pause spin" : "Play spin")
+            .accessibilityLabel(isPlaying ? StudioLanguage.label("Pause spin") : StudioLanguage.label("Play spin"))
 
             Button {
                 config.spinDirection = config.spinDirection.toggled
@@ -347,7 +347,7 @@ struct ZoetropeDecalSheetView: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .accessibilityLabel("Flip spin direction")
+            .accessibilityLabel(StudioLanguage.label("Flip spin direction"))
 
             Toggle(isOn: $showOverlays) {
                 Label("Guides", systemImage: "viewfinder")
@@ -359,7 +359,7 @@ struct ZoetropeDecalSheetView: View {
 
             Spacer(minLength: 6)
 
-            Text("Shutter ≤ \(config.formattedShutterSpeed)")
+            Text(StudioLanguage.label("Shutter ≤ {v1}", "\(config.formattedShutterSpeed)"))
                 .font(Theme.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -392,7 +392,7 @@ struct ZoetropeDecalSheetView: View {
         VStack(alignment: .leading, spacing: 10) {
             Picker("Source", selection: $config.sourceKind) {
                 ForEach(ZoetropeSourceKind.allCases) { kind in
-                    Text(kind.label).tag(kind)
+                    Text(StudioLanguage.label(kind.label)).tag(kind)
                 }
             }
             .pickerStyle(.segmented)
@@ -420,7 +420,7 @@ struct ZoetropeDecalSheetView: View {
                     .frame(width: 68, alignment: .leading)
                 Picker("Palette", selection: $config.palette) {
                     ForEach(ZoetropePrintPalette.allCases) { pal in
-                        Text(pal.label).tag(pal)
+                        Text(StudioLanguage.label(pal.label)).tag(pal)
                     }
                 }
                 .labelsHidden()
@@ -459,7 +459,7 @@ struct ZoetropeDecalSheetView: View {
             }
 
             InstrumentSlider(
-                label: "Turntable RPM",
+                label: StudioLanguage.label("Turntable RPM"),
                 value: $config.rpm,
                 range: 20...660,
                 format: { String(format: "%.0f RPM", $0) }
@@ -473,7 +473,7 @@ struct ZoetropeDecalSheetView: View {
                         config.targetFPS = preset.suggestedFPS
                         config.frameCount = preset.suggestedFrames
                     } label: {
-                        Text(preset.label)
+                        Text(StudioLanguage.label(preset.label))
                             .font(.system(size: 11, weight: .medium).monospacedDigit())
                             .frame(maxWidth: .infinity)
                             .frame(height: 24)
@@ -492,7 +492,7 @@ struct ZoetropeDecalSheetView: View {
             }
 
             InstrumentSlider(
-                label: "Frames",
+                label: StudioLanguage.label("Frames"),
                 value: Binding(
                     get: { Double(config.frameCount) },
                     set: { config.frameCount = ZoetropeTiming.clampFrameCount(Int($0.rounded())) }
@@ -519,7 +519,7 @@ struct ZoetropeDecalSheetView: View {
     // MARK: 4 — Advanced Disclosure
 
     private var advancedSection: some View {
-        QuietDisclosure("Advanced Print & Sync") {
+        QuietDisclosure(StudioLanguage.label("Advanced Print & Sync")) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
                     Text("Motion")
@@ -547,7 +547,7 @@ struct ZoetropeDecalSheetView: View {
                     Text("Disc Stock").font(Theme.subsectionHeader).foregroundStyle(.secondary)
                     Picker("Disc Stock", selection: $stockKind) {
                         ForEach(StockPickerKind.allCases) { kind in
-                            Text(kind.label).tag(kind)
+                            Text(StudioLanguage.label(kind.label)).tag(kind)
                         }
                     }
                     .pickerStyle(.menu)
@@ -555,9 +555,9 @@ struct ZoetropeDecalSheetView: View {
                     .onChange(of: stockKind) { _, newKind in applyStockKind(newKind) }
 
                     if stockKind == .custom {
-                        InstrumentSlider(label: "Inner Ø", value: $customInnerMm, range: 15...100, step: 0.5,
+                        InstrumentSlider(label: StudioLanguage.label("Inner Ø"), value: $customInnerMm, range: 15...100, step: 0.5,
                                          format: { String(format: "%.1f mm", $0) })
-                        InstrumentSlider(label: "Outer Ø", value: $customOuterMm, range: 40...119, step: 0.5,
+                        InstrumentSlider(label: StudioLanguage.label("Outer Ø"), value: $customOuterMm, range: 40...119, step: 0.5,
                                          format: { String(format: "%.1f mm", $0) })
                             .onChange(of: customInnerMm) { _, _ in applyStockKind(.custom) }
                             .onChange(of: customOuterMm) { _, _ in applyStockKind(.custom) }
@@ -570,13 +570,13 @@ struct ZoetropeDecalSheetView: View {
                     Text("Print Sheet").font(Theme.subsectionHeader).foregroundStyle(.secondary)
                     HStack(spacing: 6) {
                         Picker("Paper", selection: $config.paperSize) {
-                            ForEach(ZoetropePaperSize.allCases) { size in Text(size.label).tag(size) }
+                            ForEach(ZoetropePaperSize.allCases) { size in Text(StudioLanguage.label(size.label)).tag(size) }
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()
 
                         Picker("Layout", selection: $config.sheetLayout) {
-                            ForEach(ZoetropeSheetLayout.allCases) { layout in Text(layout.label).tag(layout) }
+                            ForEach(ZoetropeSheetLayout.allCases) { layout in Text(StudioLanguage.label(layout.label)).tag(layout) }
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()
@@ -624,7 +624,7 @@ struct ZoetropeDecalSheetView: View {
                             Image(systemName: preset.symbol)
                                 .font(.system(size: 11, weight: .medium))
                                 .frame(width: 14)
-                            Text(preset.label)
+                            Text(StudioLanguage.label(preset.label))
                                 .font(.system(size: 11.5, weight: .medium))
                                 .lineLimit(1)
                             Spacer(minLength: 0)
@@ -655,7 +655,7 @@ struct ZoetropeDecalSheetView: View {
                         .frame(width: 68, alignment: .leading)
                     Picker("3D Shape", selection: $config.sculptedShape) {
                         ForEach(ParametricShape.allCases) { shape in
-                            Label(shape.label, systemImage: shape.symbol).tag(shape)
+                            Label(StudioLanguage.label(shape.label), systemImage: shape.symbol).tag(shape)
                         }
                     }
                     .labelsHidden()
@@ -670,16 +670,16 @@ struct ZoetropeDecalSheetView: View {
         let visibleLayers = model.project.layers.filter(\.isVisible)
         let flipbookCount = model.project.animation.flipbook?.frames.count ?? 0
         return VStack(alignment: .leading, spacing: 6) {
-            Readout(label: "Project", value: model.project.title)
+            Readout(label: StudioLanguage.label("Project"), value: model.project.title)
             Readout(
-                label: "Active Layers",
+                label: StudioLanguage.label("Active Layers"),
                 value: flipbookCount > 0
-                    ? "Flipbook · \(flipbookCount) frames"
-                    : "\(visibleLayers.count) visible · \((model.project.animation.preset ?? .spin).label)"
+                    ? StudioLanguage.label("Flipbook · {v1} frames", "\(flipbookCount)")
+                    : StudioLanguage.label("{v1} visible · {v2}", "\(visibleLayers.count)", "\((model.project.animation.preset ?? .spin).label)")
             )
             Text(flipbookCount > 0
-                 ? "Resamples your project's tilt flipbook evenly across \(config.clampedFrameCount) zoetrope sectors."
-                 : "Renders \(config.clampedFrameCount) animated 3D snapshots of your active HoloDisc layers around the ring.")
+                 ? StudioLanguage.label("Resamples your project's tilt flipbook evenly across {v1} zoetrope sectors.", "\(config.clampedFrameCount)")
+                 : StudioLanguage.label("Renders {v1} animated 3D snapshots of your active HoloDisc layers around the ring.", "\(config.clampedFrameCount)"))
                 .font(Theme.monoSmall)
                 .foregroundStyle(Theme.textDim)
                 .fixedSize(horizontal: false, vertical: true)
@@ -701,7 +701,7 @@ struct ZoetropeDecalSheetView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         if let label = importedSourceLabel, !importedFrames.isEmpty {
                             Text(label).font(Theme.label).foregroundStyle(Theme.text)
-                            Text("\(importedFrames.count) RGBA frames → resampled to \(config.clampedFrameCount) sectors")
+                            Text(StudioLanguage.label("{v1} RGBA frames → resampled to {v2} sectors", "\(importedFrames.count)", "\(config.clampedFrameCount)"))
                                 .font(Theme.monoSmall).foregroundStyle(Theme.ok)
                         } else {
                             Text("Import GIF, APNG, or Image Sequence…")
@@ -735,7 +735,7 @@ struct ZoetropeDecalSheetView: View {
                 Spacer()
                 Picker("Orientation", selection: $config.frameOrientation) {
                     ForEach(ZoetropeFrameOrientation.allCases) { orient in
-                        Text(orient.label).tag(orient)
+                        Text(StudioLanguage.label(orient.label)).tag(orient)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -880,7 +880,7 @@ struct ZoetropeDecalSheetView: View {
     private func loadImportedURLs(_ urls: [URL]) {
         let cleanLabel = urls.count == 1 ? urls[0].lastPathComponent : "\(urls.count) images"
         feedbackIsError = false
-        feedbackMessage = "Decoding \(cleanLabel)…"
+        feedbackMessage = StudioLanguage.label("Decoding {v1}…", "\(cleanLabel)")
         Task {
             do {
                 let decoded = try await Task.detached(priority: .userInitiated) {
@@ -893,7 +893,7 @@ struct ZoetropeDecalSheetView: View {
                 config.sourceKind = .importedSequence
                 importRevision &+= 1
                 feedbackIsError = false
-                feedbackMessage = "Loaded \(decoded.count) RGBA frames from \(cleanLabel)"
+                feedbackMessage = StudioLanguage.label("Loaded {v1} RGBA frames from {v2}", "\(decoded.count)", "\(cleanLabel)")
             } catch {
                 feedbackIsError = true
                 feedbackMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
@@ -925,7 +925,7 @@ struct ZoetropeDecalSheetView: View {
         let framesSnapshot = importedFrames
         isExporting = true
         feedbackIsError = false
-        feedbackMessage = "Generating 1:1 vector PDF…"
+        feedbackMessage = StudioLanguage.label("Generating 1:1 vector PDF…")
         Task {
             defer { isExporting = false }
             do {
@@ -938,8 +938,8 @@ struct ZoetropeDecalSheetView: View {
                 }.value
                 try data.write(to: url, options: .atomic)
                 feedbackIsError = false
-                feedbackMessage = "Saved 1:1 PDF · \(url.lastPathComponent) (\(snapshot.paperSize.label) \(snapshot.sheetLayout.label))"
-                model.status = "Exported Zoetrope 1:1 PDF: \(url.lastPathComponent)"
+                feedbackMessage = StudioLanguage.label("Saved 1:1 PDF · {v1} ({v2} {v3})", "\(url.lastPathComponent)", "\(snapshot.paperSize.label)", "\(snapshot.sheetLayout.label)")
+                model.status = StudioLanguage.label("Exported Zoetrope 1:1 PDF: {v1}", "\(url.lastPathComponent)")
                 NSWorkspace.shared.activateFileViewerSelecting([url])
             } catch {
                 feedbackIsError = true
@@ -959,7 +959,7 @@ struct ZoetropeDecalSheetView: View {
         let framesSnapshot = importedFrames
         isExporting = true
         feedbackIsError = false
-        feedbackMessage = "Rendering 600 DPI (2835×2835 px) PNG…"
+        feedbackMessage = StudioLanguage.label("Rendering 600 DPI (2835×2835 px) PNG…")
         Task {
             defer { isExporting = false }
             do {
@@ -972,8 +972,8 @@ struct ZoetropeDecalSheetView: View {
                 }.value
                 try data.write(to: url, options: .atomic)
                 feedbackIsError = false
-                feedbackMessage = "Saved 600 DPI PNG · \(url.lastPathComponent) (\(ZoetropeUnits.directDiscPixelSize)×\(ZoetropeUnits.directDiscPixelSize) px)"
-                model.status = "Exported 600 DPI Zoetrope PNG: \(url.lastPathComponent)"
+                feedbackMessage = StudioLanguage.label("Saved 600 DPI PNG · {v1} ({v2}×{v3} px)", "\(url.lastPathComponent)", "\(ZoetropeUnits.directDiscPixelSize)", "\(ZoetropeUnits.directDiscPixelSize)")
+                model.status = StudioLanguage.label("Exported 600 DPI Zoetrope PNG: {v1}", "\(url.lastPathComponent)")
                 NSWorkspace.shared.activateFileViewerSelecting([url])
             } catch {
                 feedbackIsError = true
@@ -1007,7 +1007,7 @@ struct ZoetropeDecalSheetView: View {
         let op = NSPrintOperation(view: printView, printInfo: printInfo)
         op.showsPrintPanel = true
         op.showsProgressPanel = true
-        op.jobTitle = "HoloDisc Zoetrope Decal (\(config.title))"
+        op.jobTitle = StudioLanguage.label("HoloDisc Zoetrope Decal ({v1})", "\(config.title)")
 
         if let window = NSApp.keyWindow {
             op.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)

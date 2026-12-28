@@ -449,14 +449,14 @@ struct DiscCanvas: View {
                     Spacer()
                     if let g = model.project.tileGrid?.normalized, g.isActive {
                         HStack(spacing: 4) {
-                            Button("Wall \(g.cols)×\(g.rows)") {
+                            Button(StudioLanguage.label("Wall {v1}×{v2}", "\(g.cols)", "\(g.rows)")) {
                                 model.wallViewMode = .wall
                             }
                             .buttonStyle(.borderedProminent)
                             .tint(model.wallViewMode == .wall ? Theme.accent : Color.white.opacity(0.14))
                             .controlSize(.small)
 
-                            Button("Tile \(TileWall.label(col: g.activeCol, row: g.activeRow))") {
+                            Button(StudioLanguage.label("Tile {v1}", "\(TileWall.label(col: g.activeCol, row: g.activeRow))")) {
                                 model.wallViewMode = .tile
                             }
                             .buttonStyle(.borderedProminent)
@@ -489,7 +489,8 @@ struct DiscCanvas: View {
                         Text(status)
                             .font(.system(size: 11.5, weight: .medium))
                             .foregroundStyle(.primary)
-                            .lineLimit(1)
+                            .lineLimit(4)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     if let p = model.exportProgress {
                         ProgressView(value: p)
@@ -542,20 +543,20 @@ struct DesignStageBar: View {
     @State private var showLightPopover = false
 
     var body: some View {
-        let spinHelp = model.spinning ? "Pause Spin" : "Spin"
-        let guidesHelp = "Guides"
-        let snapHelp = "Snap"
-        let meshHelp = "3D Mesh"
-        let lightHelp = "Light"
-        let viewingHelp = "View"
-        let resetHelp = "Reset View"
+        let spinHelp = model.spinning ? StudioLanguage.label("Pause Spin") : StudioLanguage.label("Spin")
+        let guidesHelp = StudioLanguage.label("Guides")
+        let snapHelp = StudioLanguage.label("Snap")
+        let meshHelp = StudioLanguage.label("3D Mesh")
+        let lightHelp = StudioLanguage.label("Light")
+        let viewingHelp = StudioLanguage.label("View")
+        let resetHelp = StudioLanguage.label("Reset View")
 
         HStack(spacing: 6) {
             StageIconButton(
                 symbol: model.spinning ? "pause.fill" : "play.fill",
                 active: model.spinning,
                 prominentActive: true,
-                label: model.spinning ? "Pause Spin" : "Spin Disc",
+                label: model.spinning ? StudioLanguage.label("Pause Spin") : StudioLanguage.label("Spin Disc"),
                 help: spinHelp
             ) {
                 model.spinning.toggle()
@@ -566,7 +567,7 @@ struct DesignStageBar: View {
             StageIconButton(
                 symbol: "circle.grid.cross",
                 active: model.showGuides,
-                label: "Show Guides",
+                label: StudioLanguage.label("Show Guides"),
                 help: guidesHelp
             ) {
                 model.showGuides.toggle()
@@ -575,7 +576,7 @@ struct DesignStageBar: View {
             StageIconButton(
                 symbol: "dot.squareshape.split.2x2",
                 active: model.snapEnabled,
-                label: "Snap to Grid",
+                label: StudioLanguage.label("Snap to Grid"),
                 help: snapHelp
             ) {
                 model.snapEnabled.toggle()
@@ -585,7 +586,7 @@ struct DesignStageBar: View {
             StageIconButton(
                 symbol: "cube.transparent",
                 active: model.render.showOverlay,
-                label: "3D Guide Mesh",
+                label: StudioLanguage.label("3D Guide Mesh"),
                 help: meshHelp
             ) {
                 model.render.showOverlay.toggle()
@@ -594,7 +595,7 @@ struct DesignStageBar: View {
             StageIconButton(
                 symbol: "sun.max",
                 active: showLightPopover,
-                label: "Studio Light",
+                label: StudioLanguage.label("Studio Light"),
                 help: lightHelp,
                 tooltipSuppressed: showLightPopover
             ) {
@@ -610,9 +611,9 @@ struct DesignStageBar: View {
                         model.applyViewingPreset(preset)
                     } label: {
                         if model.viewingPreset == preset {
-                            Label(preset.label, systemImage: "checkmark")
+                            Label(StudioLanguage.label(preset.label), systemImage: "checkmark")
                         } else {
-                            Label(preset.label, systemImage: preset.symbol)
+                            Label(StudioLanguage.label(preset.label), systemImage: preset.symbol)
                         }
                     }
                 }
@@ -622,7 +623,7 @@ struct DesignStageBar: View {
                 HStack(spacing: 4) {
                     Image(systemName: model.viewingPreset.symbol)
                         .font(.system(size: 11.5, weight: .medium))
-                    Text(model.viewingPreset.shortLabel)
+                    Text(StudioLanguage.label(model.viewingPreset.shortLabel))
                         .font(.system(size: 11, weight: .medium))
                         .lineLimit(1)
                 }
@@ -649,7 +650,7 @@ struct DesignStageBar: View {
             StageIconButton(
                 symbol: "arrow.counterclockwise",
                 active: false,
-                label: "Reset Camera",
+                label: StudioLanguage.label("Reset Camera"),
                 help: resetHelp
             ) {
                 model.resetView()
@@ -692,10 +693,10 @@ private struct StudioLightPopover: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Studio Lamp")
                 .font(Theme.sectionHeader)
-            InstrumentSlider(label: "Elevation", value: elevation, range: 5...85, defaultValue: 35) {
+            InstrumentSlider(label: StudioLanguage.label("Elevation"), value: elevation, range: 5...85, defaultValue: 35) {
                 String(format: "%.0f°", $0)
             }
-            InstrumentSlider(label: "Azimuth", value: azimuth, range: 0...360, defaultValue: 225) {
+            InstrumentSlider(label: StudioLanguage.label("Azimuth"), value: azimuth, range: 0...360, defaultValue: 225) {
                 String(format: "%.0f°", $0)
             }
             Text("Tip: Hold Option and drag on the disc to move the light directly.")
@@ -781,9 +782,9 @@ private struct CameraAxisLockButton: View {
                     model.cameraAxisLock = option
                 } label: {
                     if model.cameraAxisLock == option {
-                        Label(option.label, systemImage: "checkmark")
+                        Label(StudioLanguage.label(option.label), systemImage: "checkmark")
                     } else {
-                        Label(option.label, systemImage: option.symbol)
+                        Label(StudioLanguage.label(option.label), systemImage: option.symbol)
                     }
                 }
             }
@@ -863,17 +864,17 @@ struct AnimateStageBar: View {
     }
 
     private func controls(compact: Bool) -> some View {
-        let rockHelp = model.rocking ? "Pause Rock" : "Auto-Rock"
-        let tiltHelp = "Tilt Angle"
-        let lightHelp = "Viewing Light"
-        let resetHelp = "Reset View"
+        let rockHelp = model.rocking ? StudioLanguage.label("Pause Rock") : StudioLanguage.label("Auto-Rock")
+        let tiltHelp = StudioLanguage.label("Tilt Angle")
+        let lightHelp = StudioLanguage.label("Viewing Light")
+        let resetHelp = StudioLanguage.label("Reset View")
 
         return HStack(spacing: compact ? 6 : 12) {
             StageIconButton(
                 symbol: model.rocking ? "pause.fill" : "play.fill",
                 active: model.rocking,
                 prominentActive: true,
-                label: model.rocking ? "Pause Auto-Rock" : "Play Auto-Rock",
+                label: model.rocking ? StudioLanguage.label("Pause Auto-Rock") : StudioLanguage.label("Play Auto-Rock"),
                 help: rockHelp
             ) {
                 model.rocking.toggle()
@@ -928,7 +929,7 @@ struct AnimateStageBar: View {
             StageIconButton(
                 symbol: "arrow.counterclockwise",
                 active: false,
-                label: "Reset Camera",
+                label: StudioLanguage.label("Reset Camera"),
                 help: resetHelp
             ) {
                 model.resetView()
@@ -943,14 +944,14 @@ struct AnimateStageBar: View {
 
     private var lightPicker: some View {
         Picker("Light", selection: $model.discAnimation.illuminant) {
-            ForEach(Illuminant.allCases) { Text($0.shortLabel).tag($0) }
+            ForEach(Illuminant.allCases) { Text(StudioLanguage.label($0.shortLabel)).tag($0) }
         }
     }
 
     private var frameLabel: String {
         switch model.project.animation.mode {
-        case .static3D: return "Motion Off"
-        case .tiltFlipbook: return "Frame \(model.currentFrameIndex + 1) of \(model.project.animation.resolvedFrameCount)"
+        case .static3D: return StudioLanguage.label("Motion Off")
+        case .tiltFlipbook: return StudioLanguage.label("Frame {v1} of {v2}", "\(model.currentFrameIndex + 1)", "\(model.project.animation.resolvedFrameCount)")
         case .turntable: return model.project.animation.mode.label
         }
     }
@@ -963,9 +964,9 @@ struct MixtapeStageBar: View {
     @State private var addMediaHovered = false
 
     var body: some View {
-        let spinHelp = model.spinning ? "Pause Spin" : "Spin"
-        let addHelp = "Add Files"
-        let resetHelp = "Reset View"
+        let spinHelp = model.spinning ? StudioLanguage.label("Pause Spin") : StudioLanguage.label("Spin")
+        let addHelp = StudioLanguage.label("Add Files")
+        let resetHelp = StudioLanguage.label("Reset View")
         let count = model.project.mediaFiles.count
 
         HStack(spacing: 8) {
@@ -973,7 +974,7 @@ struct MixtapeStageBar: View {
                 symbol: model.spinning ? "pause.fill" : "play.fill",
                 active: model.spinning,
                 prominentActive: true,
-                label: model.spinning ? "Pause Spin" : "Spin Disc",
+                label: model.spinning ? StudioLanguage.label("Pause Spin") : StudioLanguage.label("Spin Disc"),
                 help: spinHelp
             ) {
                 model.spinning.toggle()
@@ -989,8 +990,8 @@ struct MixtapeStageBar: View {
                         .font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(Theme.accent)
                     Text(count == 0
-                         ? "Add Disc Files…"
-                         : "\(count) file\(count == 1 ? "" : "s") · \(formatBytes(model.project.mediaBytes))")
+                         ? StudioLanguage.label("Add Disc Files…")
+                         : StudioLanguage.label(count == 1 ? "{v1} file · {v2}" : "{v1} files · {v2}", "\(count)", formatBytes(model.project.mediaBytes)))
                         .font(.system(size: 11.5, weight: .medium).monospacedDigit())
                         .foregroundStyle(.primary)
                 }
@@ -1016,7 +1017,7 @@ struct MixtapeStageBar: View {
             StageIconButton(
                 symbol: "arrow.counterclockwise",
                 active: false,
-                label: "Reset Camera",
+                label: StudioLanguage.label("Reset Camera"),
                 help: resetHelp
             ) {
                 model.resetView()
@@ -1037,8 +1038,8 @@ struct CanvasDropOverlay: View {
     var body: some View {
         if state.isTargeted {
             let message = model.mode == .mixtape
-                ? "Drop files anywhere to add to your hybrid disc"
-                : "Drop projects, 3D models, Gaussian splats, images, GIFs, or disc media"
+                ? StudioLanguage.label("Drop files anywhere to add to your hybrid disc")
+                : StudioLanguage.label("Drop projects, 3D models, Gaussian splats, images, GIFs, or disc media")
             ZStack {
                 Theme.accent.opacity(0.07)
                     .ignoresSafeArea(.container, edges: .top)

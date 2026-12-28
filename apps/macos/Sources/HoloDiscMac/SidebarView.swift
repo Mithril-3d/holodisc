@@ -82,7 +82,7 @@ struct SidebarView: View {
                         if !focused { commitTitleRename() }
                     }
             } else {
-                Text(model.project.title.isEmpty ? "Untitled Disc" : model.project.title)
+                Text(model.project.title.isEmpty ? StudioLanguage.label("Untitled Disc") : model.project.title)
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
@@ -123,9 +123,9 @@ struct SidebarView: View {
 
             HStack(spacing: 5) {
                 SidebarQuickTile(
-                    title: "Text",
+                    title: StudioLanguage.text("Text"),
                     symbol: "textformat",
-                    help: "Add curved 3D text (⇧⌘T)"
+                    help: StudioLanguage.label("Add curved 3D text (⇧⌘T)")
                 ) {
                     model.addCurvedText()
                 }
@@ -133,14 +133,14 @@ struct SidebarView: View {
                 Menu {
                     ForEach(ParametricShape.standardShapes) { shape in
                         Button { model.addShape(shape) } label: {
-                            Label(shape.label, systemImage: shape.symbol)
+                            Label(LocalizedStringKey(shape.label), systemImage: shape.symbol)
                         }
                     }
                     Divider()
                     Section("Platonic Solids") {
                         ForEach(ParametricShape.platonicSolids) { shape in
                             Button { model.addShape(shape) } label: {
-                                Label(shape.label, systemImage: shape.symbol)
+                                Label(LocalizedStringKey(shape.label), systemImage: shape.symbol)
                             }
                         }
                     }
@@ -172,10 +172,10 @@ struct SidebarView: View {
 
             HStack(spacing: 5) {
                 SidebarQuickTile(
-                    title: "Photo",
+                    title: StudioLanguage.text("Photo"),
                     symbol: "wand.and.stars",
                     disabled: model.meshy.isWorking,
-                    help: "Turn a prompt or photo into a 3D hologram with Depth Anything V2 (⇧⌘D)"
+                    help: StudioLanguage.label("Turn a prompt or photo into a 3D hologram with Depth Anything V2 (⇧⌘D)")
                 ) {
                     model.openDepthStudio()
                 }
@@ -184,16 +184,16 @@ struct SidebarView: View {
                     title: "3D",
                     symbol: "cube.transparent",
                     disabled: model.depth.isWorking,
-                    help: "Generate a 3D model with Meshy (⇧⌘G)"
+                    help: StudioLanguage.label("Generate a 3D model with Meshy (⇧⌘G)")
                 ) {
                     model.openMeshyStudio()
                 }
             }
 
             SidebarQuickTile(
-                title: "Import File…",
+                title: StudioLanguage.text("Import File…"),
                 symbol: "square.and.arrow.down",
-                help: "Import 3D models, Gaussian splats, images, GIFs, or disc media (⌘I)"
+                help: StudioLanguage.label("Import 3D models, Gaussian splats, images, GIFs, or disc media (⌘I)")
             ) {
                 model.chooseImport()
             }
@@ -427,8 +427,8 @@ struct SidebarView: View {
                 }
                 .menuStyle(.button)
                 .menuIndicator(.hidden)
-                .accessibilityLabel("Library")
-                .help("Library")
+                .accessibilityLabel(StudioLanguage.label("Library"))
+                .help(StudioLanguage.label("Library"))
                 .popover(isPresented: $showStarterLooks, arrowEdge: .trailing) {
                     StarterLooksPopover { template in
                         showStarterLooks = false
@@ -455,8 +455,8 @@ struct SidebarView: View {
                 }
                 .menuStyle(.button)
                 .menuIndicator(.hidden)
-                .accessibilityLabel("Help")
-                .help("Help")
+                .accessibilityLabel(StudioLanguage.label("Help"))
+                .help(StudioLanguage.label("Help"))
 
                 Button {
                     openSettings()
@@ -465,8 +465,8 @@ struct SidebarView: View {
                         .frame(width: 30, height: 28)
                         .contentShape(Rectangle())
                 }
-                .accessibilityLabel("Settings")
-                .help("Open Settings (⌘,)")
+                .accessibilityLabel(StudioLanguage.label("Settings"))
+                .help(StudioLanguage.label("Open Settings (⌘,)"))
             }
             .font(.system(size: 15))
             .buttonStyle(.borderless)
@@ -613,7 +613,7 @@ private struct SidebarLayerRow: View {
                         .fixedSize()
                     }
                     .buttonStyle(.plain)
-                    .help("Group")
+                    .help(StudioLanguage.label("Group"))
                 }
                 if isCover {
                     Text("Full")
@@ -641,7 +641,7 @@ private struct SidebarLayerRow: View {
                 .buttonStyle(.plain)
                 .opacity(showsVisibilityToggle ? 1 : 0)
                 .allowsHitTesting(showsVisibilityToggle)
-                .accessibilityLabel(layer.isVisible ? "Hide \(layer.name)" : "Show \(layer.name)")
+                .accessibilityLabel(layer.isVisible ? StudioLanguage.label("Hide {v1}", "\(layer.name)") : StudioLanguage.label("Show {v1}", "\(layer.name)"))
             }
         }
         .frame(height: 22)
@@ -676,20 +676,20 @@ private struct SidebarLayerRow: View {
         .contextMenu {
             if isSelected && selectedCount > 1 {
                 Button { onDuplicateSelection() } label: {
-                    Label("Duplicate \(selectedCount) Layers", systemImage: "plus.square.on.square")
+                    Label(StudioLanguage.label("Duplicate {v1} Layers", "\(selectedCount)"), systemImage: "plus.square.on.square")
                 }
                 if hasNonCoverSelection {
                     Button { onMirrorSelection() } label: {
-                        Label("Mirror \(selectedCount) Layers", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right")
+                        Label(StudioLanguage.label("Mirror {v1} Layers", "\(selectedCount)"), systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right")
                     }
                     Button { onSnapSelectionToRing() } label: {
-                        Label("Snap \(selectedCount) Layers to Ring", systemImage: "scope")
+                        Label(StudioLanguage.label("Snap {v1} Layers to Ring", "\(selectedCount)"), systemImage: "scope")
                     }
                 }
                 Divider()
                 Button { onToggleSelectionVisibility() } label: {
                     Label(
-                        anySelectedVisible ? "Hide \(selectedCount) Layers" : "Show \(selectedCount) Layers",
+                        anySelectedVisible ? StudioLanguage.label("Hide {v1} Layers", "\(selectedCount)") : StudioLanguage.label("Show {v1} Layers", "\(selectedCount)"),
                         systemImage: anySelectedVisible ? "eye.slash" : "eye"
                     )
                 }
@@ -703,7 +703,7 @@ private struct SidebarLayerRow: View {
                 .disabled(!canMoveSelectionBackward)
                 Divider()
                 Button(role: .destructive) { onDeleteSelection() } label: {
-                    DestructiveMenuLabel("Delete \(selectedCount) Layers")
+                    DestructiveMenuLabel(StudioLanguage.label("Delete {v1} Layers", "\(selectedCount)"))
                 }
             } else {
                 Button { onBeginRename() } label: {
@@ -722,7 +722,7 @@ private struct SidebarLayerRow: View {
                 }
                 Divider()
                 Button { onToggleVisibility() } label: {
-                    Label(layer.isVisible ? "Hide" : "Show", systemImage: layer.isVisible ? "eye.slash" : "eye")
+                    Label(layer.isVisible ? StudioLanguage.label("Hide") : StudioLanguage.label("Show"), systemImage: layer.isVisible ? "eye.slash" : "eye")
                 }
                 Button { onBringForward() } label: {
                     Label("Bring Forward", systemImage: "arrow.up")
@@ -734,7 +734,7 @@ private struct SidebarLayerRow: View {
                 .disabled(isBottommost)
                 Divider()
                 Button(role: .destructive) { onDelete() } label: {
-                    DestructiveMenuLabel("Delete")
+                    DestructiveMenuLabel(StudioLanguage.label("Delete"))
                 }
             }
         }
@@ -861,11 +861,11 @@ private struct StarterLookRow: View {
                 )
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(template.label)
+                    Text(LocalizedStringKey(template.label))
                         .font(.system(size: 12.5, weight: .medium))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
-                    Text(template.subtitle)
+                    Text(LocalizedStringKey(template.subtitle))
                         .font(.system(size: 10.5))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)

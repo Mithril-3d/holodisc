@@ -1,3 +1,4 @@
+import { dialogText } from "./i18n/messages";
 import { matchMediaId } from "@holodisc/optical/bdStock";
 /**
  * Typed bridge to Tauri v2 Rust native SCSI (Win32 SPTI / Linux SG_IO) & project commands,
@@ -450,7 +451,7 @@ function isParallaxTag(tag: OpticalImageTag): tag is ParallaxTag {
   return tag.startsWith("HD_FP_");
 }
 
-export function opticalImageInfo(tag: OpticalImageTag): {
+export function opticalImageInfo(tag: OpticalImageTag, t = dialogText): {
   parallax: boolean;
   reference?: boolean;
   mediaPreset: MediaPreset;
@@ -461,30 +462,30 @@ export function opticalImageInfo(tag: OpticalImageTag): {
 } {
   if (import.meta.env.MODE === "nightly" && tag === "HD_REF_LINES") {
     return { parallax: false, reference: true, mediaPreset: "cmcmagBA5", clusters: 381856,
-      label: "Reference lines · 23.31 GiB",
-      viewing: "Open Reference Lines.html in the Nightly tools. Import a straight-on photo cropped to the outer rim." };
+      label: t("Reference lines · 23.31 GiB"),
+      viewing: t("Open Reference Lines.html in the Nightly tools. Import a straight-on photo cropped to the outer rim.") };
   }
   if (isParallaxTag(tag)) {
     const base = { parallax: true, mediaPreset: "cmcmagBA5" as const };
     if (tag === "HD_FP_CAL")
-      return { ...base, label: "Full parallax registration · 512 MiB", clusters: 8192 };
+      return { ...base, label: t("Full parallax registration · 512 MiB"), clusters: 8192 };
     if (import.meta.env.MODE === "nightly" && tag === "HD_FP_RADIAL")
-      return { ...base, label: "Full parallax · Radial · 23.31 GiB", clusters: 381856,
-        viewing: "Center a 532 nm point light 530 mm above the disc." };
-    if (tag !== "HD_FP_EXPERIMENT") throw new Error("Unsupported full parallax image.");
-    return { ...base, label: "Full parallax · 23.31 GiB", clusters: 381856,
-      viewing: "Place a 532 nm point light 530 mm above the disc, 60 mm to the right of center." };
+      return { ...base, label: t("Full parallax · Radial · 23.31 GiB"), clusters: 381856,
+        viewing: t("Center a 532 nm point light 530 mm above the disc.") };
+    if (tag !== "HD_FP_EXPERIMENT") throw new Error(t("Unsupported full parallax image."));
+    return { ...base, label: t("Full parallax · 23.31 GiB"), clusters: 381856,
+      viewing: t("Place a 532 nm point light 530 mm above the disc, 60 mm to the right of center.") };
   }
   // Native code retains the complete tag for a second check on the open ISO.
   const [stock, check, extra] = tag.split("#");
   if (extra !== undefined || !isBdPreset(stock))
-    throw new Error("Unsupported drive test.");
+    throw new Error(t("Unsupported drive test."));
   const base = { parallax: false, mediaPreset: stock as MediaPreset, label: "HD_DRIVE_TEST · 8 GiB", clusters: 131072 };
   if (check === undefined) return base;
   const verificationTrim = Number(check);
   if (!Number.isInteger(verificationTrim) || Math.abs(verificationTrim) > 60 || String(verificationTrim) !== check)
-    throw new Error("Invalid six-bar trim.");
-  return { ...base, verificationTrim, label: `${base.label} · Six check bars at ${verificationTrim}°` };
+    throw new Error(t("Invalid six-bar trim."));
+  return { ...base, verificationTrim, label: t("{label} · Six check bars at {angle}°", { label: base.label, angle: verificationTrim }) };
 }
 
 export async function chooseDriveTest(drive: string, speed: BurnSpeed, key: string | null, preparedPath?: string, confirmPrepared?: () => Promise<boolean>) {
@@ -495,20 +496,20 @@ export async function chooseDriveTest(drive: string, speed: BurnSpeed, key: stri
   const tag = await tauriInvoke<OpticalImageTag>("inspect_drive_test", { path });
   const image = opticalImageInfo(tag);
   if (image.parallax && expectedDrive(key)?.[3] !== "CMCMAG BA5") {
-    throw new Error("This image needs CMCMAG BA5 media.");
+    throw new Error(dialogText("This image needs CMCMAG BA5 media."));
   }
   if (preparedPath && (image.parallax || image.mediaPreset !== matchMediaId(expectedDrive(key)?.[3] ?? "")))
-    throw new Error("The test does not match the detected disc.");
+    throw new Error(dialogText("The test does not match the detected disc."));
   if (preparedPath) {
     if (!confirmPrepared || !await confirmPrepared()) return null;
     return { path, tag, ...image };
   }
   const approved = await confirm(
-    `This permanently uses one blank BD-R.
+    `${dialogText("This permanently uses one blank BD-R.")}
 
 ${image.label + (image.viewing ? "\n" + image.viewing : "") + "\n" + path}
-${drive} · ${speed} · ${image.mediaPreset === "sonyBD" ? "Standard" : image.mediaPreset}`,
-    { title: "Burn ISO", kind: "warning", okLabel: "Burn disc", cancelLabel: "Cancel" },
+${drive} · ${speed} · ${image.mediaPreset === "sonyBD" ? dialogText("Standard") : image.mediaPreset}`,
+    { title: dialogText("Burn ISO"), kind: "warning", okLabel: dialogText("Burn disc"), cancelLabel: dialogText("Cancel") },
   );
   return approved ? { path, tag, ...image } : null;
 }
@@ -518,7 +519,7 @@ export async function pickSaveIsoPath(defaultName: string): Promise<string | nul
   const { save } = await import("@tauri-apps/plugin-dialog");
   return save({
     defaultPath: defaultName,
-    filters: [{ name: "ISO Disc Image", extensions: ["iso"] }],
+    filters: [{ name: dialogText("ISO Disc Image"), extensions: ["iso"] }],
   });
 }
 
@@ -527,10 +528,10 @@ export async function saveExport(name: string, bytes: Uint8Array): Promise<strin
 }
 
 export async function confirmDiscardProject(title: string): Promise<boolean> {
-  const message = 'Discard unsaved changes to “' + (title.trim() || "Untitled Disc") + '”?';
+  const message = dialogText("Discard unsaved changes to “{title}”?", { title: title.trim() || dialogText("Untitled Disc") });
   if (!isTauriRuntime()) return window.confirm(message);
   const { confirm } = await import("@tauri-apps/plugin-dialog");
-  return confirm(message, { title: "HoloDisc", kind: "warning", okLabel: "Discard", cancelLabel: "Cancel" });
+  return confirm(message, { title: "HoloDisc", kind: "warning", okLabel: dialogText("Discard"), cancelLabel: dialogText("Cancel") });
 }
 
 export async function pickOpenProjectPath(pickFolder = false): Promise<string | null> {
@@ -539,7 +540,7 @@ export async function pickOpenProjectPath(pickFolder = false): Promise<string | 
   const result = await open({
     directory: pickFolder,
     multiple: false,
-    filters: pickFolder ? undefined : [{ name: "HoloDisc Project (project.json)", extensions: ["json", "holodisc"] }],
+    filters: pickFolder ? undefined : [{ name: dialogText("HoloDisc Project (project.json)"), extensions: ["json", "holodisc"] }],
   });
   return typeof result === "string" ? result : null;
 }
@@ -549,7 +550,7 @@ export async function pickSaveProjectPath(defaultName: string): Promise<string |
   const { save } = await import("@tauri-apps/plugin-dialog");
   return save({
     defaultPath: `${defaultName}.holodisc`,
-    filters: [{ name: "HoloDisc Project", extensions: ["holodisc"] }],
+    filters: [{ name: dialogText("HoloDisc Project"), extensions: ["holodisc"] }],
   });
 }
 

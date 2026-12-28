@@ -496,7 +496,7 @@ final class BurnLiveActivityController {
         } else {
             symbolName = "opticaldisc.fill"
         }
-        let img = NSImage(systemSymbolName: symbolName, accessibilityDescription: "HoloDisc Burn")
+        let img = NSImage(systemSymbolName: symbolName, accessibilityDescription: StudioLanguage.label("HoloDisc Burn"))
         img?.isTemplate = true
         button.image = img
         button.title = " " + BurnLiveActivityFormatter.menuBarLabel(for: snapshot)
@@ -737,9 +737,9 @@ private struct BurnMenuBarPopoverView: View {
     }
 
     private func remainingLabel(for snap: BurnLiveSnapshot) -> String {
-        if snap.isCompleted { return "Done" }
-        if snap.isFailed { return "Failed" }
-        if snap.isCancelled { return "Stopped" }
+        if snap.isCompleted { return StudioLanguage.label("Done") }
+        if snap.isFailed { return StudioLanguage.label("Failed") }
+        if snap.isCancelled { return StudioLanguage.label("Stopped") }
         guard let rem = snap.estimatedRemainingSeconds else { return "Calculating…" }
         return BurnETATracker.formatRemaining(rem).replacingOccurrences(of: " left", with: "")
     }
@@ -780,12 +780,12 @@ final class BurnNotificationManager: NSObject, UNUserNotificationCenterDelegate 
 
         let ejectAction = UNNotificationAction(
             identifier: BurnLiveActivityFormatter.ejectActionID,
-            title: "Eject Disc",
+            title: StudioLanguage.label("Eject Disc"),
             options: []
         )
         let openAction = UNNotificationAction(
             identifier: BurnLiveActivityFormatter.openMonitorActionID,
-            title: "Open Burn Monitor",
+            title: StudioLanguage.label("Open Burn Monitor"),
             options: [.foreground]
         )
         let completeCategory = UNNotificationCategory(

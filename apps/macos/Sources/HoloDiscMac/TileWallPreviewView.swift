@@ -74,12 +74,12 @@ struct TileWallPreviewView: View {
 
                 VStack {
                     HStack(spacing: 8) {
-                        Text("\(m.cols)×\(m.rows) Wall (\(String(format: "%.0f × %.0f cm", m.wallWidthMm / 10, m.wallHeightMm / 10)))")
+                        Text(StudioLanguage.label("{v1}×{v2} Wall ({v3})", "\(m.cols)", "\(m.rows)", "\(String(format: "%.0f × %.0f cm", m.wallWidthMm / 10, m.wallHeightMm / 10))"))
                             .font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(.primary)
                         Text("·")
                             .foregroundStyle(.secondary)
-                        Text("Tile \(hoverLbl ?? activeLbl) — click to select, click again to inspect")
+                        Text(StudioLanguage.label("Tile {v1} — click to select, click again to inspect", "\(hoverLbl ?? activeLbl)"))
                             .font(.system(size: 11.5, weight: .medium))
                             .foregroundStyle(.secondary)
                     }
@@ -407,7 +407,7 @@ enum TileWallAssemblyMapExporter {
             .font: NSFont.systemFont(ofSize: 19, weight: .medium),
             .foregroundColor: NSColor(white: 0.68, alpha: 1),
         ]
-        ("\(project.title) — \(m.cols)×\(m.rows) Hologram Wall Assembly Map" as NSString)
+        (StudioLanguage.label("{v1} — {v2}×{v3} Hologram Wall Assembly Map", "\(project.title)", "\(m.cols)", "\(m.rows)") as NSString)
             .draw(at: NSPoint(x: 64, y: H - 96), withAttributes: titleAttrs)
 
         let activeCount = tiles.filter(\.hasContent).count
@@ -483,13 +483,13 @@ enum TileWallAssemblyMapExporter {
             .foregroundColor: NSColor(white: 0.82, alpha: 1),
         ]
         let regNote = grid.registrationMarks == .none
-            ? "Registration marks disabled."
-            : "Align each disc's etched 12:00 tick & code (\(grid.registrationMarks == .innerRing ? "inner hub ring" : "outer rim")) upright at 12 o'clock."
-        ("Mounting: \(regNote)" as NSString).draw(at: NSPoint(x: 64, y: 92), withAttributes: footAttrs)
+            ? StudioLanguage.label("Registration marks disabled.")
+            : StudioLanguage.label("Align each disc's etched 12:00 tick & code ({v1}) upright at 12 o'clock.", "\(grid.registrationMarks == .innerRing ? "inner hub ring" : "outer rim")")
+        (StudioLanguage.label("Mounting: {v1}", "\(regNote)") as NSString).draw(at: NSPoint(x: 64, y: 92), withAttributes: footAttrs)
 
         let spotNote = grid.spotlightConvergence
             ? String(format: "Spotlight Convergence: mount one point LED %.2f m in front and %.2f m above wall center.", grid.spotlightDistanceMm / 1000, grid.spotlightElevationMm / 1000)
-            : "Uniform lighting: illuminate with an overhead point LED ~35°–45° off axis."
+            : StudioLanguage.label("Uniform lighting: illuminate with an overhead point LED ~35°–45° off axis.")
         (spotNote as NSString).draw(at: NSPoint(x: 64, y: 56), withAttributes: subAttrs)
 
         NSGraphicsContext.restoreGraphicsState()

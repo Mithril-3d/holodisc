@@ -15,7 +15,7 @@ struct BurnReportButton: View {
     @State private var reviewing = false
 
     var body: some View {
-        Button(entry == nil && fallback.isEmpty ? "Report a burn…" : "Report this burn…") {
+        Button(entry == nil && fallback.isEmpty ? StudioLanguage.label("Report a burn…") : StudioLanguage.label("Report this burn…")) {
             reviewing = true
         }
         .buttonStyle(.bordered)
@@ -179,9 +179,9 @@ private struct BurnReportReview: View {
 extension BurnHistory.Feedback {
     var reportLabel: String {
         switch self {
-        case .clear: "Clear image"
-        case .curved: "Distorted image"
-        case .ghosting: "Double image"
+        case .clear: StudioLanguage.label("Clear image")
+        case .curved: StudioLanguage.label("Distorted image")
+        case .ghosting: StudioLanguage.label("Double image")
         case .noneVisible, .rings: rawValue
         }
     }

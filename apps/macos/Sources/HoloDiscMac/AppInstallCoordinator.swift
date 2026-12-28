@@ -87,7 +87,7 @@ final class AppInstallCoordinator {
         guard !isInstalling else { return }
         isInstalling = true
         errorMessage = nil
-        installStatus = "Preparing installation…"
+        installStatus = StudioLanguage.label("Preparing installation…")
 
         let sourceURL = Bundle.main.bundleURL.standardizedFileURL
         let destinationURL = URL(fileURLWithPath: "/Applications/HoloDisc.app")
@@ -95,14 +95,14 @@ final class AppInstallCoordinator {
         Task {
             do {
                 try Self.requireSafeHandoff()
-                installStatus = "Installing to Applications…"
+                installStatus = StudioLanguage.label("Installing to Applications…")
                 let installedURL = try Self.installDestination(preferred: destinationURL)
                 try await BundleInstall.copy(from: sourceURL, to: installedURL) {
                     try Self.requireSafeHandoff()
                 }
                 try Self.requireSafeHandoff()
 
-                installStatus = "Opening HoloDisc…"
+                installStatus = StudioLanguage.label("Opening HoloDisc…")
 
                 try await InstallGate.openInstalledCopy {
                     let config = NSWorkspace.OpenConfiguration()
@@ -152,7 +152,7 @@ final class AppInstallCoordinator {
             otherStudioIsOpen: !successorLaunched && InstallGate.otherStudioIsOpen,
             burnActive: studio.isBurnActive, exportActive: studio.exportProgress != nil,
             save: { studio.saveNowSync() },
-            saveError: studio.saveFailure ?? "The project couldn’t be written to disk."
+            saveError: studio.saveFailure ?? StudioLanguage.label("The project couldn’t be written to disk.")
         )
     }
 
@@ -176,7 +176,7 @@ struct InstallHoloDiscSheet: View {
         if installer.isLaunchedFromDiskImage {
             return "Moves HoloDisc to your Applications folder, ejects this disk image, and reopens HoloDisc."
         }
-        return "Moves HoloDisc to your Applications folder so Spotlight, updates, and .holodisc files work smoothly."
+        return StudioLanguage.label("Moves HoloDisc to your Applications folder so Spotlight, updates, and .holodisc files work smoothly.")
     }
 
     var body: some View {
@@ -227,7 +227,7 @@ struct InstallHoloDiscSheet: View {
                         if installer.isInstalling {
                             ProgressView().controlSize(.small)
                         }
-                        Text(installer.installStatus ?? "Install & Open")
+                        Text(installer.installStatus ?? StudioLanguage.label("Install & Open"))
                             .font(.system(size: 13.5, weight: .semibold))
                     }
                     .frame(maxWidth: .infinity)

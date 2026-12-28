@@ -1,3 +1,4 @@
+import { useLocale } from "../i18n";
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { AppUpdates, type UpdateNotice } from "../lib/appUpdates";
 import { isTauriRuntime, updateBridge } from "../tauriBridge";
@@ -54,17 +55,25 @@ export type UpdateState = ReturnType<typeof useAppUpdates>;
 
 const paused = "Updates are paused while HoloDisc is busy.";
 
+function updateLabel(updates: AppUpdates, t: ReturnType<typeof useLocale>["t"]) {
+  if (updates.phase === "downloading" && updates.percent) return t("Downloading {v1}%", { v1: updates.percent });
+  if (!updates.busy && updates.available) return t("Update to {version} and restart", { version: updates.available.version });
+  return t(updates.label);
+}
+
 export function UpdateButton({ updates: { controller: updates, blocked, advice }, onActivate }: {
   updates: UpdateState;
   onActivate: () => void;
 }) {
+  const { t } = useLocale();
   if (!updates.showButton) return null;
-  const help = advice ?? (blocked ? paused : updates.busy ? updates.label
-    : "Save changes to the Projects Library, install HoloDisc " + updates.available!.version + " and restart.");
+  const label = updateLabel(updates, t);
+  const help = advice ? t(advice) : blocked ? t(paused) : updates.busy ? label
+    : t("Save changes to the Projects Library, install HoloDisc {version} and restart.", { version: updates.available!.version });
   return (
     <button
       type="button" className="sidebar-footer-btn update-button"
-      title={help} aria-label={updates.label} aria-description={help === updates.label ? undefined : help}
+      title={help} aria-label={label} aria-description={help === label ? undefined : help}
       disabled={blocked || updates.busy || !!advice}
       onClick={() => { onActivate(); void updates.run("sidebar"); }}
     >
@@ -80,32 +89,33 @@ export function UpdateButton({ updates: { controller: updates, blocked, advice }
 }
 
 export function UpdateSettings({ updates: { controller: updates, blocked, advice } }: { updates: UpdateState }) {
+  const { t } = useLocale();
   if (!updates.enabled) return null;
   const busy = updates.busy || blocked;
-  const message = advice ?? (blocked ? paused : updates.busy ? updates.label : updates.notice?.text);
+  const message = advice ? t(advice) : blocked ? t(paused) : updates.busy ? updateLabel(updates, t) : updates.notice && t(updates.notice.text, updates.notice.values);
   return (
     <div className="update-settings">
       <div className="update-actions">
         <button type="button" className="btn btn-compact" disabled={busy}
-          title="Check GitHub for a newer release without downloading it."
-          onClick={() => void updates.run("check")}>Check for Updates</button>
+          title={t("Check GitHub for a newer release without downloading it.")}
+          onClick={() => void updates.run("check")}>{t("Check for Updates")}</button>
         {updates.available && !updates.busy && (
           <button type="button" className="btn btn-primary btn-compact"
             disabled={busy || !!advice}
             onClick={() => void updates.run("download")}>
-            {updates.label}
+            {updateLabel(updates, t)}
           </button>
         )}
         {updates.saved && (
           <button type="button" className="btn btn-compact" disabled={busy}
-            onClick={() => void updates.run("reveal")}>{updates.revealLabel}</button>
+            onClick={() => void updates.run("reveal")}>{t(updates.revealLabel)}</button>
         )}
       </div>
       {message && <div role="status" className="update-message">{message}</div>}
       <label className="checkbox-row">
         <input type="checkbox" checked={updates.daily}
           onChange={event => updates.setDaily(event.target.checked)} />
-        Check for updates daily
+        {t("Check for updates daily")}
       </label>
     </div>
   );

@@ -140,7 +140,7 @@ struct StageProgressView<Notes: View>: View {
             HStack {
                 if let speedMBs { Text(String(format: "%.1f MB/s", speedMBs)) }
                 Spacer()
-                Text("\(BurnETATracker.formatElapsed(elapsedSeconds)) elapsed")
+                Text(StudioLanguage.label("{v1} elapsed", "\(BurnETATracker.formatElapsed(elapsedSeconds))"))
             }
             .font(.system(size: 11.5).monospacedDigit())
             .foregroundStyle(.secondary)
@@ -177,7 +177,7 @@ struct BurnProgressView: View {
                 elapsedSeconds: elapsed
             ) {
                 if let start = p.nominalStartKBs, let end = p.nominalEndKBs {
-                    Text("Nominal write rates · \(start)–\(end) kB/s").font(Theme.caption)
+                    Text(StudioLanguage.label("Nominal write rates · {v1}–{v2} kB/s", "\(start)", "\(end)")).font(Theme.caption)
                 }
             }
         }
@@ -190,14 +190,14 @@ struct CancelBurnButton: View {
     let action: @MainActor () -> Void
 
     var body: some View {
-        Button(isCancelling ? "Cancelling…" : (isVirtual ? "Cancel Dry Run" : "Cancel Burn"), role: .destructive, action: action)
+        Button(isCancelling ? StudioLanguage.label("Cancelling…") : (isVirtual ? StudioLanguage.label("Cancel Dry Run") : StudioLanguage.label("Cancel Burn")), role: .destructive, action: action)
     }
 }
 
 extension BurnSpeed {
     /// "Max (48×)" when the drive reports its maximum for this kind of disc.
     func displayLabel(format: DiscFormat, probe: DiscProbe?) -> String {
-        if self == .max, probe?.detectedDiscFormat == format, let maxX = probe?.maxWriteSpeedX { return "Max (\(maxX)×)" }
+        if self == .max, probe?.detectedDiscFormat == format, let maxX = probe?.maxWriteSpeedX { return StudioLanguage.label("Max ({v1}×)", "\(maxX)") }
         return label
     }
 }

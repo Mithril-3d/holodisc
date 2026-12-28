@@ -1,3 +1,4 @@
+import { useLocale } from "../i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   applyDesignAgentOperations,
@@ -60,6 +61,7 @@ export function DesignAgentPanel({
   onUndo,
   canUndo = false,
 }: DesignAgentPanelProps) {
+  const { t, count } = useLocale();
   const [backend, setBackend] = useState<"gemini" | "openai" | "anthropic">(
     geminiApiKey.trim()
       ? "gemini"
@@ -175,7 +177,7 @@ export function DesignAgentPanel({
         <div className="designer-provider-pill">
           <IconSparkles size={12} className="accent-icon" />
           <select
-            aria-label="AI Designer backend"
+            aria-label={t("AI Designer backend")}
             value={backend}
             onChange={(e) => setBackend(e.target.value as "gemini" | "openai" | "anthropic")}
           >
@@ -191,19 +193,19 @@ export function DesignAgentPanel({
               type="button"
               className="btn btn-compact"
               onClick={onOpenReview}
-              title="Run Pre-Burn Optical & AI Vision Review"
+              title={t("Run Pre-Burn Optical & AI Vision Review")}
               style={{ gap: 5, padding: "0 8px", fontSize: 11.5 }}
             >
               <IconListChecks size={13} />
-              <span>Review</span>
+              <span>{t("Review")}</span>
             </button>
           )}
           <button
             type="button"
             className="stage-icon-btn"
             onClick={onOpenSettings}
-            title="AI & API Settings"
-            aria-label="AI & API Settings"
+            title={t("AI & API Settings")}
+            aria-label={t("AI & API Settings")}
           >
             <IconSettings size={14} />
           </button>
@@ -212,8 +214,8 @@ export function DesignAgentPanel({
             className="stage-icon-btn"
             onClick={() => setMessages([])}
             disabled={busy || messages.length === 0}
-            title="Clear Conversation"
-            aria-label="Clear Conversation"
+            title={t("Clear Conversation")}
+            aria-label={t("Clear Conversation")}
           >
             <IconTrash size={13} />
           </button>
@@ -235,10 +237,12 @@ export function DesignAgentPanel({
         {!isConfigured && (
           <div className="banner-row banner-warn" style={{ flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
             <div style={{ fontSize: 11.5, lineHeight: 1.45 }}>
-              Add a {backend === "gemini" ? "Gemini" : backend === "openai" ? "OpenAI" : "Anthropic"} API key in Settings to design and edit discs conversationally.
+              {t("Add a {provider} API key in Settings to design and edit discs conversationally.", {
+                provider: backend === "gemini" ? "Gemini" : backend === "openai" ? "OpenAI" : "Anthropic",
+              })}
             </div>
             <button type="button" className="btn btn-compact btn-primary" onClick={onOpenSettings}>
-              Open Settings
+              {t("Open Settings")}
             </button>
           </div>
         )}
@@ -248,15 +252,15 @@ export function DesignAgentPanel({
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5, fontWeight: 600 }}>
                 <IconSparkles size={14} className="accent-icon" />
-                <span>AI Disc Designer</span>
+                <span>{t("AI Disc Designer")}</span>
               </div>
               <div style={{ fontSize: 11.5, color: "var(--muted)", lineHeight: 1.45 }}>
-                Describe a hologram layout, dual-state tilt reveal, or 3D centerpiece. Edits apply directly with full undo support.
+                {t("Describe a hologram layout, dual-state tilt reveal, or 3D centerpiece. Edits apply directly with full undo support.")}
               </div>
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <div style={{ fontSize: 11.5, fontWeight: 600, color: "var(--muted)" }}>Try a Prompt</div>
+              <div style={{ fontSize: 11.5, fontWeight: 600, color: "var(--muted)" }}>{t("Try a Prompt")}</div>
               <div className="designer-prompt-grid">
                 {DESIGN_AGENT_STARTER_ACTIONS.map((act, idx) => (
                   <button
@@ -267,7 +271,7 @@ export function DesignAgentPanel({
                     onClick={() => void submitPrompt(act.prompt)}
                   >
                     {starterPromptIcon(idx)}
-                    <span>{act.title}</span>
+                    <span>{t(act.title)}</span>
                   </button>
                 ))}
               </div>
@@ -314,9 +318,9 @@ export function DesignAgentPanel({
                     }}
                   >
                     <span>
-                      {m.appliedCount ? `Applied ${m.appliedCount} edit${m.appliedCount === 1 ? "" : "s"}` : ""}
+                      {m.appliedCount ? count(m.appliedCount, "Applied {count} edit", "Applied {count} edits") : ""}
                       {m.appliedCount && m.deferredCount ? " · " : ""}
-                      {m.deferredCount ? `Queued ${m.deferredCount} AI asset${m.deferredCount === 1 ? "" : "s"}` : ""}
+                      {m.deferredCount ? count(m.deferredCount, "Queued {count} AI asset", "Queued {count} AI assets") : ""}
                     </span>
                     {isLatestAssistant && (
                       <div style={{ display: "inline-flex", gap: 4 }}>
@@ -327,7 +331,7 @@ export function DesignAgentPanel({
                             onClick={onOpenReview}
                             style={{ height: 22, padding: "0 6px", fontSize: 10.5 }}
                           >
-                            Review
+                            {t("Review")}
                           </button>
                         )}
                         {onUndo && canUndo && (
@@ -338,7 +342,7 @@ export function DesignAgentPanel({
                             style={{ height: 22, padding: "0 6px", fontSize: 10.5, gap: 3 }}
                           >
                             <IconUndo size={11} />
-                            Undo
+                            {t("Undo")}
                           </button>
                         )}
                       </div>
@@ -352,7 +356,7 @@ export function DesignAgentPanel({
 
         {busy && (
           <div style={{ fontSize: 12, color: "var(--muted)", padding: "4px 2px" }}>
-            Designing hologram layout...
+            {t("Designing hologram layout...")}
           </div>
         )}
       </div>
@@ -379,7 +383,7 @@ export function DesignAgentPanel({
                 onClick={() => void submitPrompt(act.prompt)}
                 style={{ fontSize: 11, height: 24, padding: "0 8px" }}
               >
-                {act.title}
+                {t(act.title)}
               </button>
             ))}
           </div>
@@ -397,7 +401,7 @@ export function DesignAgentPanel({
                 void submitPrompt(prompt);
               }
             }}
-            placeholder="Describe a disc design or edit…"
+            placeholder={t("Describe a disc design or edit…")}
             className="text-input"
             style={{
               flex: 1,
@@ -415,8 +419,8 @@ export function DesignAgentPanel({
             className="designer-send-circle"
             disabled={busy || !prompt.trim()}
             onClick={() => void submitPrompt(prompt)}
-            title="Apply Design (Enter)"
-            aria-label="Apply Design"
+            title={t("Apply Design (Enter)")}
+            aria-label={t("Apply Design")}
           >
             <IconArrowUp size={14} />
           </button>
@@ -424,9 +428,9 @@ export function DesignAgentPanel({
 
         <div className="designer-meta-footer">
           <span>
-            {doc.layers.length} {doc.layers.length === 1 ? "layer" : "layers"} on disc
+            {count(doc.layers.length, "{count} layer on disc", "{count} layers on disc")}
           </span>
-          <span>Ctrl+Z Undo</span>
+          <span>{t("Ctrl+Z Undo")}</span>
         </div>
       </div>
     </div>

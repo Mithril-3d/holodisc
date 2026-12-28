@@ -1,6 +1,7 @@
+import { useLocale } from "../i18n";
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import type { DiscFormat } from "@holodisc/optical/dvd";
-import { burnPhase, formatBurnEta } from "../lib/burnRates";
+import { burnMessage, burnPhase, formatBurnEta } from "../lib/burnRates";
 import { tintWaveShiftNm, wavelengthToRgb } from "../lib/spectralTint";
 import type { ComposedStudioField } from "../lib/studioEngine";
 import type { BurnProgress } from "../tauriBridge";
@@ -74,6 +75,7 @@ function BurnDiscVisualizer({
   isActive: boolean;
   mediaBandMm?: [number, number] | null;
 }) {
+  const { t } = useLocale();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   // Primitive band bounds keep the per-pixel redraw keyed on values, not array identity.
   const mediaLoMm = mediaBandMm ? Math.min(mediaBandMm[0], mediaBandMm[1]) : Number.NaN;
@@ -236,7 +238,7 @@ function BurnDiscVisualizer({
     ctx.putImageData(img, 0, 0);
   }, [field, format, revealRadius, coveredStartMm, coveredEndMm, isCompleted, isActive, mediaLoMm, mediaHiMm]);
 
-  return <canvas ref={canvasRef} className="laser-disc-canvas" aria-label="Burned hologram disc preview" />;
+  return <canvas ref={canvasRef} className="laser-disc-canvas" aria-label={t("Burned hologram disc preview")} />;
 }
 
 export function LaserChamber({ field, format, progress, busy = false, startMm, endMm, mediaBandMm, readout, reading = false, percent, camera, software, onSoftware, children }: {
@@ -261,6 +263,7 @@ export function LaserChamber({ field, format, progress, busy = false, startMm, e
   /** Replaces the disc. */
   children?: ReactNode;
 }) {
+  const { t } = useLocale();
   const [view, setView] = useState<ChamberCamera>(() => camera?.current ?? { ...restingCamera });
   if (camera) camera.current = view;
   const stage = useRef<HTMLDivElement>(null);
@@ -370,7 +373,7 @@ export function LaserChamber({ field, format, progress, busy = false, startMm, e
       {Array.from({ length: 14 }, (_, i) => <span key={i} className="confetti-piece"
         style={{ left: `${8 + ((i * 7.1) % 84)}%`, animationDelay: `${(i % 5) * 0.08}s` }} />)}
     </div>}
-    {!preparing && <div className="chamber-pill chamber-bl">{busy ? "Preparing stream…" : `${percent ?? written}%`}</div>}
+    {!preparing && <div className="chamber-pill chamber-bl">{busy ? t("Preparing stream…") : `${percent ?? written}%`}</div>}
   </div>;
 }
 
@@ -383,20 +386,21 @@ export function BurnProgressCard({ progress, busyMessage = null, rates = null, e
   label?: string;
   percent?: number;
 }) {
+  const { t } = useLocale();
   const phase = burnPhase(progress);
   const done = percent ?? phase.percent;
   return <div className="burn-progress-card">
     <div className="burn-progress-top">
       <span className="burn-progress-stage">
-        {label ?? (phase.preparing ? "No data written yet." : busyMessage ?? progress?.message ?? "Initializing burner…")}
+        {label ?? (phase.preparing ? t("No data written yet.") : busyMessage ?? (progress ? burnMessage(progress, t) : t("Initializing burner…")))}
       </span>
-      <span className="burn-progress-eta">{(percent === undefined && formatBurnEta(progress)) || `${done}%`}</span>
+      <span className="burn-progress-eta">{(percent === undefined && formatBurnEta(progress, t)) || `${done}%`}</span>
     </div>
     <div className="progress-track"><div className="progress-fill" style={{ width: `${done}%` }} /></div>
     {rates && <div className="burn-telemetry-inline">{rates}</div>}
     {(progress || percent !== undefined) && <div className="burn-telemetry-inline">
-      <span>{percent === undefined && progress && progress.speedMbS > 0 && `Measured ${progress.speedMbS.toFixed(1)} MiB/s`}</span>
-      <span>{formatElapsedClock(elapsedSecs)} elapsed</span>
+      <span>{percent === undefined && progress && progress.speedMbS > 0 && t("Measured {v1} MiB/s", { v1: String(progress.speedMbS.toFixed(1)) })}</span>
+      <span>{formatElapsedClock(elapsedSecs)} {t("elapsed")}</span>
     </div>}
   </div>;
 }

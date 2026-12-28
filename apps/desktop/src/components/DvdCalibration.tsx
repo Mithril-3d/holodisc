@@ -1,3 +1,4 @@
+import { useLocale } from "../i18n";
 import { useState } from "react";
 import { dvdGeometry, type DvdCalibration as Measurements } from "@holodisc/optical/dvd";
 
@@ -7,6 +8,7 @@ export function DvdCalibration({ value, onChange }: {
   value: Settings;
   onChange: (patch: Settings) => void;
 }) {
+  const { t } = useLocale();
   const applied = value.dvdCalibration;
   const [radius, setRadius] = useState(applied?.innerRadiusMm.toString() ?? "");
   const [pitch, setPitch] = useState(applied?.trackPitchUm.toString() ?? "");
@@ -15,30 +17,30 @@ export function DvdCalibration({ value, onChange }: {
   try { dvdGeometry(measurements); } catch { valid = false; }
 
   return <details className="burn-cal-block" open={Boolean(applied || value.dvdContrast)}>
-    <summary>DVD calibration</summary>
+    <summary>{t("DVD calibration")}</summary>
     <label className="checkbox-row">
       <input type="checkbox" checked={Boolean(value.dvdContrast)}
         onChange={event => onChange({ dvdContrast: event.target.checked })} />
-      Experimental DVD contrast
+      {t("Experimental DVD contrast")}
     </label>
-    <p>Use only measurements from this disc batch.</p>
-    <label>Inner radius (mm)
+    <p>{t("Use only measurements from this disc batch.")}</p>
+    <label>{t("Inner radius (mm)")}
       <input type="number" min="23.9" max="24.1" step="any" placeholder="23.9–24.1"
         value={radius} onChange={event => setRadius(event.target.value)} />
     </label>
-    <label>Track pitch (µm)
+    <label>{t("Track pitch (µm)")}
       <input type="number" min="0.73" max="0.75" step="any" placeholder="0.73–0.75"
         value={pitch} onChange={event => setPitch(event.target.value)} />
     </label>
-    {applied && <p>Measured geometry · {applied.innerRadiusMm} mm · {applied.trackPitchUm} µm</p>}
+    {applied && <p>{t("Measured geometry ·")} {applied.innerRadiusMm} mm · {applied.trackPitchUm} µm</p>}
     <div className="burn-cal-btns">
       <button type="button" className="btn btn-compact" onClick={() => {
         setRadius("");
         setPitch("");
         onChange({ dvdCalibration: undefined, dvdContrast: false });
-      }}>Reset</button>
+      }}>{t("Reset")}</button>
       <button type="button" className="btn btn-compact" disabled={!valid}
-        onClick={() => onChange({ dvdCalibration: measurements })}>Apply</button>
+        onClick={() => onChange({ dvdCalibration: measurements })}>{t("Apply")}</button>
     </div>
   </details>;
 }

@@ -1,3 +1,4 @@
+import { useLocale } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import type { DiscFormat } from "@holodisc/optical/dvd";
 import { tintPhaseNorm } from "../lib/spectralTint";
@@ -647,6 +648,7 @@ export function BurnChamberWebGL({
   mediaBandMm,
   onFallback,
 }: BurnChamberWebGLProps) {
+  const { t } = useLocale();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const redrawRef = useRef<(() => void) | null>(null);
   const [failed, setFailed] = useState(false);
@@ -945,7 +947,7 @@ export function BurnChamberWebGL({
         height: "100%",
         display: "block",
       }}
-      aria-label="Real-time interior holographic optical burn visualizer"
+      aria-label={t("Real-time interior holographic optical burn visualizer")}
     />
   );
 }

@@ -21,10 +21,10 @@ enum HoloDiscAppIcon: String, CaseIterable, Identifiable, Codable, Sendable {
         #if HOLODISC_NIGHTLY
         case .nightly: "HoloDisc Nightly"
         #endif
-        case .catScan: "Obsidian Cat"
-        case .sculptedCharms: "Rose Charms"
-        case .cosmicSaturn: "Cobalt Saturn"
-        case .luminousSparkles: "Silver Sparkles"
+        case .catScan: StudioLanguage.label("Obsidian Cat")
+        case .sculptedCharms: StudioLanguage.label("Rose Charms")
+        case .cosmicSaturn: StudioLanguage.label("Cobalt Saturn")
+        case .luminousSparkles: StudioLanguage.label("Silver Sparkles")
         }
     }
 
@@ -204,6 +204,60 @@ final class AppIconManager {
     }
 }
 
+/// App-local preference. Never change AppleLanguages or recreate the current project.
+@Observable
+final class StudioLanguage: Sendable {
+    static let shared = StudioLanguage()
+    private static let key = "holodisc.language.v1"
+    private static let japanese = Bundle.main.path(forResource: "ja", ofType: "lproj").flatMap(Bundle.init(path:))
+    private static let english = Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:))
+
+    var selected: String {
+        get {
+            access(keyPath: \.selected)
+            let saved = UserDefaults.standard.string(forKey: Self.key)
+            return (saved ?? Bundle.main.preferredLocalizations.first) == "ja" ? "ja" : "en"
+        }
+        set {
+            guard newValue == "en" || newValue == "ja" else { return }
+            withMutation(keyPath: \.selected) {
+                UserDefaults.standard.set(newValue, forKey: Self.key)
+            }
+        }
+    }
+
+    var locale: Locale { Locale(identifier: selected) }
+
+    private var bundle: Bundle {
+        (selected == "ja" ? Self.japanese : Self.english) ?? .main
+    }
+
+    static func fontWeight(_ name: String) -> String {
+        switch name {
+        case "Bold", "Heavy", "Black", "Medium", "Light": label("font|" + name)
+        default: name
+        }
+    }
+
+    static func text(_ source: String.LocalizationValue) -> String {
+        String(localized: source, bundle: shared.bundle, locale: shared.locale)
+    }
+
+    /// Translate only app-owned labels. Substitute values once, without interpreting user text.
+    static func label(_ key: String, _ values: String...) -> String {
+        format(key, values: values)
+    }
+
+    static func format(_ key: String, values: [String]) -> String {
+        let template = shared.bundle.localizedString(forKey: key, value: key, table: nil)
+        guard !values.isEmpty else { return template }
+        return template.replacing(/\{v([0-9]+)\}/) { match in
+            guard let index = Int(match.1), index > 0, index <= values.count else { return String(match.0) }
+            return values[index - 1]
+        }
+    }
+}
+
 // MARK: - App Appearance (System / Light / Dark)
 
 enum HoloDiscAppearance: String, CaseIterable, Identifiable, Codable, Sendable {
@@ -215,9 +269,9 @@ enum HoloDiscAppearance: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var label: String {
         switch self {
-        case .system: "System"
-        case .light: "Light"
-        case .dark: "Dark"
+        case .system: StudioLanguage.text("System")
+        case .light: StudioLanguage.text("Light")
+        case .dark: StudioLanguage.text("Dark")
         }
     }
 
@@ -281,16 +335,26 @@ final class AppearanceManager {
 
 struct AppIconPickerSection: View {
     @Bindable var manager: AppIconManager = .shared
+    @Bindable var language = StudioLanguage.shared
     @Bindable var appearance: AppearanceManager = .shared
     @Bindable var haptics: HapticManager = .shared
     @Bindable var burnMonitor: BurnLiveActivityController = .shared
 
     var body: some View {
-        Section("Theme") {
-            LabeledContent("Appearance") {
-                Picker("Appearance", selection: $appearance.selected) {
+        Section("Appearance") {
+            LabeledContent("Language") {
+                Picker("Language", selection: $language.selected) {
+                    Text(verbatim: "English").tag("en")
+                    Text(verbatim: "日本語").tag("ja")
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .frame(width: 220)
+            }
+            LabeledContent("Theme") {
+                Picker("Theme", selection: $appearance.selected) {
                     ForEach(HoloDiscAppearance.allCases) { mode in
-                        Text(mode.label).tag(mode)
+                        Text(StudioLanguage.label(mode.label)).tag(mode)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -389,6 +453,6 @@ private struct AppIconOptionTile: View {
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
-        .accessibilityLabel("Use \(icon.label) as the HoloDisc app icon")
+        .accessibilityLabel(StudioLanguage.label("Use {v1} as the HoloDisc app icon", "\(icon.label)"))
     }
 }

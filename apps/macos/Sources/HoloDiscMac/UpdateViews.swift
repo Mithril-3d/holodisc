@@ -37,7 +37,7 @@ struct UpdateButton: View {
     var body: some View {
         if updater.enabled, let release = updater.release {
             let advice = model.updateAdvice
-            let help = advice ?? (updater.working ? updater.title : "Update to HoloDisc \(release.version) and restart")
+            let help = advice ?? (updater.working ? updater.title : StudioLanguage.label("Update to HoloDisc {v1} and restart", "\(release.version)"))
             Button {
                 updater.install(model: model, reportFailure: true)
             } label: {
@@ -82,7 +82,7 @@ struct UpdateSettings: View {
                         Text(updater.title).monospacedDigit()
                     } else if updater.working {
                         ProgressView().controlSize(.small)
-                        Text(updater.verifying ? "Verifying…" : "Checking for updates…")
+                        Text(updater.verifying ? StudioLanguage.label("Verifying…") : StudioLanguage.label("Checking for updates…"))
                     } else if updater.release != nil {
                         Button("Update and restart") { updater.install(model: model) }
                             .disabled(model.updateAdvice != nil)

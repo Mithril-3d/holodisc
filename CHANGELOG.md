@@ -4,6 +4,12 @@ All notable changes to HoloDisc are documented in this file. Format follows [Kee
 
 ## [Unreleased]
 
+## [2.3.7] - 2026-12-28
+
+- Choose English or Japanese in Settings → Appearance → Language on Mac, Windows, and Linux. HoloDisc remembers your choice.
+- Before you burn, HoloDisc explains why you need a blank disc, even if the CD has only one audio track.
+- On Mac, the feedback form asks for your email so we can reply. The Feedback button now fits.
+
 ## [2.3.6] - 2026-12-27
 
 - **Send Feedback** — The Mac form now asks for your email address, so we can write back when we have a fix.

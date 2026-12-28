@@ -15,6 +15,39 @@ reject() {
   fi
   grep -F "$1" "$work/error" >/dev/null
 }
+python3 - "$app/Contents/Resources" "$dir/../Sources/HoloDiscMac" <<'PYTHON'
+import json, re, sys
+from pathlib import Path
+
+def catalog(lang):
+    path = Path(sys.argv[1]) / (lang + ".lproj") / "Localizable.strings"
+    entries = {}
+    for line in path.read_text().splitlines():
+        key, value = map(json.loads, re.split(r'(?<=") = (?=")', line.removesuffix(";"), maxsplit=1))
+        assert key not in entries and value.strip(), key
+        assert sorted(re.findall(r"%(?:@|lld)|\{v[0-9]+\}", key)) == sorted(re.findall(r"%(?:@|lld)|\{v[0-9]+\}", value)), key
+        entries[key] = value
+    return entries
+
+en, ja = catalog("en"), catalog("ja")
+assert en.keys() == ja.keys()
+assert en["New Disc"] == "New Disc" and ja["New Disc"] == "新規ディスク"
+# SwiftUI resolves these literals through the scene locale. Named values go
+# through StudioLanguage so substitutions never become localization keys.
+ui = re.compile(r'\b(?:Text|Button|Label|Toggle|Section|Picker|LabeledContent|Menu|GroupBox|DisclosureGroup|Link|TextField|SecureField|help|accessibilityLabel|accessibilityHint|navigationTitle|StudioLanguage\.label|showStatus)\("([^"\\]+)"')
+for path in Path(sys.argv[2]).glob("*.swift"):
+    for line in path.read_text().splitlines():
+        if line.strip().startswith("//"):
+            continue
+        for key in ui.findall(line):
+            if key in {"OK", "HOLODISC", "HoloDisc", "DVD", "CD", "Blu-ray", "font|"} or key.startswith(("node ", "npm ", "@")) or ".com" in key or ".app/" in key:
+                continue
+            if re.search("[A-Za-z]{2}", key):
+                assert key in ja, (path.name, key)
+PYTHON
+rm "$app/Contents/Resources/ja.lproj/Localizable.strings"
+reject ja.lproj/Localizable.strings
+bash "$dir/app_resources.sh" copy "$app/Contents/Resources"
 rm "$app/Contents/Resources/PrintCheck.js"
 reject PrintCheck.js
 bash "$dir/app_resources.sh" copy "$app/Contents/Resources"

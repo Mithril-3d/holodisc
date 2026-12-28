@@ -20,7 +20,7 @@ struct MeshySheet: View {
         let saved = meshy.mode == .saved
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                Text(saved ? "Saved 3D Assets" : "3D Model")
+                Text(saved ? StudioLanguage.label("Saved 3D Assets") : StudioLanguage.label("3D Model"))
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.primary)
 
@@ -95,15 +95,15 @@ struct MeshySheet: View {
 
     private var topologyControl: some View {
         FieldGroup(
-            "Mesh Topology",
+            StudioLanguage.label("Mesh Topology"),
             help: MeshyModelType.allCases
                 .map { "\($0.label): \($0.tooltip)." }
                 .joined(separator: "\n\n")
         ) {
             SegmentedRow(
-                title: "Topology",
+                title: StudioLanguage.label("Topology"),
                 selection: Bindable(model.meshy).modelType,
-                options: MeshyModelType.allCases.map { ($0, $0.label) }
+                options: MeshyModelType.allCases.map { ($0, StudioLanguage.label($0.label)) }
             )
         }
     }
@@ -111,7 +111,7 @@ struct MeshySheet: View {
     @ViewBuilder private var generator: some View {
         let meshy = model.meshy
         TextField(
-            "Describe one sculptural object — e.g. chrome koi fish, coiled",
+            StudioLanguage.label("Describe one sculptural object — e.g. chrome koi fish, coiled"),
             text: Bindable(meshy).prompt,
             axis: .vertical
         )
@@ -126,7 +126,7 @@ struct MeshySheet: View {
         )
         .focused($promptFocused)
         .disabled(meshy.isWorking)
-        .accessibilityLabel("3D model prompt")
+        .accessibilityLabel(StudioLanguage.label("3D model prompt"))
 
         Toggle("Refine with PBR textures (slower)", isOn: Bindable(meshy).refineWithPBR)
             .font(Theme.label)
@@ -143,7 +143,7 @@ struct MeshySheet: View {
                 Button("Cancel Generation") { meshy.cancel() }
             }
             Spacer()
-            Button(meshy.mode == .saved ? "Done" : "Cancel") { dismiss() }
+            Button(meshy.mode == .saved ? StudioLanguage.label("Done") : StudioLanguage.label("Cancel")) { dismiss() }
                 .keyboardShortcut(.cancelAction)
 
             if meshy.mode != .saved {
@@ -284,7 +284,7 @@ struct MeshySheet: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(meshy.isWorking)
-                    .accessibilityLabel("Remove image")
+                    .accessibilityLabel(StudioLanguage.label("Remove image"))
                 }
             }
             .padding(10)
@@ -366,7 +366,7 @@ struct MeshySheet: View {
             HapticManager.shared.detent()
             return true
         }
-        pasteFeedback = "No image found on clipboard"
+        pasteFeedback = StudioLanguage.label("No image found on clipboard")
         return false
     }
 

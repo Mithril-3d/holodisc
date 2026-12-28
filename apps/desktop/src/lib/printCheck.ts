@@ -1,3 +1,4 @@
+import { english } from "../i18n/messages";
 import { checkProfile, type DiscProfile, type ProfileFormat } from "@holodisc/optical/discProfiles";
 import { PRINT_STEPS, printReference, type Finding, type Outline, type PrintCheck } from "@holodisc/optical/printCheck";
 import { askAgentModel, type AgentModelProvider } from "./agentModels";
@@ -63,9 +64,9 @@ export const printCheckCopy = {
   outline: "Drag the circles onto the disc. The big one goes on the outer edge.",
   size: "Size",
   check: "Check my print",
-  ask: (agent: string) => `Let ${agent} place the circles`,
-  asking: (agent: string) => `${agent} is looking at your photo…`,
-  askNote: (agent: string) => `This sends the photo to ${agent}.`,
+  ask: (agent: string, t = english) => t("Let {v1} place the circles", { v1: agent }),
+  asking: (agent: string, t = english) => t("{v1} is looking at your photo…", { v1: agent }),
+  askNote: (agent: string, t = english) => t("This sends the photo to {v1}.", { v1: agent }),
   placed: "Circles placed. Adjust them if they are off.",
   working: "Comparing your photo with the design…",
   workingText: "This takes about 15 seconds. The check runs on this computer.",
@@ -73,19 +74,19 @@ export const printCheckCopy = {
   unsure: "HoloDisc won't guess. Try a sharper photo with less glare. Fit the circles closely. If it still can't tell, measure the disc again.",
   fix: "Fix this pack",
   fixed: "Pack fixed",
-  fixedText: (name: string) => `“${name}” is ready for your next burn. This disc stays as it is.`,
+  fixedText: (name: string, t = english) => t("“{v1}” is ready for your next burn. This disc stays as it is.", { v1: name }),
   changed: "You changed this pack after the burn. HoloDisc will save the fix as a new pack.",
 } as const;
 
 /** What went wrong, in words. */
-export function explain(finding: Finding, format: ProfileFormat): { title: string; text: string } {
+export function explain(finding: Finding, format: ProfileFormat, t = english): { title: string; text: string } {
   switch (finding.kind) {
-    case "straight": return { title: "Your print is straight", text: "The photo matches your design. This pack is right." };
+    case "straight": return { title: t("Your print is straight"), text: t("The photo matches your design. This pack is right.") };
     case "delay": return finding.readAhead
-      ? { title: "Your drive answers late", text: `It runs ${finding.readAhead === 1 ? "one block" : `${finding.readAhead} blocks`} behind, so the picture swirled around the hub. The pack can make up for it.` }
-      : { title: "The drive delay is wrong", text: "This pack makes up for a delay your drive doesn't have. That swirled the picture." };
-    case "twist": return { title: "Your print is twisted", text: `Changing Twist to ${finding.twistDeg}° straightens it.` };
-    case "product": return { title: "This is a different disc", text: `Your ${discName[format]} has the track of “${finding.name}”, not the one in this pack.` };
+      ? { title: t("Your drive answers late"), text: t("It runs {v1} behind, so the picture swirled around the hub. The pack can make up for it.", { v1: finding.readAhead === 1 ? t("one block") : t("{v1} blocks", { v1: finding.readAhead }) }) }
+      : { title: t("The drive delay is wrong"), text: t("This pack makes up for a delay your drive doesn't have. That swirled the picture.") };
+    case "twist": return { title: t("Your print is twisted"), text: t("Changing Twist to {v1}° straightens it.", { v1: finding.twistDeg }) };
+    case "product": return { title: t("This is a different disc"), text: t("Your {v1} has the track of “{v2}”, not the one in this pack.", { v1: discName[format], v2: finding.name }) };
   }
 }
 

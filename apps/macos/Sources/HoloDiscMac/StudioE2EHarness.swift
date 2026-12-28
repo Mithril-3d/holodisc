@@ -373,14 +373,14 @@ enum StudioE2EHarness {
         // Wait briefly for window & AppDelegate setup to finish.
         try? await Task.sleep(for: .milliseconds(500))
 
-        // 1. Studio window + bundle icon + v2.3.6 metadata
+        // 1. Studio window + bundle icon + v2.3.7 metadata
         await record("window-and-bundle") {
             let hasWindow = NSApp.windows.contains { $0.isVisible && $0.frame.width > 500 }
             try assertTrue(hasWindow, "Main HoloDisc window did not become visible")
             let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
             let iconName = Bundle.main.object(forInfoDictionaryKey: "CFBundleIconName") as? String ?? ""
             if Bundle.main.bundleURL.pathExtension == "app" {
-                try assertTrue(version == "2.3.6", "Expected CFBundleShortVersionString 2.3.6, got \(version)")
+                try assertTrue(version == "2.3.7", "Expected CFBundleShortVersionString 2.3.7, got \(version)")
                 try assertTrue(iconName == "HoloDisc", "Expected CFBundleIconName HoloDisc, got \(iconName)")
                 let assetsCar = Bundle.main.resourceURL?.appending(path: "Assets.car").path ?? ""
                 try assertTrue(FileManager.default.fileExists(atPath: assetsCar), "Missing Icon Composer Assets.car")
@@ -476,7 +476,8 @@ enum StudioE2EHarness {
                     let hint = BurnSheetView.humanReadableProbeIssue("No medium", driveName: "Drive", format: format)
                     try assertTrue(hint.contains(label), "Empty-drive advice did not match \(format)")
                     let used = BurnSheetView.humanReadableProbeIssue(DriveIssue.finishedDiscText, driveName: "Drive", format: format)
-                    try assertTrue(used.contains(label) && !used.lowercased().contains("eject"),
+                    let recorded = BurnSheetView.humanReadableProbeIssue("Drive: disc is not blank", driveName: "Drive", format: format)
+                    try assertTrue(used == recorded && used.contains(label) && !used.lowercased().contains("eject"),
                                    "Used-disc advice did not match \(format)")
                 }
                 return "Cancelled preparation clears its target and stale actions cannot start another job"

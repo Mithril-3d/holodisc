@@ -1,3 +1,4 @@
+import { useLocale } from "../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DiscFormat } from "@holodisc/optical/dvd";
 import { TINT_WAVE_SHIFT_NM, wavelengthToRgb } from "../lib/spectralTint";
@@ -332,6 +333,7 @@ export function TileWallCanvas({
   onCameraChange,
   onSelectTile,
 }: TileWallCanvasProps) {
+  const { t } = useLocale();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const masterRef = useRef<WallMasterCache | null>(null);
   const [hovered, setHovered] = useState<{ col: number; row: number } | null>(null);
@@ -619,12 +621,12 @@ export function TileWallCanvas({
         }}
       >
         <strong>
-          {metrics.cols}×{metrics.rows} Wall ({(metrics.wallWidthMm / 10).toFixed(0)} ×{" "}
+          {metrics.cols}×{metrics.rows} {t("Wall (")}{(metrics.wallWidthMm / 10).toFixed(0)} ×{" "}
           {(metrics.wallHeightMm / 10).toFixed(0)} cm)
         </strong>
         <span>·</span>
         <span>
-          Tile <strong className="stage-glass-accent">{hoveredLabel ?? activeLabel}</strong> — click to select, again to inspect
+          {t("Tile")} <strong className="stage-glass-accent">{hoveredLabel ?? activeLabel}</strong> {t("— click to select, again to inspect")}
         </span>
       </div>
     </div>

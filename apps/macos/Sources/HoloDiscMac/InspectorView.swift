@@ -52,14 +52,14 @@ struct DesignInspector: View {
     @ViewBuilder
     private var groupControls: some View {
         if let group = model.selectedGroup {
-            InspectorSection("Group symmetry") {
+            InspectorSection(StudioLanguage.text("Group symmetry")) {
                 SegmentedRow(
-                    title: "Group symmetry",
+                    title: StudioLanguage.text("Group symmetry"),
                     selection: Binding(
                         get: { group.repeatCount > 1 },
                         set: { model.editGroup(group.id, count: $0 ? 6 : 1) }
                     ),
-                    options: [(false, "None"), (true, "Radial")]
+                    options: [(false, StudioLanguage.label("None")), (true, StudioLanguage.label("Radial"))]
                 )
                 if group.repeatCount > 1 {
                     Stepper(value: Binding(
@@ -74,13 +74,13 @@ struct DesignInspector: View {
                     }
                     .controlSize(.small)
                     InstrumentSlider(
-                        label: "Spacing",
+                        label: StudioLanguage.text("Spacing"),
                         value: Binding(
                             get: { group.spacing },
                             set: { model.editGroup(group.id, spacing: $0) }
                         ),
                         range: 0.15...1.0,
-                        help: "Adjusts how close together or far apart symmetry copies sit.",
+                        help: StudioLanguage.label("Adjusts how close together or far apart symmetry copies sit."),
                         defaultValue: 1.0
                     ) { String(format: "%.0f%%", $0 * 100) }
                 }
@@ -123,18 +123,18 @@ struct DesignInspector: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Theme.accent)
                 .frame(width: 18)
-            Text("\(layers.count) Layers Selected")
+            Text(StudioLanguage.label("{v1} Layers Selected", "\(layers.count)"))
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
             Spacer(minLength: 4)
             InspectorIconButton(
                 symbol: anyVisible ? "eye" : "eye.slash",
-                help: anyVisible ? "Hide Selected Layers" : "Show Selected Layers"
+                help: anyVisible ? StudioLanguage.label("Hide Selected Layers") : StudioLanguage.label("Show Selected Layers")
             ) {
                 model.toggleSelectionVisibility()
             }
-            InspectorIconButton(symbol: "trash", help: "Delete Selected Layers (⌘⌫)") {
+            InspectorIconButton(symbol: "trash", help: StudioLanguage.label("Delete Selected Layers (⌘⌫)")) {
                 model.deleteSelection()
             }
         }
@@ -143,26 +143,26 @@ struct DesignInspector: View {
 
         let primaryRow = HStack(spacing: 6) {
             InspectorActionButton(
-                title: "Duplicate",
+                title: StudioLanguage.text("Duplicate"),
                 symbol: "plus.square.on.square",
-                help: "Duplicate Selected Layers (⌘D)"
+                help: StudioLanguage.label("Duplicate Selected Layers (⌘D)")
             ) {
                 model.duplicateSelection()
             }
 
             if hasNonCover {
                 InspectorActionButton(
-                    title: "Mirror",
+                    title: StudioLanguage.text("Mirror"),
                     symbol: "arrow.left.and.right.righttriangle.left.righttriangle.right",
-                    help: "Mirror Selected Layers (⌥⌘M)"
+                    help: StudioLanguage.label("Mirror Selected Layers (⌥⌘M)")
                 ) {
                     model.mirrorSelection()
                 }
 
                 InspectorActionButton(
-                    title: "Snap",
+                    title: StudioLanguage.text("Snap"),
                     symbol: "scope",
-                    help: "Snap Selected Layers to Nearest Guide Ring (⌥⌘R)"
+                    help: StudioLanguage.label("Snap Selected Layers to Nearest Guide Ring (⌥⌘R)")
                 ) {
                     model.snapSelectionToRing()
                 }
@@ -171,19 +171,19 @@ struct DesignInspector: View {
 
         let orderRow = HStack(spacing: 6) {
             InspectorActionButton(
-                title: "Bring Forward",
+                title: StudioLanguage.text("Bring Forward"),
                 symbol: "square.3.layers.3d.top.filled",
                 disabled: !model.canMoveSelection(by: 1),
-                help: "Bring Selected Layers Forward"
+                help: StudioLanguage.label("Bring Selected Layers Forward")
             ) {
                 model.moveSelection(by: 1)
             }
 
             InspectorActionButton(
-                title: "Send Backward",
+                title: StudioLanguage.text("Send Backward"),
                 symbol: "square.3.layers.3d.bottom.filled",
                 disabled: !model.canMoveSelection(by: -1),
-                help: "Send Selected Layers Backward"
+                help: StudioLanguage.label("Send Selected Layers Backward")
             ) {
                 model.moveSelection(by: -1)
             }
@@ -205,18 +205,18 @@ struct DesignInspector: View {
 
         if model.project.renderStyle == .stereoParallax3D {
             Divider()
-            InspectorSection("3D Depth") {
+            InspectorSection(StudioLanguage.text("3D Depth")) {
                 let uniqueTints = Set(layers.map(\.spectralTint))
                 let commonTint: LayerSpectralTint? = uniqueTints.count == 1 ? uniqueTints.first : nil
                 HoverResetRow(
                     isModified: commonTint != .neutral,
-                    help: "Reset Shimmer Tint to Default",
+                    help: StudioLanguage.label("Reset Shimmer Tint to Default"),
                     onReset: { model.setSpectralTintForSelection(.neutral) }
                 ) {
                     Text("Shimmer Tint")
                         .font(Theme.label)
                         .foregroundStyle(.primary)
-                    HelpInfoIcon("Shifts diffraction color balance while keeping smooth 3D parallax.")
+                    HelpInfoIcon(StudioLanguage.label("Shifts diffraction color balance while keeping smooth 3D parallax."))
                     Spacer(minLength: 4)
                     Picker("Shimmer Tint", selection: Binding<LayerSpectralTint?>(
                         get: { commonTint },
@@ -226,7 +226,7 @@ struct DesignInspector: View {
                             Text("Mixed").tag(Optional<LayerSpectralTint>.none)
                         }
                         ForEach(LayerSpectralTint.allCases) { tint in
-                            Text(tint.label).tag(Optional(tint))
+                            Text(LocalizedStringKey(tint.label)).tag(Optional(tint))
                         }
                     }
                     .pickerStyle(.menu)
@@ -240,7 +240,7 @@ struct DesignInspector: View {
 
         Divider()
 
-        InspectorSection("Selected Layers") {
+        InspectorSection(StudioLanguage.text("Selected Layers")) {
             VStack(spacing: 4) {
                 ForEach(orderedSelection) { layer in
                     SelectedLayerCompactRow(
@@ -286,11 +286,11 @@ struct DesignInspector: View {
                 .font(.system(size: 14, weight: .semibold))
             InspectorIconButton(
                 symbol: layer.wrappedValue.isVisible ? "eye" : "eye.slash",
-                help: layer.wrappedValue.isVisible ? "Hide Layer" : "Show Layer"
+                help: layer.wrappedValue.isVisible ? StudioLanguage.label("Hide Layer") : StudioLanguage.label("Show Layer")
             ) {
                 model.toggleVisibility(layer.wrappedValue.id)
             }
-            InspectorIconButton(symbol: "trash", help: "Delete Layer (⌘⌫)") {
+            InspectorIconButton(symbol: "trash", help: StudioLanguage.label("Delete Layer (⌘⌫)")) {
                 model.deleteSelection()
             }
         }
@@ -300,26 +300,26 @@ struct DesignInspector: View {
         let isCover = layer.wrappedValue.kind != .curvedText3D && layer.wrappedValue.fillMode == .cover
         let actionsRow = HStack(spacing: 6) {
             InspectorActionButton(
-                title: "Duplicate",
+                title: StudioLanguage.text("Duplicate"),
                 symbol: "plus.square.on.square",
-                help: "Duplicate Layer (⌘D)"
+                help: StudioLanguage.label("Duplicate Layer (⌘D)")
             ) {
                 model.duplicateSelection()
             }
 
             if !isCover {
                 InspectorActionButton(
-                    title: "Mirror",
+                    title: StudioLanguage.text("Mirror"),
                     symbol: "arrow.left.and.right.righttriangle.left.righttriangle.right",
-                    help: "Mirror Layer (⌥⌘M)"
+                    help: StudioLanguage.label("Mirror Layer (⌥⌘M)")
                 ) {
                     model.mirrorSelection()
                 }
 
                 InspectorActionButton(
-                    title: "Snap",
+                    title: StudioLanguage.text("Snap"),
                     symbol: "scope",
-                    help: "Snap to Nearest Guide Ring (⌥⌘R)"
+                    help: StudioLanguage.label("Snap to Nearest Guide Ring (⌥⌘R)")
                 ) {
                     model.snapSelectionToRing()
                 }
@@ -340,7 +340,7 @@ struct DesignInspector: View {
                 get: { spec.wrappedValue.fontStyle ?? "" },
                 set: { spec.wrappedValue.fontStyle = $0.isEmpty ? nil : $0 }
             )
-            InspectorSection("Text") {
+            InspectorSection(StudioLanguage.text("Text")) {
                 TextField("Curved text", text: spec.text)
                     .textFieldStyle(.roundedBorder)
                     .focused($curvedTextFocused)
@@ -352,7 +352,7 @@ struct DesignInspector: View {
                     }
                 HoverResetRow(
                     isModified: spec.wrappedValue.fontFamily != "Helvetica Neue" || spec.wrappedValue.fontStyle != "Bold",
-                    help: "Reset Font to Default",
+                    help: StudioLanguage.label("Reset Font to Default"),
                     onReset: {
                         var next = spec.wrappedValue
                         next.fontFamily = "Helvetica Neue"
@@ -377,15 +377,15 @@ struct DesignInspector: View {
                                     style.wrappedValue = weight
                                 } label: {
                                     if style.wrappedValue == weight {
-                                        Label(weight, systemImage: "checkmark")
+                                        Label(StudioLanguage.fontWeight(weight), systemImage: "checkmark")
                                     } else {
-                                        Text(weight)
+                                        Text(StudioLanguage.fontWeight(weight))
                                     }
                                 }
                             }
                         } label: {
                             HStack(spacing: 4) {
-                                Text(style.wrappedValue.isEmpty ? "Regular" : style.wrappedValue)
+                                Text(style.wrappedValue.isEmpty ? StudioLanguage.label("Regular") : StudioLanguage.fontWeight(style.wrappedValue))
                                     .font(Theme.label)
                                     .foregroundStyle(.primary)
                                     .lineLimit(1)
@@ -410,20 +410,20 @@ struct DesignInspector: View {
                 }
                 HoverResetRow(
                     isModified: (layer.wrappedValue.textArc ?? .top) != .top,
-                    help: "Reset Arc Placement to Top",
+                    help: StudioLanguage.label("Reset Arc Placement to Top"),
                     onReset: { model.setTextArc(layer.wrappedValue.id, .top) }
                 ) {
                     SegmentedRow(
-                        title: "Arc Placement",
+                        title: StudioLanguage.text("Arc Placement"),
                         selection: Binding(
                             get: { layer.wrappedValue.textArc ?? .top },
                             set: { model.setTextArc(layer.wrappedValue.id, $0) }
                         ),
-                        options: TextArcPlacement.allCases.map { ($0, $0.label) }
+                        options: TextArcPlacement.allCases.map { ($0, StudioLanguage.label($0.label)) }
                     )
                 }
                 InstrumentSlider(
-                    label: "Font Size",
+                    label: StudioLanguage.text("Font Size"),
                     value: spec.fontSizeMm,
                     range: 2...12,
                     defaultValue: 5.0
@@ -434,15 +434,15 @@ struct DesignInspector: View {
             Divider()
         }
 
-        InspectorSection("Placement") {
+        InspectorSection(StudioLanguage.text("Placement")) {
             if layer.wrappedValue.kind != .curvedText3D && layer.wrappedValue.group == nil {
                 SegmentedRow(
-                    title: "Fill Mode",
+                    title: StudioLanguage.text("Fill Mode"),
                     selection: Binding(
                         get: { layer.wrappedValue.fillMode },
                         set: { model.setFillMode(layer.wrappedValue.id, $0) }
                     ),
-                    options: LayerFillMode.allCases.map { ($0, $0.label) }
+                    options: LayerFillMode.allCases.map { ($0, StudioLanguage.label($0.label)) }
                 )
             }
             if isCover {
@@ -469,7 +469,7 @@ struct DesignInspector: View {
                 )
                 .id(document)
                 InstrumentSlider(
-                    label: "Offset X",
+                    label: StudioLanguage.text("Offset X"),
                     value: layer.coverOffsetXMm,
                     range: DiscLayer.coverOffsetRange,
                     defaultValue: 0
@@ -477,7 +477,7 @@ struct DesignInspector: View {
                     String(format: "%+.1f mm", $0)
                 }
                 InstrumentSlider(
-                    label: "Offset Y",
+                    label: StudioLanguage.text("Offset Y"),
                     value: layer.coverOffsetYMm,
                     range: DiscLayer.coverOffsetRange,
                     defaultValue: 0
@@ -485,7 +485,7 @@ struct DesignInspector: View {
                     String(format: "%+.1f mm", $0)
                 }
                 InstrumentSlider(
-                    label: "Zoom",
+                    label: StudioLanguage.text("Zoom"),
                     value: layer.coverZoom,
                     range: DiscLayer.coverZoomRange,
                     defaultValue: 1.0
@@ -493,7 +493,7 @@ struct DesignInspector: View {
                     String(format: "%.2f×", $0)
                 }
                 InstrumentSlider(
-                    label: "Rotation",
+                    label: StudioLanguage.text("Rotation"),
                     value: layer.rotationDeg,
                     range: -180...180,
                     defaultValue: 0
@@ -502,7 +502,7 @@ struct DesignInspector: View {
                 }
             } else {
                 InstrumentSlider(
-                    label: "Ring Radius",
+                    label: StudioLanguage.text("Ring Radius"),
                     value: layer.radiusMm,
                     range: layer.wrappedValue.kind == .curvedText3D ? 26...56 : 20...58,
                     defaultValue: layer.wrappedValue.kind == .curvedText3D ? 50 : 41
@@ -510,7 +510,7 @@ struct DesignInspector: View {
                     String(format: "%.1f mm", $0)
                 }
                 InstrumentSlider(
-                    label: "Angle",
+                    label: StudioLanguage.text("Angle"),
                     value: layer.angleDeg,
                     range: 0...360,
                     defaultValue: 90
@@ -519,7 +519,7 @@ struct DesignInspector: View {
                 }
                 if layer.wrappedValue.kind != .curvedText3D {
                     InstrumentSlider(
-                        label: "Size",
+                        label: StudioLanguage.label("Size"),
                         value: layer.scale,
                         range: 2...48,
                         defaultValue: 9
@@ -527,7 +527,7 @@ struct DesignInspector: View {
                         String(format: "%.1f mm", $0)
                     }
                     InstrumentSlider(
-                        label: "Rotation",
+                        label: StudioLanguage.text("Rotation"),
                         value: layer.rotationDeg,
                         range: -180...180,
                         defaultValue: 0
@@ -540,7 +540,7 @@ struct DesignInspector: View {
 
         if model.project.renderStyle == .stereoParallax3D {
             Divider()
-            InspectorSection("3D Depth") {
+            InspectorSection(StudioLanguage.text("3D Depth")) {
                 if model.project.discFormat == .bdr25 && model.project.animation.mode == .static3D && layer.wrappedValue.kind == .model3D {
                     Button("Optimize depth for 3D") {
                         var fitted = model.project.fittingParallax(layer.wrappedValue)
@@ -551,20 +551,20 @@ struct DesignInspector: View {
                 }
                 if layer.wrappedValue.kind != .curvedText3D {
                     InstrumentSlider(
-                        label: "Depth Relief",
+                        label: StudioLanguage.text("Depth Relief"),
                         value: layer.depthScale,
                         range: DiscLayer.depthScaleRange,
-                        help: "Controls how tall the 3D surface rises off the disc.",
+                        help: StudioLanguage.label("Controls how tall the 3D surface rises off the disc."),
                         defaultValue: 1.0
                     ) {
                         String(format: "%.2f×", $0)
                     }
                 }
                 InstrumentSlider(
-                    label: "Float Depth",
+                    label: StudioLanguage.text("Float Depth"),
                     value: layer.zOffsetMm,
                     range: DiscLayer.zOffsetRange,
-                    help: "Moves the hologram forward in front of the disc (+) or recessed behind it (−).",
+                    help: StudioLanguage.label("Moves the hologram forward in front of the disc (+) or recessed behind it (−)."),
                     defaultValue: 0.0
                 ) {
                     String(format: "%+.1f mm", $0)
@@ -578,22 +578,22 @@ struct DesignInspector: View {
                             layer.wrappedValue = focused
                         }
                     }
-                    .help("Move the front of the model toward the disc surface. This can reduce colored edges on flat logos. The model stays just as thick.")
+                    .help(StudioLanguage.label("Move the front of the model toward the disc surface. This can reduce colored edges on flat logos. The model stays just as thick."))
                 }
                 if model.project.stereoViewPreset == .continuousFullBand8 {
                     HoverResetRow(
                         isModified: layer.wrappedValue.spectralTint != .neutral,
-                        help: "Reset Shimmer Tint to Default",
+                        help: StudioLanguage.label("Reset Shimmer Tint to Default"),
                         onReset: { layer.spectralTint.wrappedValue = .neutral }
                     ) {
                         Text("Shimmer Tint")
                             .font(Theme.label)
                             .foregroundStyle(.primary)
-                        HelpInfoIcon("Shifts diffraction color balance while keeping smooth 3D parallax.")
+                        HelpInfoIcon(StudioLanguage.label("Shifts diffraction color balance while keeping smooth 3D parallax."))
                         Spacer(minLength: 4)
                         Picker("Shimmer Tint", selection: layer.spectralTint) {
                             ForEach(LayerSpectralTint.allCases) { tint in
-                                Text(tint.label).tag(tint)
+                                Text(LocalizedStringKey(tint.label)).tag(tint)
                             }
                         }
                         .pickerStyle(.menu)
@@ -613,7 +613,7 @@ struct DesignInspector: View {
 
         Divider()
 
-        QuietDisclosure("Layer Details & Grating") {
+        QuietDisclosure(StudioLanguage.label("Layer Details & Grating")) {
             fineTune(layer)
             Divider()
             carrier(layer)
@@ -636,9 +636,9 @@ struct DesignInspector: View {
     private func symmetrySection(_ layer: Binding<DiscLayer>) -> some View {
         let current = layer.wrappedValue.symmetryMode
         InspectorSection(
-            "Symmetry",
+            StudioLanguage.label("Symmetry"),
             isModified: current != .none,
-            resetHelp: "Reset Symmetry to Off",
+            resetHelp: StudioLanguage.label("Reset Symmetry to Off"),
             onReset: { model.setSymmetryMode(layer.wrappedValue.id, .none) }
         ) {
             let grid = LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
@@ -676,17 +676,17 @@ struct DesignInspector: View {
                 )
                 HoverResetRow(
                     isModified: layer.wrappedValue.repeatCount != 6,
-                    help: "Reset \(current == .kaleidoscope ? "Folds" : "Copies") to Default",
+                    help: StudioLanguage.label("Reset {v1} to Default", "\(current == .kaleidoscope ? "Folds" : "Copies")"),
                     onReset: { model.setSymmetryCount(layer.wrappedValue.id, 6) }
                 ) {
                     Stepper(value: count, in: current.countRange) {
                         HStack {
-                            Text(current == .kaleidoscope ? "Folds" : "Copies")
+                            Text(current == .kaleidoscope ? StudioLanguage.label("Folds") : StudioLanguage.label("Copies"))
                                 .font(Theme.label)
                             Spacer()
                             Text(
                                 current == .kaleidoscope
-                                    ? "\(layer.wrappedValue.repeatCount) folds (\(layer.wrappedValue.symmetryInstances.count))"
+                                    ? StudioLanguage.label("{v1} folds ({v2})", "\(layer.wrappedValue.repeatCount)", "\(layer.wrappedValue.symmetryInstances.count)")
                                     : "×\(layer.wrappedValue.repeatCount)"
                             )
                             .font(Theme.readout)
@@ -698,10 +698,10 @@ struct DesignInspector: View {
             }
             if current != .none {
                 InstrumentSlider(
-                    label: "Spacing",
+                    label: StudioLanguage.text("Spacing"),
                     value: layer.symmetrySpacing,
                     range: current == .radial ? 0.15...1.0 : DiscLayer.symmetrySpacingRange,
-                    help: "Adjusts how close together or far apart symmetry copies sit.",
+                    help: StudioLanguage.label("Adjusts how close together or far apart symmetry copies sit."),
                     defaultValue: 1.0
                 ) {
                     String(format: "%.0f%%", $0 * 100)
@@ -721,38 +721,38 @@ struct DesignInspector: View {
                 }
             )
             InstrumentSlider(
-                label: "Tracking",
+                label: StudioLanguage.text("Tracking"),
                 value: spec.trackingEm,
                 range: -0.1...0.6,
-                help: "Adds or removes space between letters along the arc.",
+                help: StudioLanguage.label("Adds or removes space between letters along the arc."),
                 defaultValue: 0.08
             ) {
                 String(format: "%.2f em", $0)
             }
             InstrumentSlider(
-                label: "Curvature",
+                label: StudioLanguage.text("Curvature"),
                 value: layer.curveStrength,
                 range: 0...1,
-                help: "Bends flat text to follow the circular disc track.",
+                help: StudioLanguage.label("Bends flat text to follow the circular disc track."),
                 defaultValue: 1.0
             ) {
                 String(format: "%.0f%%", $0 * 100)
             }
             InstrumentSlider(
-                label: "Extrusion",
+                label: StudioLanguage.label("Extrusion"),
                 value: spec.extrusionDepthMm,
                 range: 0.2...6,
-                help: "Thickness of the carved 3D letters in millimeters.",
+                help: StudioLanguage.label("Thickness of the carved 3D letters in millimeters."),
                 defaultValue: 1.6
             ) {
                 String(format: "%.1f mm", $0)
             }
             if model.project.renderStyle != .stereoParallax3D {
                 InstrumentSlider(
-                    label: "Float Depth",
+                    label: StudioLanguage.text("Float Depth"),
                     value: layer.zOffsetMm,
                     range: DiscLayer.zOffsetRange,
-                    help: "Moves the hologram forward in front of the disc (+) or recessed behind it (−).",
+                    help: StudioLanguage.label("Moves the hologram forward in front of the disc (+) or recessed behind it (−)."),
                     defaultValue: 0.0
                 ) {
                     String(format: "%+.1f mm", $0)
@@ -760,7 +760,7 @@ struct DesignInspector: View {
             }
             HoverResetRow(
                 isModified: !autoSpan.wrappedValue,
-                help: "Reset to Auto Arc Span",
+                help: StudioLanguage.label("Reset to Auto Arc Span"),
                 onReset: { autoSpan.wrappedValue = true }
             ) {
                 Toggle("Auto Arc Span", isOn: autoSpan)
@@ -771,10 +771,10 @@ struct DesignInspector: View {
             if !autoSpan.wrappedValue {
                 let autoDeg = min(340, max(20, CurvedText3D.autoArcSpanDeg(spec.wrappedValue, radiusMm: layer.wrappedValue.radiusMm)))
                 InstrumentSlider(
-                    label: "Arc Span",
+                    label: StudioLanguage.text("Arc Span"),
                     value: Binding(get: { spec.wrappedValue.arcSpanDeg ?? 120 }, set: { spec.wrappedValue.arcSpanDeg = $0 }),
                     range: 20...340,
-                    help: "Angular width of the curved text around the disc.",
+                    help: StudioLanguage.label("Angular width of the curved text around the disc."),
                     defaultValue: autoDeg
                 ) {
                     String(format: "%.0f°", $0)
@@ -783,19 +783,19 @@ struct DesignInspector: View {
         } else {
             if model.project.renderStyle != .stereoParallax3D {
                 InstrumentSlider(
-                    label: "Depth Relief",
+                    label: StudioLanguage.text("Depth Relief"),
                     value: layer.depthScale,
                     range: DiscLayer.depthScaleRange,
-                    help: "Controls how tall the 3D surface rises off the disc.",
+                    help: StudioLanguage.label("Controls how tall the 3D surface rises off the disc."),
                     defaultValue: 1.0
                 ) {
                     String(format: "%.2f×", $0)
                 }
                 InstrumentSlider(
-                    label: "Float Depth",
+                    label: StudioLanguage.text("Float Depth"),
                     value: layer.zOffsetMm,
                     range: DiscLayer.zOffsetRange,
-                    help: "Moves the hologram forward in front of the disc (+) or recessed behind it (−).",
+                    help: StudioLanguage.label("Moves the hologram forward in front of the disc (+) or recessed behind it (−)."),
                     defaultValue: 0.0
                 ) {
                     String(format: "%+.1f mm", $0)
@@ -803,28 +803,28 @@ struct DesignInspector: View {
             }
             if layer.wrappedValue.kind == .model3D {
                 InstrumentSlider(
-                    label: "3D Yaw",
+                    label: StudioLanguage.text("3D Yaw"),
                     value: layer.yaw3DDeg,
                     range: -180...180,
-                    help: "Rotates the 3D model left or right around its vertical axis.",
+                    help: StudioLanguage.label("Rotates the 3D model left or right around its vertical axis."),
                     defaultValue: 0.0
                 ) {
                     String(format: "%.0f°", $0)
                 }
                 InstrumentSlider(
-                    label: "3D Pitch",
+                    label: StudioLanguage.text("3D Pitch"),
                     value: layer.pitch3DDeg,
                     range: -90...90,
-                    help: "Tilts the 3D model forward or backward.",
+                    help: StudioLanguage.label("Tilts the 3D model forward or backward."),
                     defaultValue: 0.0
                 ) {
                     String(format: "%.0f°", $0)
                 }
                 InstrumentSlider(
-                    label: "3D Roll",
+                    label: StudioLanguage.text("3D Roll"),
                     value: layer.roll3DDeg,
                     range: -180...180,
-                    help: "Rotates the 3D model clockwise or counterclockwise.",
+                    help: StudioLanguage.label("Rotates the 3D model clockwise or counterclockwise."),
                     defaultValue: 0.0
                 ) {
                     String(format: "%.0f°", $0)
@@ -844,22 +844,22 @@ struct DesignInspector: View {
             if layer.wrappedValue.fillMode == .ring {
                 HoverResetRow(
                     isModified: layer.wrappedValue.curveAroundDisc,
-                    help: "Reset Curve Around Disc to Default",
+                    help: StudioLanguage.label("Reset Curve Around Disc to Default"),
                     onReset: { layer.curveAroundDisc.wrappedValue = false }
                 ) {
                     Toggle("Curve Around Disc", isOn: layer.curveAroundDisc)
                         .toggleStyle(.switch)
                         .controlSize(.mini)
                         .font(Theme.label)
-                    HelpInfoIcon("Wraps a ring layer along the circular track instead of keeping it flat.")
+                    HelpInfoIcon(StudioLanguage.label("Wraps a ring layer along the circular track instead of keeping it flat."))
                     Spacer(minLength: 0)
                 }
                 if layer.wrappedValue.curveAroundDisc {
                     InstrumentSlider(
-                        label: "Curvature",
+                        label: StudioLanguage.text("Curvature"),
                         value: layer.curveStrength,
                         range: 0...1,
-                        help: "How strongly the layer bends along the circular disc track.",
+                        help: StudioLanguage.label("How strongly the layer bends along the circular disc track."),
                         defaultValue: 1.0
                     ) {
                         String(format: "%.0f%%", $0 * 100)
@@ -868,32 +868,32 @@ struct DesignInspector: View {
             }
             if let relief = relief(layer) {
                 InstrumentSlider(
-                    label: "Relief Threshold",
+                    label: StudioLanguage.text("Relief Threshold"),
                     value: relief.threshold,
                     range: 0.05...0.95,
-                    help: "Brightness cutoff separating foreground artwork from the background.",
+                    help: StudioLanguage.label("Brightness cutoff separating foreground artwork from the background."),
                     defaultValue: 0.5
                 ) {
                     String(format: "%.2f", $0)
                 }
                 InstrumentSlider(
-                    label: "Relief Height",
+                    label: StudioLanguage.text("Relief Height"),
                     value: relief.reliefHeight,
                     range: 0.02...0.8,
-                    help: "Maximum embossed height of the 2D artwork relief.",
+                    help: StudioLanguage.label("Maximum embossed height of the 2D artwork relief."),
                     defaultValue: 0.22
                 ) {
                     String(format: "%.2f", $0)
                 }
                 HoverResetRow(
                     isModified: relief.wrappedValue.invert,
-                    help: "Reset Invert Polarity to Default",
+                    help: StudioLanguage.label("Reset Invert Polarity to Default"),
                     onReset: { relief.invert.wrappedValue = false }
                 ) {
                     Toggle("Invert Polarity", isOn: relief.invert)
                         .toggleStyle(.checkbox)
                         .font(Theme.label)
-                    HelpInfoIcon("Swaps dark and bright areas so dark shapes rise instead of bright ones.")
+                    HelpInfoIcon(StudioLanguage.label("Swaps dark and bright areas so dark shapes rise instead of bright ones."))
                     Spacer(minLength: 0)
                 }
             }
@@ -905,11 +905,11 @@ struct DesignInspector: View {
         if model.project.renderStyle == .stereoParallax3D {
             VStack(alignment: .leading, spacing: 6) {
                 if let preset = model.project.stereoViewPreset {
-                    Readout(label: "Carriers", value: preset.carrierSummary)
-                    Readout(label: "Dark Field", value: "\(preset.darkFieldSummary) (auto)")
+                    Readout(label: StudioLanguage.label("Carriers"), value: preset.carrierSummary)
+                    Readout(label: StudioLanguage.text("Dark Field"), value: "\(preset.darkFieldSummary) (auto)")
                 } else {
-                    Readout(label: "Carriers", value: "Legacy 5-View FISTA")
-                    Readout(label: "Dark Field", value: "TIR dark filler")
+                    Readout(label: StudioLanguage.label("Carriers"), value: StudioLanguage.label("Legacy 5-View FISTA"))
+                    Readout(label: StudioLanguage.text("Dark Field"), value: StudioLanguage.label("TIR dark filler"))
                 }
                 Text("Per-layer grating periods are tuned automatically in 3D Stereo mode.")
                     .font(Theme.caption)
@@ -921,18 +921,18 @@ struct DesignInspector: View {
             let lobes = lobeGeometry(lightElevationDeg: model.project.lightElevationDeg, periodUm: cell.carrier.periodUm)
             VStack(alignment: .leading, spacing: 6) {
                 InstrumentSlider(
-                    label: "Carrier Period",
+                    label: StudioLanguage.label("Carrier Period"),
                     value: layer.carrierPeriodUm,
                     range: 0.5...1.4,
-                    help: "Micro-grating spacing (µm) that sets rainbow angle and color spread.",
+                    help: StudioLanguage.label("Micro-grating spacing (µm) that sets rainbow angle and color spread."),
                     defaultValue: 1.19
                 ) {
                     String(format: "%.3f µm", $0)
                 }
-                Readout(label: "Q Carrier", value: "\(cell.carrier.label) · \(String(format: "%.4f µm", cell.carrier.periodUm))")
-                Readout(label: "Dark Filler", value: cell.filler.label)
-                Readout(label: "+1 Order", value: lobes.plusOneDeg.map { String(format: "%.1f°", $0) } ?? "TIR trapped")
-                Readout(label: "±1 Separation", value: lobes.twinSeparationDeg.map { String(format: "%.1f°", $0) } ?? "—")
+                Readout(label: StudioLanguage.label("Q Carrier"), value: "\(cell.carrier.label) · \(String(format: "%.4f µm", cell.carrier.periodUm))")
+                Readout(label: StudioLanguage.label("Dark Filler"), value: cell.filler.label)
+                Readout(label: StudioLanguage.label("+1 Order"), value: lobes.plusOneDeg.map { String(format: "%.1f°", $0) } ?? StudioLanguage.label("TIR trapped"))
+                Readout(label: StudioLanguage.label("±1 Separation"), value: lobes.twinSeparationDeg.map { String(format: "%.1f°", $0) } ?? "—")
             }
         }
     }
@@ -942,12 +942,12 @@ struct DesignInspector: View {
     private var discSettingsView: some View {
         let style = model.project.renderStyle
         return VStack(alignment: .leading, spacing: 20) {
-            InspectorSection("Disc") {
+            InspectorSection(StudioLanguage.text("Disc")) {
                 TextField("Disc title", text: $model.project.title)
                     .textFieldStyle(.roundedBorder)
 
                 HStack(spacing: 12) {
-                    Label("\(model.project.layers.count) layer\(model.project.layers.count == 1 ? "" : "s")",
+                    Label(StudioLanguage.label(model.project.layers.count == 1 ? "{v1} layer" : "{v1} layers", "\(model.project.layers.count)"),
                           systemImage: "square.3.layers.3d")
                     if model.project.mediaBytes > 0 {
                         Label(formatBytes(model.project.mediaBytes), systemImage: "folder")
@@ -960,13 +960,13 @@ struct DesignInspector: View {
             Divider()
 
             InspectorSection(
-                "Disc Style",
+                StudioLanguage.label("Disc Style"),
                 isModified: model.project.renderStyle != .sculpted3D,
-                resetHelp: "Reset Disc Style to Default",
+                resetHelp: StudioLanguage.label("Reset Disc Style to Default"),
                 onReset: { model.setRenderStyle(.sculpted3D) }
             ) {
                 SegmentedRow(
-                    title: "Disc Style",
+                    title: StudioLanguage.text("Disc Style"),
                     selection: Binding(
                         get: { model.project.renderStyle },
                         set: { model.setRenderStyle($0) }
@@ -998,7 +998,7 @@ struct DesignInspector: View {
 
             Divider()
 
-            InspectorSection("Multi-Disc Wall", help: "Tile one hologram across an N×M grid of 120 mm discs (up to 12×12 = 144 discs) for gallery framing.") {
+            InspectorSection(StudioLanguage.text("Multi-Disc Wall"), help: StudioLanguage.label("Tile one hologram across an N×M grid of 120 mm discs (up to 12×12 = 144 discs) for gallery framing.")) {
                 Toggle("Tile Across Multiple Discs", isOn: Binding(
                     get: { model.project.tileGrid?.enabled == true },
                     set: { on in
@@ -1035,7 +1035,7 @@ struct DesignInspector: View {
                     }
 
                     InstrumentSlider(
-                        label: "Columns",
+                        label: StudioLanguage.text("Columns"),
                         value: Binding(
                             get: { Double(tg.cols) },
                             set: { v in model.updateTileGrid { $0.cols = Int(v.rounded()) } }
@@ -1046,7 +1046,7 @@ struct DesignInspector: View {
                     ) { "\(Int($0.rounded()))" }
 
                     InstrumentSlider(
-                        label: "Rows",
+                        label: StudioLanguage.text("Rows"),
                         value: Binding(
                             get: { Double(tg.rows) },
                             set: { v in model.updateTileGrid { $0.rows = Int(v.rounded()) } }
@@ -1057,7 +1057,7 @@ struct DesignInspector: View {
                     ) { "\(Int($0.rounded()))" }
 
                     InstrumentSlider(
-                        label: "Disc Gap",
+                        label: StudioLanguage.text("Disc Gap"),
                         value: Binding(
                             get: { tg.gapMm },
                             set: { v in model.updateTileGrid { $0.gapMm = v } }
@@ -1072,7 +1072,7 @@ struct DesignInspector: View {
                         set: { val in model.updateTileGrid { $0.registrationMarks = val } }
                     )) {
                         ForEach(TileRegistrationPlacement.allCases) { p in
-                            Text(p.label).tag(p)
+                            Text(StudioLanguage.label(p.label)).tag(p)
                         }
                     }
                     .controlSize(.small)
@@ -1086,7 +1086,7 @@ struct DesignInspector: View {
 
                     if tg.spotlightConvergence {
                         InstrumentSlider(
-                            label: "Spotlight Distance",
+                            label: StudioLanguage.text("Spotlight Distance"),
                             value: Binding(
                                 get: { tg.spotlightDistanceMm },
                                 set: { v in model.updateTileGrid { $0.spotlightDistanceMm = v } }
@@ -1102,7 +1102,7 @@ struct DesignInspector: View {
                                     wm.wallWidthMm / 10, wm.wallHeightMm / 10,
                                     wm.wallWidthMm / 25.4, wm.wallHeightMm / 25.4))
                             .font(.system(size: 11.5, weight: .semibold))
-                        Text("\(activeCount) active / \(wm.totalTiles) discs (\(burnedCount) burned) · Tile \(TileWall.label(col: tg.activeCol, row: tg.activeRow))")
+                        Text(StudioLanguage.label("{v1} active / {v2} discs ({v3} burned) · Tile {v4}", "\(activeCount)", "\(wm.totalTiles)", "\(burnedCount)", "\(TileWall.label(col: tg.activeCol, row: tg.activeRow))"))
                             .font(Theme.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -1112,8 +1112,8 @@ struct DesignInspector: View {
 
                     HStack(spacing: 6) {
                         Button(model.wallViewMode == .wall
-                               ? "Inspect Tile \(TileWall.label(col: tg.activeCol, row: tg.activeRow))"
-                               : "Show Full Wall") {
+                               ? StudioLanguage.label("Inspect Tile {v1}", "\(TileWall.label(col: tg.activeCol, row: tg.activeRow))")
+                               : StudioLanguage.label("Show Full Wall")) {
                             model.wallViewMode = model.wallViewMode == .wall ? .tile : .wall
                         }
                         .buttonStyle(.bordered)
@@ -1130,7 +1130,7 @@ struct DesignInspector: View {
 
             Divider()
 
-            InspectorSection("Reference Photo", help: "Overlays a translucent tracing guide on the disc. Never burned onto the hologram.") {
+            InspectorSection(StudioLanguage.text("Reference Photo"), help: StudioLanguage.label("Overlays a translucent tracing guide on the disc. Never burned onto the hologram.")) {
                 if let guideImage = model.referenceGuideImage {
                     HStack(spacing: 8) {
                         Image(nsImage: guideImage)
@@ -1144,7 +1144,7 @@ struct DesignInspector: View {
                             )
 
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(model.referenceGuideName ?? "Reference Photo")
+                            Text(model.referenceGuideName ?? StudioLanguage.label("Reference Photo"))
                                 .font(.system(size: 12, weight: .medium))
                                 .foregroundStyle(.primary)
                                 .lineLimit(1)
@@ -1158,13 +1158,13 @@ struct DesignInspector: View {
 
                         InspectorIconButton(
                             symbol: model.showReferenceGuide ? "eye" : "eye.slash",
-                            help: model.showReferenceGuide ? "Hide Reference Photo" : "Show Reference Photo"
+                            help: model.showReferenceGuide ? StudioLanguage.label("Hide Reference Photo") : StudioLanguage.label("Show Reference Photo")
                         ) {
                             HapticManager.shared.detent()
                             model.showReferenceGuide.toggle()
                         }
 
-                        InspectorIconButton(symbol: "xmark", help: "Remove Reference Photo") {
+                        InspectorIconButton(symbol: "xmark", help: StudioLanguage.label("Remove Reference Photo")) {
                             model.clearReferenceGuidePhoto()
                         }
                     }
@@ -1173,7 +1173,7 @@ struct DesignInspector: View {
                     .studioGroupSurface(cornerRadius: 8)
 
                     InstrumentSlider(
-                        label: "Opacity",
+                        label: StudioLanguage.label("Opacity"),
                         value: $model.referenceGuideOpacity,
                         range: 0.05...1.0,
                         defaultValue: 0.42,
@@ -1181,7 +1181,7 @@ struct DesignInspector: View {
                     )
 
                     InstrumentSlider(
-                        label: "Rotation",
+                        label: StudioLanguage.text("Rotation"),
                         value: $model.referenceGuideRotationDeg,
                         range: -180...180,
                         defaultValue: 0,
@@ -1249,25 +1249,25 @@ struct DesignInspector: View {
         let map = model.project.radialMap()
         let showViews = style != .stereoParallax3D && model.project.animation.mode != .tiltFlipbook
 
-        return QuietDisclosure("Optical Physics & Calibration") {
+        return QuietDisclosure(StudioLanguage.label("Optical Physics & Calibration")) {
             if style == .stereoParallax3D {
                 FieldGroup(
-                    "Stereo Carrier Preset",
-                    help: "Chooses how many viewing angles and grating carriers encode the 3D depth.",
+                    StudioLanguage.label("Stereo Carrier Preset"),
+                    help: StudioLanguage.label("Chooses how many viewing angles and grating carriers encode the 3D depth."),
                     isModified: activePreset != .continuousFullBand8,
                     onReset: { model.setStereoViewPreset(.continuousFullBand8) }
                 ) {
                     SegmentedRow<StereoViewPreset?>(
-                        title: "Stereo Carrier Preset",
+                        title: StudioLanguage.text("Stereo Carrier Preset"),
                         selection: Binding(
                             get: { activePreset },
                             set: { if let preset = $0 { model.setStereoViewPreset(preset) } }
                         ),
                         options: StereoViewPreset.allCases.map { preset in
                             let short: String = switch preset {
-                            case .continuousFullBand8: "Smooth 8"
-                            case .ultraBrightPair: "2-View"
-                            case .balancedStereo4: "4-View"
+                            case .continuousFullBand8: StudioLanguage.label("Smooth 8")
+                            case .ultraBrightPair: StudioLanguage.label("2-View")
+                            case .balancedStereo4: StudioLanguage.label("4-View")
                             case .narrowband8: "532 nm"
                             }
                             return (preset, short)
@@ -1276,13 +1276,13 @@ struct DesignInspector: View {
                 }
 
                 FieldGroup(
-                    "Stereo Projection",
-                    help: "Sets how 3D parallax aligns across the disc as you tilt or rotate it.",
+                    StudioLanguage.label("Stereo Projection"),
+                    help: StudioLanguage.label("Sets how 3D parallax aligns across the disc as you tilt or rotate it."),
                     isModified: projectionChoice != .uprightTopArc,
                     onReset: { model.setStereoProjectionMode(.uprightTopArc) }
                 ) {
                     SegmentedRow(
-                        title: "Stereo Projection",
+                        title: StudioLanguage.text("Stereo Projection"),
                         selection: Binding(
                             get: { projectionChoice },
                             set: { model.setStereoProjectionMode($0.mode(sectorCount: sectorCount)) }
@@ -1294,20 +1294,20 @@ struct DesignInspector: View {
                 }
 
                 if let preset = activePreset {
-                    Readout(label: "Carriers", value: "\(preset.carrierSummary) · \(preset.darkFieldSummary)")
+                    Readout(label: StudioLanguage.label("Carriers"), value: "\(preset.carrierSummary) · \(preset.darkFieldSummary)")
                 } else {
-                    Readout(label: "Carriers", value: "Legacy 5-View 1-7PP")
+                    Readout(label: StudioLanguage.label("Carriers"), value: StudioLanguage.label("Legacy 5-View 1-7PP"))
                 }
                 Divider()
             }
 
             if showViews {
                 InstrumentSlider(
-                    label: "Parallax Views",
+                    label: StudioLanguage.text("Parallax Views"),
                     value: viewsBinding,
                     range: 8...36,
                     step: 1,
-                    help: "Number of perspective angles baked into the hologram across the disc.",
+                    help: StudioLanguage.label("Number of perspective angles baked into the hologram across the disc."),
                     defaultValue: 16
                 ) {
                     "\(Int($0))"
@@ -1315,19 +1315,19 @@ struct DesignInspector: View {
             }
 
             InstrumentSlider(
-                label: "Light Elevation",
+                label: StudioLanguage.text("Light Elevation"),
                 value: elevation,
                 range: 5...85,
-                help: "Vertical angle of the viewing lamp above the disc surface.",
+                help: StudioLanguage.label("Vertical angle of the viewing lamp above the disc surface."),
                 defaultValue: 35
             ) {
                 String(format: "%.0f°", $0)
             }
             InstrumentSlider(
-                label: "Light Azimuth",
+                label: StudioLanguage.text("Light Azimuth"),
                 value: azimuth,
                 range: 0...360,
-                help: "Compass direction of the viewing lamp around the disc.",
+                help: StudioLanguage.label("Compass direction of the viewing lamp around the disc."),
                 defaultValue: 225
             ) {
                 String(format: "%.0f°", $0)
@@ -1335,7 +1335,7 @@ struct DesignInspector: View {
 
             HoverResetRow(
                 isModified: model.render.twinOrders || model.render.dvdGlare,
-                help: "Reset Optical Toggles to Default",
+                help: StudioLanguage.label("Reset Optical Toggles to Default"),
                 onReset: {
                     model.render.twinOrders = false
                     model.render.dvdGlare = false
@@ -1344,12 +1344,12 @@ struct DesignInspector: View {
                 HStack(spacing: 10) {
                     HStack(spacing: 3) {
                         Toggle("Twin ±1 Orders", isOn: $model.render.twinOrders).toggleStyle(.checkbox)
-                        HelpInfoIcon("Simulates both +1 and −1 diffraction reflections seen under a bright lamp.")
+                        HelpInfoIcon(StudioLanguage.label("Simulates both +1 and −1 diffraction reflections seen under a bright lamp."))
                     }
                     .helpHoverContainer()
                     HStack(spacing: 3) {
                         Toggle("DVD Glare", isOn: $model.render.dvdGlare).toggleStyle(.checkbox)
-                        HelpInfoIcon("Simulates subtle surface reflection off the polycarbonate disc layer.")
+                        HelpInfoIcon(StudioLanguage.label("Simulates subtle surface reflection off the polycarbonate disc layer."))
                     }
                     .helpHoverContainer()
                 }
@@ -1360,8 +1360,8 @@ struct DesignInspector: View {
             Divider()
 
             FieldGroup(
-                "Media Stock & Spiral Shear",
-                help: "Compensates for track pitch and spiral twist on your BD-R brand.",
+                StudioLanguage.label("Media Stock & Spiral Shear"),
+                help: StudioLanguage.label("Compensates for track pitch and spiral twist on your BD-R brand."),
                 isModified: model.project.mediaPreset != .verbatimHTL,
                 onReset: { model.setMediaPreset(.verbatimHTL) }
             ) {
@@ -1377,11 +1377,11 @@ struct DesignInspector: View {
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     InstrumentSlider(
-                        label: "Spiral Shear Trim",
+                        label: StudioLanguage.text("Spiral Shear Trim"),
                         value: shearBinding,
                         range: -45...45,
                         step: 1,
-                        help: "Fine rotational trim to straighten vertical hologram lines on burned discs.",
+                        help: StudioLanguage.label("Fine rotational trim to straighten vertical hologram lines on burned discs."),
                         defaultValue: 0
                     ) {
                         let v = Int($0.rounded())
@@ -1393,15 +1393,15 @@ struct DesignInspector: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 5) {
-                Readout(label: "TIR Dark-Field", value: String(format: "%.1f%%", model.field.darkFieldRatio * 100))
-                Readout(label: "Active Radii", value: String(format: "%.0f–%.0f mm", model.field.rMinMm, model.field.rMaxMm))
-                Readout(label: "Clusters", value: "\(map.totalClusters) · \(formatBytes(Int64(map.totalClusters) * 65536))")
+                Readout(label: StudioLanguage.label("TIR Dark-Field"), value: String(format: "%.1f%%", model.field.darkFieldRatio * 100))
+                Readout(label: StudioLanguage.label("Active Radii"), value: String(format: "%.0f–%.0f mm", model.field.rMinMm, model.field.rMaxMm))
+                Readout(label: StudioLanguage.label("Clusters"), value: "\(map.totalClusters) · \(formatBytes(Int64(map.totalClusters) * 65536))")
                 Readout(
-                    label: "Hologram Band",
+                    label: StudioLanguage.label("Hologram Band"),
                     value: String(format: "%.1f–%.1f mm", map.hologramRadiusMm.lowerBound, map.hologramRadiusMm.upperBound)
                 )
                 Readout(label: "PSN / LBA 0", value: String(format: "0x%08X", BD.firstLayer0PSN))
-                Readout(label: "Track Pitch", value: String(format: "%.3f µm", BD.trackPitchUm))
+                Readout(label: StudioLanguage.label("Track Pitch"), value: String(format: "%.3f µm", BD.trackPitchUm))
             }
 
             RadialDiscMapView(map: map, compact: true)
@@ -1454,18 +1454,18 @@ struct AnimateInspector: View {
     var body: some View {
         let anim = $model.discAnimation
         InspectorSection(
-            "Motion",
+            StudioLanguage.label("Motion"),
             isModified: model.project.animation.mode != .static3D,
-            resetHelp: "Turn Motion Off",
+            resetHelp: StudioLanguage.label("Turn Motion Off"),
             onReset: {
                 model.checkpoint()
                 model.project.animation.mode = .static3D
             }
         ) {
             SegmentedRow(
-                title: "Motion Mode",
+                title: StudioLanguage.text("Motion Mode"),
                 selection: anim.mode,
-                options: DiscAnimationMode.allCases.map { ($0, $0.label) },
+                options: DiscAnimationMode.allCases.map { ($0, StudioLanguage.label($0.label)) },
                 equalWidth: true
             )
             Text(modeCaption)
@@ -1475,7 +1475,7 @@ struct AnimateInspector: View {
 
             if model.project.renderStyle == .stereoParallax3D && model.project.animation.mode != .static3D {
                 NativeBanner(
-                    text: "Motion overrides straight-on 3D Stereo. Switch back to Off for binocular depth.",
+                    text: StudioLanguage.label("Motion overrides straight-on 3D Stereo. Switch back to Off for binocular depth."),
                     symbol: "info.circle.fill",
                     tone: .warn
                 )
@@ -1485,9 +1485,9 @@ struct AnimateInspector: View {
         if model.project.animation.mode != .static3D {
             Divider()
             InspectorSection(
-                "Style",
+                StudioLanguage.label("Style"),
                 isModified: model.project.animation.preset != .spin,
-                resetHelp: "Reset Motion Style to Default",
+                resetHelp: StudioLanguage.label("Reset Motion Style to Default"),
                 onReset: {
                     model.checkpoint()
                     model.project.animation.preset = .spin
@@ -1495,7 +1495,7 @@ struct AnimateInspector: View {
             ) {
                 if let book = model.project.animation.flipbook {
                     HStack {
-                        StatusPill(text: "\(book.name) · \(book.frames.count) frames", symbol: "film", tone: .accent)
+                        StatusPill(text: StudioLanguage.label("{v1} · {v2} frames", "\(book.name)", "\(book.frames.count)"), symbol: "film", tone: .accent)
                         Spacer()
                         Button("Clear") { model.clearFlipbook() }
                             .controlSize(.small)
@@ -1515,7 +1515,7 @@ struct AnimateInspector: View {
                     }
                     HoverResetRow(
                         isModified: model.project.animation.frameCount != 4,
-                        help: "Reset Frames to Default",
+                        help: StudioLanguage.label("Reset Frames to Default"),
                         onReset: {
                             model.checkpoint()
                             model.project.animation.frameCount = 4
@@ -1543,18 +1543,18 @@ struct AnimateInspector: View {
 
         if model.project.animation.mode == .tiltFlipbook {
             Divider()
-            InspectorSection("Frame Clarity") { clarity }
+            InspectorSection(StudioLanguage.text("Frame Clarity")) { clarity }
         }
 
         Divider()
-        QuietDisclosure("Optical Solver Details") { technical }
+        QuietDisclosure(StudioLanguage.label("Optical Solver Details")) { technical }
     }
 
     private var modeCaption: String {
         switch model.project.animation.mode {
-        case .static3D: "No animation — renders as a static 3D hologram with normal depth parallax."
-        case .tiltFlipbook: "Frames play left to right as you tilt the disc between −25° and +25° under one light."
-        case .turntable: "Keyframes are laid around the clock face and replay as the disc spins."
+        case .static3D: StudioLanguage.label("No animation — renders as a static 3D hologram with normal depth parallax.")
+        case .tiltFlipbook: StudioLanguage.label("Frames play left to right as you tilt the disc between −25° and +25° under one light.")
+        case .turntable: StudioLanguage.label("Keyframes are laid around the clock face and replay as the disc spins.")
         }
     }
 
@@ -1576,12 +1576,12 @@ struct AnimateInspector: View {
             ProgressView().controlSize(.small)
         }
         let clean = model.cleanFrames[light] ?? light.cleanFrames.upperBound
-        Text("\(light.label): clean up to \(clean) frames. " + advice(light))
+        Text(StudioLanguage.label("{v1}: clean up to {v2} frames. ", "\(light.label)", "\(clean)") + advice(light))
             .font(Theme.caption)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         if model.project.animation.resolvedFrameCount > clean {
-            Button("Use \(clean) Frames") {
+            Button(StudioLanguage.label("Use {v1} Frames", "\(clean)")) {
                 model.checkpoint()
                 model.project.animation.frameCount = clean
             }
@@ -1592,23 +1592,23 @@ struct AnimateInspector: View {
 
     private func advice(_ light: Illuminant) -> String {
         switch light {
-        case .whiteFlashlight: "Broadband light illuminates each grating over a wide angle, so frames blend past ~6."
-        case .phoneLED: "Phone LED phosphor peaks sharpen frame transitions slightly over plain white light."
-        case .narrowband532: "A narrowband green source isolates each grating sharply, keeping 12–16 frames crisp."
+        case .whiteFlashlight: StudioLanguage.label("Broadband light illuminates each grating over a wide angle, so frames blend past ~6.")
+        case .phoneLED: StudioLanguage.label("Phone LED phosphor peaks sharpen frame transitions slightly over plain white light.")
+        case .narrowband532: StudioLanguage.label("A narrowband green source isolates each grating sharply, keeping 12–16 frames crisp.")
         }
     }
 
     @ViewBuilder private var technical: some View {
         let book = GratingCodebook.bdr
-        Readout(label: "Codebook", value: "1-7PP 4T–16T · \(book.entries.count) gratings")
-        Readout(label: "Periods", value: String(format: "%.3f–%.3f µm", book.periodRangeUm.lowerBound, book.periodRangeUm.upperBound))
-        Readout(label: "Tilt Poses", value: "\(TiltResponseModel.poseCount) · −25°…+25°")
-        Readout(label: "Lamp Offset", value: String(format: "%.0f°", TiltResponseModel.lampOffsetDeg))
-        Readout(label: "Solver", value: "FISTA · w ≥ 0, Σw ≤ 1")
-        Readout(label: "Band-Limit", value: "Zwicker Gaussian")
+        Readout(label: StudioLanguage.label("Codebook"), value: StudioLanguage.label("1-7PP 4T–16T · {v1} gratings", "\(book.entries.count)"))
+        Readout(label: StudioLanguage.label("Periods"), value: String(format: "%.3f–%.3f µm", book.periodRangeUm.lowerBound, book.periodRangeUm.upperBound))
+        Readout(label: StudioLanguage.label("Tilt Poses"), value: "\(TiltResponseModel.poseCount) · −25°…+25°")
+        Readout(label: StudioLanguage.label("Lamp Offset"), value: String(format: "%.0f°", TiltResponseModel.lampOffsetDeg))
+        Readout(label: StudioLanguage.label("Solver"), value: StudioLanguage.label("FISTA · w ≥ 0, Σw ≤ 1"))
+        Readout(label: StudioLanguage.label("Band-Limit"), value: StudioLanguage.label("Zwicker Gaussian"))
         if let anim = model.field.animation {
-            Readout(label: "Patterns Solved", value: "\(anim.patternWeights.count - 1)")
-            Readout(label: "Brightness", value: String(format: "%.0f%%", anim.separation.brightness * 100))
+            Readout(label: StudioLanguage.label("Patterns Solved"), value: "\(anim.patternWeights.count - 1)")
+            Readout(label: StudioLanguage.label("Brightness"), value: String(format: "%.0f%%", anim.separation.brightness * 100))
         }
     }
 }
@@ -1624,7 +1624,7 @@ struct MixtapeInspector: View {
         let account = model.account
         let studio = model.mixtape
 
-        InspectorSection("Disc Files") {
+        InspectorSection(StudioLanguage.text("Disc Files")) {
             HStack {
                 Label(
                     "\(model.project.mediaFiles.count) file\(model.project.mediaFiles.count == 1 ? "" : "s") · \(formatBytes(model.project.mediaBytes))",
@@ -1660,7 +1660,7 @@ struct MixtapeInspector: View {
                                     .foregroundStyle(.secondary)
                             }
                             Spacer(minLength: 4)
-                            InspectorIconButton(symbol: "xmark", help: "Remove \(file.discPath)") {
+                            InspectorIconButton(symbol: "xmark", help: StudioLanguage.label("Remove {v1}", "\(file.discPath)")) {
                                 model.removeMedia(file.id)
                             }
                         }
@@ -1725,12 +1725,12 @@ struct MixtapeInspector: View {
                 .padding(8)
                 .frame(height: 76)
                 .studioGroupSurface(cornerRadius: 8)
-                .accessibilityLabel("Mixtape prompt")
+                .accessibilityLabel(StudioLanguage.label("Mixtape prompt"))
 
             Button { studio.curate(account: account, subscriptions: model.subscriptions) } label: {
                 HStack(spacing: 6) {
                     if studio.busy { ProgressView().controlSize(.small) }
-                    Text(studio.busy ? "Curating… \(studio.streamedCharacters) chars" : "Curate Mixtape")
+                    Text(studio.busy ? StudioLanguage.label("Curating… {v1} chars", "\(studio.streamedCharacters)") : StudioLanguage.label("Curate Mixtape"))
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: 28)
@@ -1752,19 +1752,19 @@ struct MixtapeInspector: View {
         Divider()
 
         InspectorSection(
-            "Band Position",
-            help: "Places playable data files on the inner or outer ring, leaving the rest for holograms.",
+            StudioLanguage.label("Band Position"),
+            help: StudioLanguage.label("Places playable data files on the inner or outer ring, leaving the rest for holograms."),
             isModified: model.project.mediaPosition != .inner,
-            resetHelp: "Reset Band Position to Default",
+            resetHelp: StudioLanguage.label("Reset Band Position to Default"),
             onReset: { model.setMediaPosition(.inner) }
         ) {
             SegmentedRow(
-                title: "Band Position",
+                title: StudioLanguage.text("Band Position"),
                 selection: Binding(
                     get: { model.project.mediaPosition },
                     set: { model.setMediaPosition($0) }
                 ),
-                options: MediaPosition.allCases.map { ($0, $0.label) }
+                options: MediaPosition.allCases.map { ($0, StudioLanguage.label($0.label)) }
             )
         }
     }
@@ -1855,7 +1855,7 @@ struct BlueprintCards: View {
                 Label(blueprint.topArcText, systemImage: "arrow.up.circle").font(Theme.label)
                 Label(blueprint.bottomArcText, systemImage: "arrow.down.circle").font(Theme.label)
                 Label(
-                    "\(blueprint.recommendedAnimation.motion.label) · \(blueprint.recommendedAnimation.frames) frames",
+                    StudioLanguage.label("{v1} · {v2} frames", "\(blueprint.recommendedAnimation.motion.label)", "\(blueprint.recommendedAnimation.frames)"),
                     systemImage: blueprint.recommendedAnimation.motion.symbol
                 )
                 .font(Theme.label)
@@ -1979,7 +1979,7 @@ private struct SelectedLayerCompactRow: View {
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
-        .accessibilityLabel("Select only \(name)")
+        .accessibilityLabel(StudioLanguage.label("Select only {v1}", "\(name)"))
     }
 }
 
@@ -2026,9 +2026,9 @@ private enum StereoProjectionChoice: String, CaseIterable, Hashable {
 
     func label(sectorCount: Int) -> String {
         switch self {
-        case .uprightTopArc: "Top Arc"
-        case .sectorUpright: "\(max(1, sectorCount))-Sector"
-        case .tangential: "360° Radial"
+        case .uprightTopArc: StudioLanguage.label("Top Arc")
+        case .sectorUpright: StudioLanguage.label("{v1}-Sector", "\(max(1, sectorCount))")
+        case .tangential: StudioLanguage.label("360° Radial")
         }
     }
 }
@@ -2089,7 +2089,7 @@ private struct SymmetryModeButton: View {
             VStack(spacing: 3) {
                 Image(systemName: mode.symbol)
                     .font(.system(size: 13, weight: .medium))
-                Text(mode.shortLabel)
+                Text(StudioLanguage.label(mode.shortLabel))
                     .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
             }
             .foregroundStyle(
@@ -2241,7 +2241,7 @@ private struct CoverPanPad: View {
                             .foregroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Reset Position")
+                    .accessibilityLabel(StudioLanguage.label("Reset Position"))
                 }
             }
 
@@ -2357,7 +2357,7 @@ struct MediaStockPicker: View {
         HStack {
             Picker("Media Stock", selection: $selection) {
                 ForEach(selection.options) { preset in
-                    Text(preset.label).tag(preset)
+                    Text(StudioLanguage.label(preset.label)).tag(preset)
                 }
             }
             .labelsHidden()

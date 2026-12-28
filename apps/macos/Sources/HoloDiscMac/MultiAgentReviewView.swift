@@ -120,9 +120,9 @@ final class AgentSubscriptionsStudio {
             try script.write(to: url, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
             NSWorkspace.shared.open(url)
-            actionNotice = "Opened Terminal for \(provider.displayName) sign-in. Click Refresh once authenticated."
+            actionNotice = StudioLanguage.label("Opened Terminal for {v1} sign-in. Click Refresh once authenticated.", "\(provider.displayName)")
         } catch {
-            actionNotice = "Run `\(provider.loginCommand)` in Terminal, then click Refresh."
+            actionNotice = StudioLanguage.label("Run `{v1}` in Terminal, then click Refresh.", "\(provider.loginCommand)")
         }
     }
 
@@ -223,7 +223,7 @@ final class MultiAgentReviewStudio {
         syncSelectionWithAvailable(model: model)
         let reviewers = orderedSelectedReviewers
         guard !reviewers.isEmpty else {
-            error = "Connect Antigravity, Codex, Claude, or Gemini to run a review."
+            error = StudioLanguage.label("Connect Antigravity, Codex, Claude, or Gemini to run a review.")
             return
         }
 
@@ -302,7 +302,7 @@ final class MultiAgentReviewStudio {
                 }
             } catch is CancellationError {
                 for r in reviewers where agentStates[r] == .running {
-                    agentStates[r] = .failed("Canceled")
+                    agentStates[r] = .failed(StudioLanguage.label("Canceled"))
                 }
             } catch {
                 self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription

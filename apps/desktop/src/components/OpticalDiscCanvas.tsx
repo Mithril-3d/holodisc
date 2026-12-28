@@ -1,3 +1,4 @@
+import { useLocale } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import type { DiscFormat } from "@holodisc/optical/dvd";
 import {
@@ -598,6 +599,7 @@ export function OpticalDiscCanvas({
   mediaBandMm = null,
   twinOrders = false,
 }: OpticalDiscCanvasProps) {
+  const { t } = useLocale();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const refImgRef = useRef<HTMLImageElement | null>(null);
   const geometryRef = useRef<DiscRasterGeometry | null>(null);
@@ -1014,7 +1016,7 @@ export function OpticalDiscCanvas({
         <img
           ref={refImgRef}
           src={referencePhotoUrl}
-          alt="Reference photo tracing guide"
+          alt={t("Reference photo tracing guide")}
           className="reference-guide-img"
           style={{
             opacity: referencePhotoOpacity,
@@ -1207,7 +1209,7 @@ export function OpticalDiscCanvas({
           type="button"
           className="zoom-reset-badge"
           onClick={() => setZoom(1)}
-          title="Reset canvas zoom"
+          title={t("Reset canvas zoom")}
         >
           {Math.round(zoom * 100)}%
         </button>

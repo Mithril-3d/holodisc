@@ -1,3 +1,4 @@
+import { useLocale } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { drawReference, redraw, type Outline, type PrintCheck } from "@holodisc/optical/printCheck";
 import { loadAgentModels, agentModels, type AgentModelProvider } from "../lib/agentModels";
@@ -44,6 +45,7 @@ function Pixels({ data, label }: { data: Uint8ClampedArray<ArrayBuffer>; label: 
 }
 
 export function PrintCheckDialog({ print, onClose }: { print: Print; onClose: () => void }) {
+  const { t } = useLocale();
   const dialog = useRef<HTMLDialogElement>(null), file = useRef<HTMLInputElement>(null), picture = useRef<SVGSVGElement>(null);
   const [step, setStep] = useState<Step>({ at: "photo" });
   const [photo, setPhoto] = useState<Photo | null>(null);
@@ -69,7 +71,7 @@ export function PrintCheckDialog({ print, onClose }: { print: Print; onClose: ()
       setOutline({ x: next.w / 2, y: next.h / 2, radius: Math.min(next.w, next.h) * 0.47 });
       setNote("");
       setStep({ at: "outline" });
-    } catch (error) { setNote(error instanceof DOMException ? "HoloDisc can't open this photo. Try a JPEG or PNG." : (error as Error).message); }
+    } catch (error) { setNote(error instanceof DOMException ? t("HoloDisc can't open this photo. Try a JPEG or PNG.") : t((error as Error).message)); }
   }
 
   async function ask() {
@@ -82,8 +84,8 @@ export function PrintCheckDialog({ print, onClose }: { print: Print; onClose: ()
       const answer = await askAboutPhoto(agent.provider, agent.key, photo.small.png, photo.small.w, photo.small.h, abort.signal);
       const more = photo.w / photo.small.w, found = answer.outline;
       if (found) setOutline({ x: found.x * more, y: found.y * more, radius: found.radius * more });
-      setNote(answer.advice ?? (answer.outline ? copy.placed : "The agent couldn't find the edge. Fit the circles yourself."));
-    } catch (error) { if (!abort.signal.aborted) setNote((error as Error).message); }
+      setNote(answer.advice ? t(answer.advice) : (answer.outline ? t(copy.placed) : t("The agent couldn't find the edge. Fit the circles yourself.")));
+    } catch (error) { if (!abort.signal.aborted) setNote(t((error as Error).message)); }
     finally { if (!abort.signal.aborted) setAsking(false); }
   }
 
@@ -93,7 +95,7 @@ export function PrintCheckDialog({ print, onClose }: { print: Print; onClose: ()
     for (let i = 0; i < gray.length; i++) gray[i] = 0.3 * photo.rgba[4 * i] + 0.59 * photo.rgba[4 * i + 1] + 0.11 * photo.rgba[4 * i + 2];
     const worker = new Worker(new URL("./printCheck.worker.ts", import.meta.url), { type: "module" });
     stop.current = () => worker.terminate();
-    const fail = (text: string) => { worker.terminate(); setNote(text); setStep({ at: "outline" }); };
+    const fail = (text: string) => { worker.terminate(); setNote(t(text)); setStep({ at: "outline" }); };
     worker.onmessage = ({ data }: MessageEvent<{ check?: PrintCheck; error?: string }>) => {
       if (!data.check) return fail(data.error ?? "The check stopped. Try again.");
       worker.terminate();
@@ -120,31 +122,31 @@ export function PrintCheckDialog({ print, onClose }: { print: Print; onClose: ()
   const check = step.at === "result" ? step.check : null, cause = check?.cause;
   const stored = readStore().profiles.find((p) => p.id === print.pack.id);
   const fix = check && fixedPack(print, check, stored, newProfileId);
-  const words = cause && explain(cause.finding, print.pack.format);
+  const words = cause && explain(cause.finding, print.pack.format, t);
   function apply() {
     if (!fix) return;
     try { setStep({ at: "fixed", name: saveDiscProfile(fix.pack).name }); }
-    catch { setNote("HoloDisc couldn't save the pack. Try again."); }
+    catch { setNote(t("HoloDisc couldn't save the pack. Try again.")); }
   }
 
   return <dialog ref={dialog} className={step.at === "outline" || cause ? "disc-setup print-check print-check-wide" : "disc-setup print-check"} aria-labelledby="print-check-title"
     onCancel={(e) => { e.preventDefault(); e.stopPropagation(); onClose(); }}>
-    <button type="button" className="icon-btn disc-setup-close" aria-label="Close print check" onClick={onClose}><IconClose /></button>
+    <button type="button" className="icon-btn disc-setup-close" aria-label={t("Close print check")} onClick={onClose}><IconClose /></button>
     <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ""; }} />
 
     {step.at === "photo" && <div className="disc-setup-center">
       <IconDisc size={56} aria-hidden="true" className="disc-setup-symbol" />
-      <h2 id="print-check-title" tabIndex={-1}>{copy.photoTitle}</h2>
-      <p>{copy.photo}</p>
+      <h2 id="print-check-title" tabIndex={-1}>{t(copy.photoTitle)}</h2>
+      <p>{t(copy.photo)}</p>
       {note && <p role="alert">{note}</p>}
-      <div className="disc-setup-actions"><button type="button" className="btn btn-primary" onClick={() => file.current?.click()}>{copy.choose}</button></div>
+      <div className="disc-setup-actions"><button type="button" className="btn btn-primary" onClick={() => file.current?.click()}>{t(copy.choose)}</button></div>
     </div>}
 
     {step.at === "outline" && photo && <div className="disc-setup-center">
-      <h2 id="print-check-title" tabIndex={-1}>{copy.outlineTitle}</h2>
-      <p>{copy.outline}</p>
+      <h2 id="print-check-title" tabIndex={-1}>{t(copy.outlineTitle)}</h2>
+      <p>{t(copy.outline)}</p>
       <svg ref={picture} className="print-check-photo" viewBox={`0 0 ${photo.w} ${photo.h}`} tabIndex={0} role="application"
-        aria-label="Photo of the disc. Move the circles with the arrow keys." onKeyDown={nudge}
+        aria-label={t("Photo of the disc. Move the circles with the arrow keys.")} onKeyDown={nudge}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { ...point(e), from: outline }; }}
         onPointerMove={(e) => { if (drag.current) { const p = point(e), d = drag.current; setOutline({ ...d.from, x: d.from.x + p.x - d.x, y: d.from.y + p.y - d.y }); } }}
         onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
@@ -154,30 +156,30 @@ export function PrintCheckDialog({ print, onClose }: { print: Print; onClose: ()
           <circle cx={outline.x} cy={outline.y} r={outline.radius * mm / 60} className="print-check-ring" />
         </g>)}
       </svg>
-      <label className="print-check-size">{copy.size}<input type="range" min={Math.min(photo.w, photo.h) * 0.2} max={Math.min(photo.w, photo.h)} step={1}
+      <label className="print-check-size">{t(copy.size)}<input type="range" min={Math.min(photo.w, photo.h) * 0.2} max={Math.min(photo.w, photo.h)} step={1}
         value={outline.radius} onChange={(e) => setOutline({ ...outline, radius: e.target.valueAsNumber })} /></label>
-      {(note || asking) && <p role="status">{asking ? copy.asking(agent!.name) : note}</p>}
+      {(note || asking) && <p role="status">{asking ? copy.asking(agent!.name, t) : note}</p>}
       <div className="disc-setup-actions">
-        <button type="button" className="btn" onClick={() => file.current?.click()}>Other photo</button>
-        <button type="button" className="btn btn-primary" disabled={asking || outline.radius < 200} onClick={run}>{copy.check}</button>
+        <button type="button" className="btn" onClick={() => file.current?.click()}>{t("Other photo")}</button>
+        <button type="button" className="btn btn-primary" disabled={asking || outline.radius < 200} onClick={run}>{t(copy.check)}</button>
       </div>
-      {agent && !asking && <><button type="button" className="disc-setup-link" onClick={() => void ask()}>{copy.ask(agent.name)}</button>
-        <br /><small>{copy.askNote(agent.provider === "anthropic" ? "Anthropic" : "OpenAI")}</small></>}
+      {agent && !asking && <><button type="button" className="disc-setup-link" onClick={() => void ask()}>{copy.ask(agent.name, t)}</button>
+        <br /><small>{copy.askNote(agent.provider === "anthropic" ? "Anthropic" : "OpenAI", t)}</small></>}
     </div>}
 
     {step.at === "working" && <div className="disc-setup-center" aria-busy="true">
       <IconDisc size={56} aria-hidden="true" className="disc-setup-symbol print-check-turning" />
-      <h2 id="print-check-title" tabIndex={-1}>{copy.working}</h2>
-      <p>{copy.workingText}</p>
-      <div className="disc-setup-actions"><button type="button" className="btn" onClick={() => { stop.current?.(); setStep({ at: "outline" }); }}>Stop</button></div>
+      <h2 id="print-check-title" tabIndex={-1}>{t(copy.working)}</h2>
+      <p>{t(copy.workingText)}</p>
+      <div className="disc-setup-actions"><button type="button" className="btn" onClick={() => { stop.current?.(); setStep({ at: "outline" }); }}>{t("Stop")}</button></div>
     </div>}
 
     {check && !cause && <div className="disc-setup-center">
-      <h2 id="print-check-title" tabIndex={-1}>{copy.unsureTitle}</h2>
-      <p>{copy.unsure}</p>
+      <h2 id="print-check-title" tabIndex={-1}>{t(copy.unsureTitle)}</h2>
+      <p>{t(copy.unsure)}</p>
       <div className="disc-setup-actions">
-        <button type="button" className="btn" onClick={() => setStep({ at: "outline" })}>Fit the circles again</button>
-        <button type="button" className="btn btn-primary" onClick={() => file.current?.click()}>{copy.choose}</button>
+        <button type="button" className="btn" onClick={() => setStep({ at: "outline" })}>{t("Fit the circles again")}</button>
+        <button type="button" className="btn btn-primary" onClick={() => file.current?.click()}>{t(copy.choose)}</button>
       </div>
     </div>}
 
@@ -185,32 +187,33 @@ export function PrintCheckDialog({ print, onClose }: { print: Print; onClose: ()
       <h2 id="print-check-title" tabIndex={-1}>{words.title}</h2>
       <p>{words.text}</p>
       <Compare photo={photo} outline={outline} check={check} print={print} />
-      {fix?.isNew && <p>{copy.changed}</p>}
+      {fix?.isNew && <p>{t(copy.changed)}</p>}
       {note && <p role="alert">{note}</p>}
       <div className="disc-setup-actions">
-        {fix ? <><button type="button" className="btn" onClick={onClose}>Not now</button>
-          <button type="button" className="btn btn-primary" onClick={apply}>{copy.fix}</button></>
-          : <button type="button" className="btn btn-primary" onClick={onClose}>Done</button>}
+        {fix ? <><button type="button" className="btn" onClick={onClose}>{t("Not now")}</button>
+          <button type="button" className="btn btn-primary" onClick={apply}>{t(copy.fix)}</button></>
+          : <button type="button" className="btn btn-primary" onClick={onClose}>{t("Done")}</button>}
       </div>
     </div>}
 
     {step.at === "fixed" && <div className="disc-setup-center">
       <IconCheckCircle size={56} aria-hidden="true" className="disc-setup-symbol" />
-      <h2 id="print-check-title" tabIndex={-1}>{copy.fixed}</h2>
-      <p>{copy.fixedText(step.name)}</p>
-      <div className="disc-setup-actions"><button type="button" className="btn btn-primary" onClick={onClose}>Done</button></div>
+      <h2 id="print-check-title" tabIndex={-1}>{t(copy.fixed)}</h2>
+      <p>{copy.fixedText(step.name, t)}</p>
+      <div className="disc-setup-actions"><button type="button" className="btn btn-primary" onClick={onClose}>{t("Done")}</button></div>
     </div>}
   </dialog>;
 }
 
 function Compare({ photo, outline, check, print }: { photo: Photo; outline: Outline; check: PrintCheck; print: Print }) {
+  const { t } = useLocale();
   const [views] = useState(() => {
     const draw = (straight: boolean) => redraw(photo.rgba, photo.w, photo.h, outline, check, SHOWN, straight);
     return { before: draw(false), after: check.cause?.finding.kind === "straight" ? null : draw(true), design: drawReference(print.reference, SHOWN) };
   });
   return <div className="print-check-compare">
-    <Pixels data={views.before} label="Your photo" />
-    {views.after && <Pixels data={views.after} label="Your photo, straightened" />}
-    <Pixels data={views.design} label="Your design" />
+    <Pixels data={views.before} label={t("Your photo")} />
+    {views.after && <Pixels data={views.after} label={t("Your photo, straightened")} />}
+    <Pixels data={views.design} label={t("Your design")} />
   </div>;
 }

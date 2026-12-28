@@ -40,7 +40,7 @@ enum UpdateRelaunch {
         } catch {
             // Keep the staging area on failure in case rollback itself failed.
             let alert = NSAlert()
-            alert.messageText = "HoloDisc couldn’t restart. Open it from Applications."
+            alert.messageText = StudioLanguage.label("HoloDisc couldn’t restart. Open it from Applications.")
             alert.runModal()
         }
     }

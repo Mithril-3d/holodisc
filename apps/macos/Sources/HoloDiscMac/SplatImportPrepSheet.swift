@@ -217,7 +217,7 @@ struct SplatImportPrepSheet: View {
 
     private var headerBar: some View {
         HStack(spacing: 10) {
-            Text(session.isEditingExistingLayer ? "Trim & Straighten" : "Prepare 3D Import")
+            Text(session.isEditingExistingLayer ? StudioLanguage.label("Trim & Straighten") : StudioLanguage.label("Prepare 3D Import"))
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(.primary)
 
@@ -268,7 +268,7 @@ struct SplatImportPrepSheet: View {
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
-                    .accessibilityLabel("Undo Last Crop Stroke")
+                    .accessibilityLabel(StudioLanguage.label("Undo Last Crop Stroke"))
 
                     Button("Clear") {
                         HapticManager.shared.detent()
@@ -287,9 +287,9 @@ struct SplatImportPrepSheet: View {
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.secondary)
                     cameraPresetButton("3/4", yaw: 24, pitch: 16)
-                    cameraPresetButton("Front", yaw: 0, pitch: 0)
-                    cameraPresetButton("Side", yaw: 90, pitch: 6)
-                    cameraPresetButton("Top", yaw: 0, pitch: 82)
+                    cameraPresetButton(StudioLanguage.label("Front"), yaw: 0, pitch: 0)
+                    cameraPresetButton(StudioLanguage.label("Side"), yaw: 90, pitch: 6)
+                    cameraPresetButton(StudioLanguage.label("Top"), yaw: 0, pitch: 82)
                     Spacer()
                 case .rotateModel:
                     Text("Drag to straighten model inside the crop box")
@@ -359,14 +359,14 @@ struct SplatImportPrepSheet: View {
                         let frac = samples.isEmpty ? 0 : Double(keptCount) / Double(samples.count)
                         let estKept = Int((Double(totalPointCount) * frac).rounded())
                         let hint: String = switch activeTool {
-                        case .orbitView: "Drag to orbit view"
-                        case .rotateModel: "Drag to rotate model"
-                        case .marquee: marqueeAction == .keep ? "Drag box to keep" : "Drag box to erase"
-                        case .brush: "Drag to erase floaters"
+                        case .orbitView: StudioLanguage.label("Drag to orbit view")
+                        case .rotateModel: StudioLanguage.label("Drag to rotate model")
+                        case .marquee: marqueeAction == .keep ? StudioLanguage.label("Drag box to keep") : StudioLanguage.label("Drag box to erase")
+                        case .brush: StudioLanguage.label("Drag to erase floaters")
                         }
                         Text(session.isSplatSource
-                             ? "\(estKept.formatted()) pts kept · \(hint)"
-                             : "\(estKept.formatted()) tris kept · \(hint)")
+                             ? StudioLanguage.label("{v1} pts kept · {v2}", "\(estKept.formatted())", "\(hint)")
+                             : StudioLanguage.label("{v1} tris kept · {v2}", "\(estKept.formatted())", "\(hint)"))
                             .font(.system(size: 11, weight: .medium).monospacedDigit())
                             .foregroundStyle(.white.opacity(0.78))
                     }
@@ -385,19 +385,19 @@ struct SplatImportPrepSheet: View {
 
             // Quick 90° / 180° orientation buttons (huge for upside-down .ply scans)
             HStack(spacing: 6) {
-                quickOrientButton("Flip 180°", symbol: "arrow.up.arrow.down") {
+                quickOrientButton(StudioLanguage.label("Flip 180°"), symbol: "arrow.up.arrow.down") {
                     HapticManager.shared.detent()
                     rollDeg = wrapAngle(rollDeg + 180)
                 }
-                quickOrientButton("Yaw −90°", symbol: "rotate.left") {
+                quickOrientButton(StudioLanguage.label("Yaw −90°"), symbol: "rotate.left") {
                     HapticManager.shared.detent()
                     yawDeg = wrapAngle(yawDeg - 90)
                 }
-                quickOrientButton("Yaw +90°", symbol: "rotate.right") {
+                quickOrientButton(StudioLanguage.label("Yaw +90°"), symbol: "rotate.right") {
                     HapticManager.shared.detent()
                     yawDeg = wrapAngle(yawDeg + 90)
                 }
-                quickOrientButton("Pitch +90°", symbol: "arrow.trianglehead.2.clockwise") {
+                quickOrientButton(StudioLanguage.label("Pitch +90°"), symbol: "arrow.trianglehead.2.clockwise") {
                     HapticManager.shared.detent()
                     pitchDeg = wrapAngle(pitchDeg + 90)
                 }
@@ -524,22 +524,22 @@ struct SplatImportPrepSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 InspectorSection(
-                    "Orientation",
+                    StudioLanguage.label("Orientation"),
                     isModified: abs(yawDeg) > 0.1 || abs(pitchDeg) > 0.1 || abs(rollDeg) > 0.1,
                     onReset: {
                         yawDeg = 0; pitchDeg = 0; rollDeg = 0
                     }
                 ) {
-                    compactSlider("Yaw", value: $yawDeg, range: -180...180, unit: "°")
-                    compactSlider("Pitch", value: $pitchDeg, range: -180...180, unit: "°")
-                    compactSlider("Roll", value: $rollDeg, range: -180...180, unit: "°")
+                    compactSlider(StudioLanguage.label("Yaw"), value: $yawDeg, range: -180...180, unit: "°")
+                    compactSlider(StudioLanguage.label("Pitch"), value: $pitchDeg, range: -180...180, unit: "°")
+                    compactSlider(StudioLanguage.label("Roll"), value: $rollDeg, range: -180...180, unit: "°")
                 }
 
                 Divider().opacity(0.4)
 
                 InspectorSection(
-                    "Trim & Crop",
-                    help: "Slices away room walls, floors, and background clutter. The surviving subject is automatically centered and scaled to fill the hologram.",
+                    StudioLanguage.label("Trim & Crop"),
+                    help: StudioLanguage.label("Slices away room walls, floors, and background clutter. The surviving subject is automatically centered and scaled to fill the hologram."),
                     isModified: !currentCrop.isFull,
                     onReset: {
                         minX = -1; maxX = 1
@@ -549,13 +549,13 @@ struct SplatImportPrepSheet: View {
                     }
                 ) {
                     compactSlider(
-                        "Radius",
+                        StudioLanguage.label("Radius"),
                         value: $radialRadius,
                         range: 0.25...1.80,
-                        formatted: { $0 >= 1.74 ? "Off" : String(format: "%.0f%%", $0 * 100) }
+                        formatted: { $0 >= 1.74 ? StudioLanguage.label("Off") : String(format: "%.0f%%", $0 * 100) }
                     )
                     compactSlider(
-                        "Floor",
+                        StudioLanguage.label("Floor"),
                         value: Binding(
                             get: { minY },
                             set: { minY = min($0, maxY - 0.08) }
@@ -564,7 +564,7 @@ struct SplatImportPrepSheet: View {
                         formatted: { String(format: "%+.2f", $0) }
                     )
                     compactSlider(
-                        "Top",
+                        StudioLanguage.label("Top"),
                         value: Binding(
                             get: { maxY },
                             set: { maxY = max($0, minY + 0.08) }
@@ -573,7 +573,7 @@ struct SplatImportPrepSheet: View {
                         formatted: { String(format: "%+.2f", $0) }
                     )
                     compactSlider(
-                        "Left",
+                        StudioLanguage.label("Left"),
                         value: Binding(
                             get: { minX },
                             set: { minX = min($0, maxX - 0.08) }
@@ -582,7 +582,7 @@ struct SplatImportPrepSheet: View {
                         formatted: { String(format: "%+.2f", $0) }
                     )
                     compactSlider(
-                        "Right",
+                        StudioLanguage.label("Right"),
                         value: Binding(
                             get: { maxX },
                             set: { maxX = max($0, minX + 0.08) }
@@ -591,7 +591,7 @@ struct SplatImportPrepSheet: View {
                         formatted: { String(format: "%+.2f", $0) }
                     )
                     compactSlider(
-                        "Back",
+                        StudioLanguage.label("Back"),
                         value: Binding(
                             get: { minZ },
                             set: { minZ = min($0, maxZ - 0.08) }
@@ -600,7 +600,7 @@ struct SplatImportPrepSheet: View {
                         formatted: { String(format: "%+.2f", $0) }
                     )
                     compactSlider(
-                        "Front",
+                        StudioLanguage.label("Front"),
                         value: Binding(
                             get: { maxZ },
                             set: { maxZ = max($0, minZ + 0.08) }
@@ -613,19 +613,19 @@ struct SplatImportPrepSheet: View {
                 if session.isSplatSource {
                     Divider().opacity(0.4)
                     InspectorSection(
-                        "Splat Cleanup",
+                        StudioLanguage.label("Splat Cleanup"),
                         help: "Opacity Cut strips foggy background floaters; Detail sets how many top splats become hologram facets."
                     ) {
                         compactSlider(
-                            "Opacity Cut",
+                            StudioLanguage.label("Opacity Cut"),
                             value: $minOpacity,
                             range: 0.05...0.85,
                             formatted: { String(format: "%.0f%%", $0 * 100) }
                         )
                         SegmentedRow(
-                            title: "Splat Detail",
+                            title: StudioLanguage.label("Splat Detail"),
                             selection: $detailPreset,
-                            options: SplatDetailPreset.allCases.map { ($0, $0.label) },
+                            options: SplatDetailPreset.allCases.map { ($0, StudioLanguage.label($0.label)) },
                             equalWidth: true
                         )
                     }
@@ -695,7 +695,7 @@ struct SplatImportPrepSheet: View {
                     }
                 } else {
                     Label(
-                        session.isEditingExistingLayer ? "Apply Trim" : "Add to Disc",
+                        session.isEditingExistingLayer ? StudioLanguage.label("Apply Trim") : StudioLanguage.label("Add to Disc"),
                         systemImage: session.isEditingExistingLayer ? "checkmark.circle.fill" : "plus.circle.fill"
                     )
                 }
@@ -952,7 +952,7 @@ struct SplatImportPrepSheet: View {
                             masks: appliedMasks
                         )
                         guard !trimmed.isEmpty else {
-                            throw ModelImportError.parse("Crop removed all geometry. Expand the crop box or clear masks and try again.")
+                            throw ModelImportError.parse(StudioLanguage.label("Crop removed all geometry. Expand the crop box or clear masks and try again."))
                         }
                         return trimmed
                     }

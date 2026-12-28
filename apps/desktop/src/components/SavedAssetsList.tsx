@@ -1,3 +1,4 @@
+import { useLocale } from "../i18n";
 import { useState } from "react";
 import {
   IconCheck,
@@ -21,11 +22,11 @@ interface SavedAssetsListProps {
   onDeleteAsset: (id: string) => void;
 }
 
-function formatSavedDate(iso: string): string {
+function formatSavedDate(iso: string, language: string): string {
   try {
     const d = new Date(iso);
     if (!Number.isFinite(d.getTime())) return "";
-    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return d.toLocaleDateString(language, { month: "short", day: "numeric" });
   } catch {
     return "";
   }
@@ -36,6 +37,7 @@ export function SavedAssetsList({
   onInsertAsset,
   onDeleteAsset,
 }: SavedAssetsListProps) {
+  const { t, language } = useLocale();
   const [addedId, setAddedId] = useState<string | null>(null);
 
   return (
@@ -45,21 +47,21 @@ export function SavedAssetsList({
           <div className="layer-empty-icon">
             <IconTray size={18} />
           </div>
-          <div className="layer-empty-title">No saved 3D assets yet</div>
+          <div className="layer-empty-title">{t("No saved 3D assets yet")}</div>
           <div className="layer-empty-sub">
-            Imported .OBJ/.STL models and generated AI 3D meshes are saved here automatically for reuse across discs.
+            {t("Imported .OBJ/.STL models and generated AI 3D meshes are saved here automatically for reuse across discs.")}
           </div>
         </div>
       ) : (
         <>
           <div className="sidebar-label-row" style={{ padding: "0 2px" }}>
-            <span className="sidebar-label">3D Models</span>
+            <span className="sidebar-label">{t("3D Models")}</span>
             <span className="sidebar-count">{assets.length}</span>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {assets.map((asset) => {
               const isAdded = addedId === asset.id;
-              const savedDate = formatSavedDate(asset.savedAt);
+              const savedDate = formatSavedDate(asset.savedAt, language);
               return (
                 <div key={asset.id} className="saved-asset-card">
                   <div className="saved-asset-thumb">
@@ -68,7 +70,7 @@ export function SavedAssetsList({
                   <div className="saved-asset-info">
                     <span className="saved-asset-name">{asset.name}</span>
                     <span className="saved-asset-meta">
-                      {asset.triangles.toLocaleString()} tris{savedDate ? ` · ${savedDate}` : ""}
+                      {asset.triangles.toLocaleString(language)} {t("tris")}{savedDate ? ` · ${savedDate}` : ""}
                     </span>
                   </div>
                   <button
@@ -81,13 +83,13 @@ export function SavedAssetsList({
                     }}
                   >
                     {isAdded ? <IconCheck size={12} /> : <IconPlusCircle size={13} />}
-                    <span>{isAdded ? "Added" : "Add to Disc"}</span>
+                    <span>{isAdded ? t("Added") : t("Add to Disc")}</span>
                   </button>
                   <button
                     type="button"
                     className="icon-ghost icon-danger"
-                    title="Remove from Saved 3D Assets"
-                    aria-label={`Remove ${asset.name}`}
+                    title={t("Remove from Saved 3D Assets")}
+                    aria-label={t("Remove {v1}", { v1: String(asset.name) })}
                     onClick={() => onDeleteAsset(asset.id)}
                   >
                     <IconTrash size={13} />

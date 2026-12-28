@@ -41,7 +41,7 @@ struct FullParallaxPreview: View {
                                 bitmapInfo: CGBitmapInfo(rawValue: 0), provider: provider,
                                 decode: nil, shouldInterpolate: true, intent: .defaultIntent)
             }
-            Text("\(pose.x)° × \(pose.y)° · 53 cm · Model layers only").monospacedDigit()
+            Text(StudioLanguage.label("{v1}° × {v2}° · 53 cm · Model layers only", "\(pose.x)", "\(pose.y)")).monospacedDigit()
             Text("Drag to look around the 3D model. This simulation shows horizontal and vertical movement. Standard burns encode one axis.")
                 .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)

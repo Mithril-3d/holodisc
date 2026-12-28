@@ -40,12 +40,12 @@ struct RadialDiscMapView: View {
                 ctx.stroke(rim, with: .color(Color.white.opacity(0.18)), lineWidth: 1)
             }
             .frame(width: compact ? 68 : 102, height: compact ? 68 : 102)
-            .accessibilityLabel("Radial disc map")
+            .accessibilityLabel(StudioLanguage.label("Radial disc map"))
 
             VStack(alignment: .leading, spacing: 5) {
-                legend("Metadata", Theme.metadata, map.metadataClusters)
-                legend("Real Media", Theme.media, map.mediaClusters)
-                legend("Hologram", Theme.accent, map.hologramClusters)
+                legend(StudioLanguage.label("Metadata"), Theme.metadata, map.metadataClusters)
+                legend(StudioLanguage.label("Real Media"), Theme.media, map.mediaClusters)
+                legend(StudioLanguage.label("Hologram"), Theme.accent, map.hologramClusters)
                 Text(Self.subtitle(map))
                     .font(Theme.caption.monospacedDigit())
                     .foregroundStyle(.secondary)

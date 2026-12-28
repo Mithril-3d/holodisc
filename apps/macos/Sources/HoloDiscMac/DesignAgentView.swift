@@ -9,8 +9,8 @@ enum InspectorPanelTab: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .inspector: "Inspector"
-        case .agent: "Designer"
+        case .inspector: StudioLanguage.label("Inspector")
+        case .agent: StudioLanguage.label("Designer")
         }
     }
     var symbol: String {
@@ -41,9 +41,9 @@ final class DesignAgentStudio {
 
         var kindLabel: String {
             switch request {
-            case .depth3D: "Depth 3D"
-            case .meshy3D: "Meshy 3D"
-            case .prismLayers: "Prism 3-Layer"
+            case .depth3D: StudioLanguage.label("Depth 3D")
+            case .meshy3D: StudioLanguage.label("Meshy 3D")
+            case .prismLayers: StudioLanguage.label("Prism 3-Layer")
             }
         }
 
@@ -90,7 +90,7 @@ final class DesignAgentStudio {
     private(set) var entries: [Entry] = []
     private(set) var history: [DiscDesignMessage] = []
     private(set) var busy = false
-    private(set) var busyStage = "Designing…"
+    private(set) var busyStage = StudioLanguage.label("Designing…")
     private(set) var busyStartedAt: Date?
     private(set) var streamedCharacters = 0
     private(set) var geminiSource: GeminiCredentialSource = GeminiCredentialStore.shared.cachedSource
@@ -126,16 +126,16 @@ final class DesignAgentStudio {
 
     func activeBackendLabel(account: ChatGPTAccount, subscriptions: AgentSubscriptionsStudio? = nil) -> String {
         switch preferredBackend {
-        case .antigravity: return (subscriptions?.isConnected(.antigravity) ?? false) ? "Antigravity" : "Antigravity · Connect"
+        case .antigravity: return (subscriptions?.isConnected(.antigravity) ?? false) ? StudioLanguage.label("Antigravity") : StudioLanguage.label("Antigravity · Connect")
         case .codex, .chatGPT:
-            return ((subscriptions?.isConnected(.codex) ?? false) || account.connected) ? "Codex" : "Codex · Connect"
-        case .claude: return (subscriptions?.isConnected(.claude) ?? false) ? "Claude" : "Claude · Connect"
-        case .gemini: return geminiSource != .missing ? "Gemini" : "Gemini · Add key"
+            return ((subscriptions?.isConnected(.codex) ?? false) || account.connected) ? "Codex" : StudioLanguage.label("Codex · Connect")
+        case .claude: return (subscriptions?.isConnected(.claude) ?? false) ? "Claude" : StudioLanguage.label("Claude · Connect")
+        case .gemini: return geminiSource != .missing ? "Gemini" : StudioLanguage.label("Gemini · Add key")
         case .auto:
             if let first = subscriptions?.connectedProviders.first { return first.displayName }
             if account.connected { return "Codex" }
             if geminiSource != .missing { return "Gemini" }
-            return "Connect AI"
+            return StudioLanguage.label("Connect AI")
         }
     }
 
@@ -170,7 +170,7 @@ final class DesignAgentStudio {
             try GeminiCredentialStore.shared.save(key)
             geminiSource = .saved
         } catch {
-            keyError = (error as? LocalizedError)?.errorDescription ?? "Could not save Gemini key."
+            keyError = (error as? LocalizedError)?.errorDescription ?? StudioLanguage.label("Could not save Gemini key.")
         }
     }
 
@@ -191,8 +191,8 @@ final class DesignAgentStudio {
         let backendLabel = activeBackendLabel(account: model.account, subscriptions: model.subscriptions)
             .split(separator: "·").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? "AI"
         busyStage = (attachVisualAnalysis && !model.project.layers.isEmpty)
-            ? "Rendering disc preview…"
-            : "Thinking with \(backendLabel)…"
+            ? StudioLanguage.label("Rendering disc preview…")
+            : StudioLanguage.label("Thinking with {v1}…", "\(backendLabel)")
         streamedCharacters = 0
 
         let projectCopy = model.project
@@ -212,7 +212,7 @@ final class DesignAgentStudio {
             defer {
                 busy = false
                 busyStartedAt = nil
-                busyStage = "Designing…"
+                busyStage = StudioLanguage.label("Designing…")
                 streamedCharacters = 0
                 planTask = nil
             }
@@ -239,7 +239,7 @@ final class DesignAgentStudio {
                         )
                     }.value
                     try Task.checkCancellation()
-                    busyStage = "Thinking with \(backendLabel)…"
+                    busyStage = StudioLanguage.label("Thinking with {v1}…", "\(backendLabel)")
                 }
                 let snapshot = DiscProjectSnapshot(projectCopy, opticalMetrics: visualPack?.metrics)
                 let turn = try await client.plan(
@@ -259,7 +259,7 @@ final class DesignAgentStudio {
                 appendHistory(user: raw, assistant: turn.plan.historyJSON(engineNotes: report.warnings))
                 let jobs = report.deferredAssets.map { DeferredJob(request: $0) }
                 var badges = report.badges
-                if visualPack != nil { badges.insert("visual analysis", at: 0) }
+                if visualPack != nil { badges.insert(StudioLanguage.label("visual analysis"), at: 0) }
                 let entry = Entry(
                     role: .assistant,
                     text: report.summary,
@@ -290,7 +290,7 @@ final class DesignAgentStudio {
     func cancelJob(_ requestID: UUID) {
         jobTasks[requestID]?.cancel()
         jobTasks[requestID] = nil
-        updateJob(requestID, state: .failed("Canceled"))
+        updateJob(requestID, state: .failed(StudioLanguage.label("Canceled")))
     }
 
     func cancel() {
@@ -359,19 +359,19 @@ final class DesignAgentStudio {
                     let content = try await client.generateDepth3D(depthRequest)
                     try Task.checkCancellation()
                     guard model.currentDocumentToken == docToken else {
-                        updateJob(request.id, state: .failed("Project switched before asset finished"))
+                        updateJob(request.id, state: .failed(StudioLanguage.label("Project switched before asset finished")))
                         return
                     }
                     model.fulfillDeferredAsset(request, content: content)
                 case .meshy3D(let meshyRequest):
                     let (loaded, _) = try await client.generateMeshy3D(meshyRequest) { progress in
                         await MainActor.run {
-                            self.updateJob(request.id, state: .running("Sculpting \(progress)%"))
+                            self.updateJob(request.id, state: .running(StudioLanguage.label("Sculpting {v1}%", "\(progress)")))
                         }
                     }
                     try Task.checkCancellation()
                     guard model.currentDocumentToken == docToken else {
-                        updateJob(request.id, state: .failed("Project switched before asset finished"))
+                        updateJob(request.id, state: .failed(StudioLanguage.label("Project switched before asset finished")))
                         return
                     }
                     model.fulfillDeferredAsset(request, content: loaded)
@@ -379,14 +379,14 @@ final class DesignAgentStudio {
                     let layers = try await client.generatePrismLayers(prismRequest)
                     try Task.checkCancellation()
                     guard model.currentDocumentToken == docToken else {
-                        updateJob(request.id, state: .failed("Project switched before asset finished"))
+                        updateJob(request.id, state: .failed(StudioLanguage.label("Project switched before asset finished")))
                         return
                     }
                     model.fulfillPrismLayers(prismRequest, layers: layers)
                 }
                 updateJob(request.id, state: .done)
             } catch is CancellationError {
-                updateJob(request.id, state: .failed("Canceled"))
+                updateJob(request.id, state: .failed(StudioLanguage.label("Canceled")))
             } catch {
                 let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 updateJob(request.id, state: .failed(message))
@@ -396,9 +396,9 @@ final class DesignAgentStudio {
 
     private func initialStage(for request: DeferredAssetRequest) -> String {
         switch request {
-        case .depth3D: "Generating depth relief…"
-        case .meshy3D: "Starting Meshy 3D…"
-        case .prismLayers: "Decomposing 3 prism layers…"
+        case .depth3D: StudioLanguage.label("Generating depth relief…")
+        case .meshy3D: StudioLanguage.label("Starting Meshy 3D…")
+        case .prismLayers: StudioLanguage.label("Decomposing 3 prism layers…")
         }
     }
 
@@ -529,7 +529,7 @@ struct DesignAgentView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Connections & API Keys")
+            .accessibilityLabel(StudioLanguage.label("Connections & API Keys"))
 
             Button {
                 agent.clearConversation()
@@ -543,7 +543,7 @@ struct DesignAgentView: View {
             }
             .buttonStyle(.plain)
             .disabled(agent.entries.isEmpty && !agent.busy && model.review.agentStates.isEmpty && !model.review.isRunning)
-            .accessibilityLabel("Clear conversation and review")
+            .accessibilityLabel(StudioLanguage.label("Clear conversation and review"))
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
@@ -649,7 +649,7 @@ struct DesignAgentView: View {
             HStack(spacing: 6) {
                 if review.isRunning {
                     ProgressView().controlSize(.mini)
-                    Text(review.isRenderingPack ? "Rendering optical sheets…" : "Council reviewing…")
+                    Text(review.isRenderingPack ? StudioLanguage.label("Rendering optical sheets…") : StudioLanguage.label("Council reviewing…"))
                         .font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(.primary)
                 } else if let consensus = review.consensus {
@@ -688,7 +688,7 @@ struct DesignAgentView: View {
                             .frame(width: 18, height: 18)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Dismiss review report")
+                    .accessibilityLabel(StudioLanguage.label("Dismiss review report"))
                 }
             }
 
@@ -724,7 +724,7 @@ struct DesignAgentView: View {
             }
 
             if !review.agentStates.isEmpty {
-                QuietDisclosure("Council Verdicts (\(review.agentStates.count))") {
+                QuietDisclosure(StudioLanguage.label("Council Verdicts ({v1})", "\(review.agentStates.count)")) {
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(ReviewAgentKind.uiOrdered.filter { review.agentStates[$0] != nil }) { kind in
                             if let state = review.agentStates[kind] {
@@ -736,11 +736,11 @@ struct DesignAgentView: View {
             }
 
             if review.opticalPreviewImage != nil || review.anaglyphPreviewImage != nil {
-                QuietDisclosure("Optical Sheets") {
+                QuietDisclosure(StudioLanguage.label("Optical Sheets")) {
                     HStack(spacing: 8) {
                         if let img = review.opticalPreviewImage {
                             Button {
-                                expandedReviewSheet = ExpandedReviewImage(title: "Multi-Angle Optical Sheet", image: img)
+                                expandedReviewSheet = ExpandedReviewImage(title: StudioLanguage.label("Multi-Angle Optical Sheet"), image: img)
                             } label: {
                                 Image(nsImage: img)
                                     .resizable()
@@ -749,11 +749,11 @@ struct DesignAgentView: View {
                                     .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("Inspect Multi-Angle Optical Sheet")
+                            .accessibilityLabel(StudioLanguage.label("Inspect Multi-Angle Optical Sheet"))
                         }
                         if let img = review.anaglyphPreviewImage {
                             Button {
-                                expandedReviewSheet = ExpandedReviewImage(title: "Stereo Anaglyph & Z-Depth", image: img)
+                                expandedReviewSheet = ExpandedReviewImage(title: StudioLanguage.label("Stereo Anaglyph & Z-Depth"), image: img)
                             } label: {
                                 Image(nsImage: img)
                                     .resizable()
@@ -762,7 +762,7 @@ struct DesignAgentView: View {
                                     .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("Inspect Stereo Anaglyph & Z-Depth")
+                            .accessibilityLabel(StudioLanguage.label("Inspect Stereo Anaglyph & Z-Depth"))
                         }
                     }
                 }
@@ -853,7 +853,7 @@ struct DesignAgentView: View {
                     .strokeBorder(Theme.warn.opacity(0.28), lineWidth: 0.75))
             }
 
-            InspectorSection("Try a Prompt") {
+            InspectorSection(StudioLanguage.label("Try a Prompt")) {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                     ForEach(DiscDesignAgentPrompt.starterActions) { action in
                         QuickActionTile(action: action) {
@@ -887,7 +887,7 @@ struct DesignAgentView: View {
                     Image(systemName: entry.error != nil ? "exclamationmark.triangle.fill" : "sparkles")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(entry.error != nil ? Theme.warn : Theme.accent)
-                    Text(entry.backendLabel ?? "AI Designer")
+                    Text(entry.backendLabel ?? StudioLanguage.label("AI Designer"))
                         .font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -995,7 +995,7 @@ struct DesignAgentView: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
-                .accessibilityLabel("Cancel generation")
+                .accessibilityLabel(StudioLanguage.label("Cancel generation"))
             case .done:
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 12))
@@ -1016,7 +1016,7 @@ struct DesignAgentView: View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let elapsed = agent.busyStartedAt.map { max(0, Int(context.date.timeIntervalSince($0))) } ?? 0
             let statusText: String = if agent.streamedCharacters > 0 {
-                "Designing… \(agent.streamedCharacters) chars · \(elapsed)s"
+                StudioLanguage.label("Designing… {v1} chars · {v2}s", "\(agent.streamedCharacters)", "\(elapsed)")
             } else if elapsed > 0 {
                 "\(agent.busyStage) · \(elapsed)s"
             } else {
@@ -1045,7 +1045,7 @@ struct DesignAgentView: View {
                 ScrollView(.horizontal) {
                     HStack(spacing: 6) {
                         ForEach(DiscDesignAgentPrompt.followUpActions) { action in
-                            ChipButton(title: action.title, symbol: action.symbol) {
+                            ChipButton(title: StudioLanguage.label(action.title), symbol: action.symbol) {
                                 triggerQuickAction(action, agent: agent, configured: configured)
                             }
                             .disabled(agent.busy)
@@ -1072,7 +1072,7 @@ struct DesignAgentView: View {
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .strokeBorder(composerFocused ? Theme.accent.opacity(0.65) : Theme.hairline, lineWidth: 0.75)
                     )
-                    .accessibilityLabel("AI Disc Designer prompt")
+                    .accessibilityLabel(StudioLanguage.label("AI Disc Designer prompt"))
 
                 if agent.busy {
                     Button { agent.cancel() } label: {
@@ -1083,7 +1083,7 @@ struct DesignAgentView: View {
                             .background(Theme.surfaceElevated, in: Circle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Stop generating")
+                    .accessibilityLabel(StudioLanguage.label("Stop generating"))
                 } else {
                     let empty = agent.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     Button {
@@ -1097,12 +1097,12 @@ struct DesignAgentView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(empty || !configured)
-                    .accessibilityLabel("Send prompt")
+                    .accessibilityLabel(StudioLanguage.label("Send prompt"))
                 }
             }
 
             HStack {
-                Text("\(model.project.layers.count) layer\(model.project.layers.count == 1 ? "" : "s") on disc")
+                Text(StudioLanguage.label(model.project.layers.count == 1 ? "{v1} layer on disc" : "{v1} layers on disc", "\(model.project.layers.count)"))
                     .font(.system(size: 10.5))
                     .foregroundStyle(Theme.textFaint)
                 Spacer()
@@ -1155,7 +1155,7 @@ private struct QuickActionTile: View {
                 Image(systemName: action.symbol)
                     .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(Theme.accent)
-                Text(action.title)
+                Text(StudioLanguage.label(action.title))
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(hovered ? .primary : .secondary)
                     .lineLimit(1)
@@ -1209,7 +1209,7 @@ private struct ReviewCouncilPopover: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(subs.refreshing)
-                .accessibilityLabel("Refresh agent status")
+                .accessibilityLabel(StudioLanguage.label("Refresh agent status"))
             }
             if model.reviewPrintProject == nil, let report = model.field.parallax {
                 Button("Full parallax preview") { showFullParallax = true }
@@ -1277,7 +1277,7 @@ private struct ReviewCouncilPopover: View {
                         dismiss()
                     } label: {
                         Label(
-                            count > 1 ? "Run \(count)-Agent Review" : "Run Review",
+                            count > 1 ? StudioLanguage.label("Run {v1}-Agent Review", "\(count)") : StudioLanguage.label("Run Review"),
                             systemImage: "checklist"
                         )
                         .font(.system(size: 13, weight: .semibold))

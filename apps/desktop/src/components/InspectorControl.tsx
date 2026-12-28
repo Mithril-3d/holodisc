@@ -1,3 +1,4 @@
+import { useLocale } from "../i18n";
 import type { ReactNode } from "react";
 import { IconHelp, IconReset } from "./Icons";
 
@@ -22,6 +23,7 @@ export function InspectorField({
   onReset,
   children,
 }: InspectorFieldProps) {
+  const { t } = useLocale();
   return (
     <div className="field-row hover-tools-container">
       <div className="field-header">
@@ -32,7 +34,7 @@ export function InspectorField({
               type="button"
               className="icon-ghost hover-only-tool"
               title={help}
-              aria-label={`Help: ${label}`}
+              aria-label={t("Help: {v1}", { v1: String(label) })}
             >
               <IconHelp size={12} />
             </button>
@@ -43,8 +45,8 @@ export function InspectorField({
             <button
               type="button"
               className="icon-ghost hover-only-tool"
-              title={`Reset ${label}`}
-              aria-label={`Reset ${label}`}
+              title={t("Reset {v1}", { v1: String(label) })}
+              aria-label={t("Reset {v1}", { v1: String(label) })}
               onClick={onReset}
             >
               <IconReset size={11} />

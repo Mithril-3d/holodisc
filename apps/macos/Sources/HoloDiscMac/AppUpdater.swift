@@ -11,10 +11,10 @@ extension StudioModel {
 
     var updateAdvice: String? {
         if autoPrint || printCountdown != nil || !printQueue.isEmpty {
-            return "Finish the print queue and turn off Auto before updating."
+            return StudioLanguage.label("Finish the print queue and turn off Auto before updating.")
         }
-        if updatesPaused || isProbingDrive { return "Finish the current task before updating." }
-        if !UpdateInstall(destination: Bundle.main.bundleURL).supported { return "Install HoloDisc in Applications before updating." }
+        if updatesPaused || isProbingDrive { return StudioLanguage.label("Finish the current task before updating.") }
+        if !UpdateInstall(destination: Bundle.main.bundleURL).supported { return StudioLanguage.label("Install HoloDisc in Applications before updating.") }
         return nil
     }
 }
@@ -63,9 +63,9 @@ final class AppUpdater {
 
     var working: Bool { operation != nil }
     var title: String {
-        if let percent { return "Downloading \(percent)%" }
-        if verifying { return "Verifying…" }
-        return "Update available"
+        if let percent { return StudioLanguage.label("Downloading {v1}%", "\(percent)") }
+        if verifying { return StudioLanguage.label("Verifying…") }
+        return StudioLanguage.label("Update available")
     }
 
     func check(model: StudioModel, automatic: Bool = false, menu: Bool = false) {
@@ -91,14 +91,14 @@ final class AppUpdater {
                 release = latest
                 failed = false
                 if let latest {
-                    message = "HoloDisc \(latest.version) is available."
+                    message = StudioLanguage.label("HoloDisc {v1} is available.", "\(latest.version)")
                 } else {
-                    message = automatic ? nil : "HoloDisc is up to date."
+                    message = automatic ? nil : StudioLanguage.label("HoloDisc is up to date.")
                 }
             } catch {
                 guard !Task.isCancelled, !model.updatesPaused else { return }
                 if !automatic {
-                    message = "Couldn’t check for updates. Try again later."
+                    message = StudioLanguage.label("Couldn’t check for updates. Try again later.")
                 } else {
                     message = nil
                 }
@@ -129,7 +129,7 @@ final class AppUpdater {
                 guard let fresh, fresh == release else {
                     self.release = fresh
                     failed = true
-                    message = "The latest release changed. Check again."
+                    message = StudioLanguage.label("The latest release changed. Check again.")
                     if fresh == nil { showResult = true }
                     return
                 }
@@ -160,9 +160,9 @@ final class AppUpdater {
                 guard !Task.isCancelled else { return }
                 failed = true
                 if case UpdateError.insufficientSpace = error {
-                    message = "Make more space and try again."
+                    message = StudioLanguage.label("Make more space and try again.")
                 } else {
-                    message = "Couldn’t install the update. HoloDisc has kept your current version."
+                    message = StudioLanguage.label("Couldn’t install the update. HoloDisc has kept your current version.")
                 }
             }
         }
@@ -174,18 +174,18 @@ final class AppUpdater {
         guard let pending, let release else { return nil }
         if let advice = model.updateAdvice { message = advice; return false }
         guard !InstallGate.otherStudioIsOpen else {
-            message = "Close other copies of HoloDisc before updating."
+            message = StudioLanguage.label("Close other copies of HoloDisc before updating.")
             return false
         }
         guard model.saveNowSync(), !model.hasUnsavedChanges else {
-            message = "Couldn’t save your project. Save it before updating."
+            message = StudioLanguage.label("Couldn’t save your project. Save it before updating.")
             return false
         }
         do {
             try UpdateRelaunch.start(stage: pending, release: release)
             return true
         } catch {
-            message = "Couldn’t install the update. HoloDisc has kept your current version."
+            message = StudioLanguage.label("Couldn’t install the update. HoloDisc has kept your current version.")
             return false
         }
     }

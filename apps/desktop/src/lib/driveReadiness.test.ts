@@ -1,3 +1,4 @@
+import { translator } from "../i18n/messages";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
@@ -241,4 +242,34 @@ test("the private draft has illustrated choices and keeps filtered diagnostics c
   const empty = renderToStaticMarkup(createElement(BurnDetails, { report: "" }));
   expect(empty).toContain("Open report");
   expect(empty).not.toMatch(/checkbox|aria-pressed|Copy burn details/);
+});
+
+test("translates native drive warnings without changing diagnostics or readiness", () => {
+  const detail = "GET CONFIGURATION failed: SG_IO ioctl failed: Inappropriate ioctl for device (os error 25)";
+  const warning = `Could not read the current disc profile (${detail}). Insert a blank BD-R, DVD-R, DVD+R, CD-R or CD-RW and select Refresh drives.`;
+  const probe = { ...ready, ready: false, warning };
+  const japanese = (warning: string) => driveReadiness(physical, { ...probe, warning }, "bdr", null, translator("ja"));
+  expect(driveReadiness(physical, probe, "bdr").message).toBe(warning);
+  expect(japanese(warning)).toMatchObject({
+    canStart: false,
+    message: `ディスクの種類を読み取れませんでした（${detail}）。空の BD-R、DVD-R、DVD+R、CD-R または CD-RW を挿入し、「ドライブを再検出」を選択してください。`,
+  });
+  expect(japanese("Unsupported disc profile: DVD-ROM (0x0010). Insert a blank BD-R, DVD-R, DVD+R, CD-R or CD-RW.").message)
+    .toContain("DVD-ROM (0x0010) はサポートされていません");
+  expect(japanese("Disc is not blank. Insert a blank disc.").message).toContain("空のディスク");
+  expect(japanese("SPTI error (os error 5)").message).toBe("SPTI error (os error 5)");
+});
+
+test.each(["windows", "linux"])("%s warns before physical burns and explains why an audio CD cannot be reused", os => {
+  for (const format of formats) {
+    const probe = { ...ready, detectedFormat: format };
+    expect(sheet(probe, undefined, os, physical, format)).toContain("blank disc for each burn");
+    expect(sheet(probe, undefined, os, virtual(format), format)).not.toContain("blank disc for each burn");
+  }
+  const cd = { ...ready, detectedFormat: "cdr700", ready: false, isBlank: false,
+    warning: "Disc is not blank. Insert a blank disc." } as const;
+  const html = sheet(cd, undefined, os, physical, "cdr700");
+  expect(html).toContain("audio tracks");
+  expect(html).toMatch(disabled);
+  expect(driveReadiness(physical, cd, "cdr700", null, translator("ja")).message).toContain("音楽");
 });

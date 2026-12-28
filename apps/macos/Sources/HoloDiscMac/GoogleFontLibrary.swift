@@ -486,7 +486,7 @@ private struct FontPickerPopoverContent: View {
             let matchesCat = category == .all || item.category == category
             let matchesQuery = trimmedQuery.isEmpty
                 || item.family.localizedCaseInsensitiveContains(trimmedQuery)
-                || item.note.localizedCaseInsensitiveContains(trimmedQuery)
+                || StudioLanguage.label(item.note).localizedCaseInsensitiveContains(trimmedQuery)
             return matchesCat && matchesQuery
         }
     }
@@ -528,7 +528,7 @@ private struct FontPickerPopoverContent: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(.secondary)
-                TextField("Search \(library.googleFonts.count.formatted())+ Google & system fonts…", text: $query)
+                TextField(StudioLanguage.label("Search {v1}+ Google & system fonts…", "\(library.googleFonts.count.formatted())"), text: $query)
                     .textFieldStyle(.plain)
                     .font(.system(size: 12))
                     .focused($searchFocused)
@@ -562,7 +562,7 @@ private struct FontPickerPopoverContent: View {
                         Button {
                             category = cat
                         } label: {
-                            Text(cat.rawValue)
+                            Text(StudioLanguage.label(cat.rawValue))
                                 .font(.system(size: 11, weight: category == cat ? .semibold : .medium))
                                 .foregroundStyle(category == cat ? Color.white : .secondary)
                                 .padding(.horizontal, 8)
@@ -590,7 +590,7 @@ private struct FontPickerPopoverContent: View {
                         ForEach(filteredRecommended) { rec in
                             FontRowButton(
                                 family: rec.family,
-                                subtitle: rec.note,
+                                subtitle: StudioLanguage.label(rec.note),
                                 selected: selection == rec.family,
                                 installed: library.isInstalled(rec.family),
                                 downloading: library.downloadingFamilies.contains(rec.family),
@@ -634,7 +634,7 @@ private struct FontPickerPopoverContent: View {
                     }
 
                     if filteredRecommended.isEmpty && filteredGoogleFonts.isEmpty && filteredSystemFonts.isEmpty {
-                        Text("No fonts matching “\(trimmedQuery)”")
+                        Text(StudioLanguage.label("No fonts matching “{v1}”", "\(trimmedQuery)"))
                             .font(Theme.caption)
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity)

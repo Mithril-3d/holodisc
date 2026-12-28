@@ -18,14 +18,14 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .agents: "Agents"
-        case .mcpServer: "MCP Server"
-        case .aiServices: "AI & APIs"
-        case .models: "Depth Models"
-        case .opticalDrive: "Optical Drive"
+        case .agents: StudioLanguage.text("Agents")
+        case .mcpServer: StudioLanguage.text("MCP Server")
+        case .aiServices: StudioLanguage.text("AI & APIs")
+        case .models: StudioLanguage.text("Depth Models")
+        case .opticalDrive: StudioLanguage.text("Optical Drive")
         case .discProfiles: DiscSetupCopy.packs
-        case .appearance: "Appearance"
-        case .about: "About"
+        case .appearance: StudioLanguage.text("Appearance")
+        case .about: StudioLanguage.text("About")
         }
     }
 
@@ -140,7 +140,7 @@ struct ConnectionsSettingsView: View {
                 }
                 .controlSize(.small)
                 Spacer()
-                Button(subs.refreshing ? "Checking…" : "Refresh") {
+                Button(subs.refreshing ? StudioLanguage.label("Checking…") : StudioLanguage.label("Refresh")) {
                     subs.refreshAll()
                     Task { await account.refresh() }
                 }
@@ -168,7 +168,7 @@ struct ConnectionsSettingsView: View {
         let depth = model.depth
         Section {
             APIKeySettingsRow(
-                label: "Vercel AI Gateway",
+                label: StudioLanguage.label("Vercel AI Gateway"),
                 isConfigured: depth.gatewayCredentialSource != .missing,
                 isSavedLocally: depth.gatewayCredentialSource == .saved,
                 sourceLabel: depth.gatewayCredentialSource.label,
@@ -212,7 +212,7 @@ struct ConnectionsSettingsView: View {
 
         Section {
             APIKeySettingsRow(
-                label: "Meshy API Key",
+                label: StudioLanguage.label("Meshy API Key"),
                 isConfigured: meshy.credentialSource != .missing,
                 isSavedLocally: meshy.credentialSource == .saved,
                 sourceLabel: meshy.credentialSource.label,
@@ -243,7 +243,7 @@ struct ConnectionsSettingsView: View {
                 }
             } else {
                 StatusPill(
-                    text: "Requires Apple silicon and macOS 15 or later",
+                    text: StudioLanguage.label("Requires Apple silicon and macOS 15 or later"),
                     symbol: "exclamationmark.triangle.fill",
                     tone: .warn
                 )
@@ -265,7 +265,7 @@ struct ConnectionsSettingsView: View {
         Section {
             LabeledContent("Connected Drive") {
                 HStack(spacing: 8) {
-                    Text(model.connectedDrive?.displayName ?? "No drive detected")
+                    Text(model.connectedDrive?.displayName ?? StudioLanguage.label("No drive detected"))
                         .foregroundStyle(.secondary)
                     Button("Refresh") { model.refreshDrives(probe: true) }
                         .controlSize(.small)
@@ -276,7 +276,7 @@ struct ConnectionsSettingsView: View {
                 set: { model.setMediaPreset($0) }
             )) {
                 ForEach(model.project.mediaPreset.options) { preset in
-                    Text(preset.label).tag(preset)
+                    Text(StudioLanguage.label(preset.label)).tag(preset)
                 }
             }
             Toggle("Auto-Eject Disc When Burn Completes", isOn: $model.autoEjectAfterBurn)
@@ -302,7 +302,7 @@ struct ConnectionsSettingsView: View {
         #if HOLODISC_NIGHTLY
         let versionLabel = "v\(nightlyVersionLabel)"
         #else
-        let shortVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.3.6"
+        let shortVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.3.7"
         let buildNumber = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "12"
         let versionLabel = "v\(shortVersion) (\(buildNumber))"
         #endif
@@ -416,7 +416,7 @@ struct ConnectionsSettingsView: View {
                         .controlSize(.small)
                 } else if ready {
                     StatusPill(
-                        text: "Ready",
+                        text: StudioLanguage.label("Ready"),
                         symbol: "checkmark.circle.fill",
                         tone: .ok
                     )
@@ -602,7 +602,7 @@ struct BurnHistoryView: View {
                     Link("Drive directory", destination: HoloDiscLinks.compatibility)
                     Spacer()
                     Button("Clear History…") { confirmClear = true }
-                        .confirmationDialog("Clear burn history on this Mac?", isPresented: $confirmClear) {
+                        .confirmationDialog(StudioLanguage.label("Clear burn history on this Mac?"), isPresented: $confirmClear) {
                             Button("Clear History", role: .destructive) { model.clearBurnHistory() }
                         }
                 }
@@ -642,7 +642,7 @@ struct BurnHistoryView: View {
             }
             HStack {
                 BurnReportButton(entry: entry, studio: model)
-                Button(copied == entry.id ? "Copied" : "Copy burn details") {
+                Button(copied == entry.id ? StudioLanguage.label("Copied") : StudioLanguage.label("Copy burn details")) {
                     NSPasteboard.general.clearContents()
                     if NSPasteboard.general.setString(entry.report, forType: .string) { copied = entry.id }
                 }.buttonStyle(.bordered)

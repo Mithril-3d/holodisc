@@ -1,3 +1,4 @@
+import { useLocale } from "../i18n";
 import { useState } from "react";
 import { CD_EFFECT_LABEL } from "@holodisc/optical/cd";
 import { isBdPreset } from "../lib/driveProfiles";
@@ -9,15 +10,16 @@ export function MediaStock({ value, onChange, disabled, inspector }: {
   disabled?: boolean;
   inspector?: boolean;
 }) {
+  const { t } = useLocale();
   const [draft, setDraft] = useState<string | null>(null);
   const custom = value.includes(",");
   const valid = draft?.includes(",") && isBdPreset(draft);
   return (
     <div>
       <div className={inspector ? "inline-control-row" : "burn-drive-row"}>
-        <span className="inline-label">Media Stock</span>
+        <span className="inline-label">{t("Media Stock")}</span>
         <select
-          aria-label={inspector ? "Media Stock Preset" : "Media Stock"}
+          aria-label={inspector ? t("Media Stock Preset") : t("Media Stock")}
           className={inspector ? "inline-select" : undefined}
           style={inspector ? undefined : { flex: 1 }}
           value={value}
@@ -30,7 +32,7 @@ export function MediaStock({ value, onChange, disabled, inspector }: {
             }
           }}
         >
-          <option value="sonyBD">Standard BD-R</option>
+          <option value="sonyBD">{t("Standard BD-R")}</option>
           <option value="cmcmagBA5">CMC Mag BA5</option>
           <option value="verbatimMKM">Verbatim MKM</option>
           <option value="verbatimHTL">Verbatim HTL</option>
@@ -39,24 +41,24 @@ export function MediaStock({ value, onChange, disabled, inspector }: {
           <option value="dvdR47">DVD-R / DVD+R 4.7 GB</option>
           <option value="cdR700">CD-R / CD-RW · {CD_EFFECT_LABEL}</option>
           {custom && <option value={value}>{value} mm</option>}
-          <option value="custom">Custom radii…</option>
+          <option value="custom">{t("Custom radii…")}</option>
         </select>
       </div>
       {draft !== null && !disabled && <div className="burn-cal-block">
         <label className="burn-caption">
-          Inner, outer (mm)
+          {t("Inner, outer (mm)")}
           <input type="text" style={{ width: "100%" }} value={draft} placeholder="24,58"
             aria-invalid={!!draft && !valid} maxLength={32} onChange={event => setDraft(event.target.value)} />
         </label>
-        {draft && !valid && <span role="alert" className="burn-caption">23.9–24.1, 57.9–58.1 mm · Up to 9 decimal places</span>}
+        {draft && !valid && <span role="alert" className="burn-caption">{t("23.9–24.1, 57.9–58.1 mm · Up to 9 decimal places")}</span>}
         <div className="burn-cal-btns">
-          <button type="button" className="btn btn-compact" onClick={() => setDraft(null)}>Cancel</button>
+          <button type="button" className="btn btn-compact" onClick={() => setDraft(null)}>{t("Cancel")}</button>
           <button type="button" className="btn btn-compact" disabled={!valid} onClick={() => {
             if (draft.includes(",") && isBdPreset(draft)) {
               onChange(draft);
               setDraft(null);
             }
-          }}>Apply</button>
+          }}>{t("Apply")}</button>
         </div>
       </div>}
     </div>

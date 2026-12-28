@@ -1,3 +1,4 @@
+import { useLocale } from "../i18n";
 import { appVersion } from "../lib/appVersion";
 import { parallaxSummary, type ParallaxReport } from "../lib/parallax";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -406,7 +407,7 @@ function renderDepthSafeZonePanel(canvas: HTMLCanvasElement, field: ComposedStud
   ctx.restore();
 }
 
-function computeOpticalAudit(field: ComposedStudioField, doc: StudioDocument, parallax?: ParallaxReport): OpticalAuditReport {
+function computeOpticalAudit(language: string, t: ReturnType<typeof useLocale>["t"], field: ComposedStudioField, doc: StudioDocument, parallax?: ParallaxReport): OpticalAuditReport {
   const total = field.field.length;
   const darkFieldPct = field.darkFieldRatio * 100;
 
@@ -496,10 +497,10 @@ function computeOpticalAudit(field: ComposedStudioField, doc: StudioDocument, pa
       tone: darkTone,
       detail:
         darkTone === "pass"
-          ? "Strong polycarbonate contrast around luminous glints."
+          ? t("Strong polycarbonate contrast around luminous glints.")
           : darkFieldPct > 92
-            ? "Very sparse artwork — scale up centerpiece or add text."
-            : "Low dark field washes out diffraction contrast. Aim for 50–88%.",
+            ? t("Very sparse artwork — scale up centerpiece or add text.")
+            : t("Low dark field washes out diffraction contrast. Aim for 50–88%."),
     },
     {
       id: "clearance",
@@ -508,8 +509,8 @@ function computeOpticalAudit(field: ComposedStudioField, doc: StudioDocument, pa
       tone: clearanceTone,
       detail:
         clearanceTone === "pass"
-          ? "Artwork stays cleanly inside the 24–58 mm burnable annulus."
-          : "Bright pixels crowd the clamping hub or outer bevel — inset radius by 1–2 mm.",
+          ? t("Artwork stays cleanly inside the 24–58 mm burnable annulus.")
+          : t("Bright pixels crowd the clamping hub or outer bevel — inset radius by 1–2 mm."),
     },
     {
       id: "depth",
@@ -518,19 +519,19 @@ function computeOpticalAudit(field: ComposedStudioField, doc: StudioDocument, pa
       tone: depthTone,
       detail:
         depthTone === "pass"
-          ? `Clean ${depthSpanMm.toFixed(1)} mm optical relief envelope.`
+          ? t("Clean {v1} mm optical relief envelope.", { v1: String(depthSpanMm.toFixed(1)) })
           : depthSpanMm > 12
-            ? "Extreme Z-depth can introduce angular blur under wide LEDs."
-            : "Flat Z profile — increase Depth Scale or Z-Offset for binocular pop.",
+            ? t("Extreme Z-depth can introduce angular blur under wide LEDs.")
+            : t("Flat Z profile — increase Depth Scale or Z-Offset for binocular pop."),
     },
     {
       id: "stereo",
       label: "3D Stereo Readiness",
       value: parallax ? `${parallax.active} / 8` : field.blurWarning ? `${field.views} views (blur risk)` : `${field.views} views · OK`,
       tone: parallax?.warning && stereoTone === "pass" ? "warn" : stereoTone,
-      detail: parallax ? parallaxSummary(parallax) : field.blurWarning
-        ? `View count (${field.views}) exceeds sharp glint budget; lower to ≤24.`
-        : `Crosstalk ratio ${field.crosstalk.toFixed(2)}× across ${doc.renderStyle}.`,
+      detail: parallax ? parallaxSummary(parallax, t) : field.blurWarning
+        ? t("View count ({v1}) exceeds sharp glint budget; lower to ≤24.", { v1: String(field.views) })
+        : t("Crosstalk ratio {v1}× across {v2}.", { v1: String(field.crosstalk.toFixed(2)), v2: String(doc.renderStyle) }),
     },
     {
       id: "contrast",
@@ -539,8 +540,8 @@ function computeOpticalAudit(field: ComposedStudioField, doc: StudioDocument, pa
       tone: contrastTone,
       detail:
         visibleLayers.length === 0
-          ? "No visible layers on disc."
-          : `${visibleLayers.length} active layer${visibleLayers.length === 1 ? "" : "s"} · mean lit brightness ${Math.round(meanLit * 100)}%.`,
+          ? t("No visible layers on disc.")
+          : t("{v1} active layer{v2} · mean lit brightness {v3}%.", { v1: String(visibleLayers.length), v2: String(visibleLayers.length === 1 ? "" : language === "en" ? "s" : ""), v3: String(Math.round(meanLit * 100)) }),
     },
   ];
 
@@ -702,6 +703,7 @@ export function MultiAgentReviewModal({
   onOpenDesigner,
   onClose,
 }: MultiAgentReviewModalProps) {
+  const { t, language } = useLocale();
   const stripCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const anaglyphCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const depthCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -711,7 +713,7 @@ export function MultiAgentReviewModal({
   const [aiBusy, setAiBusy] = useState(false);
   const [saveFailed, setSaveFailed] = useState("");
 
-  const audit = useMemo(() => computeOpticalAudit(field, doc, parallax), [field, doc, parallax]);
+  const audit = useMemo(() => computeOpticalAudit(language, t, field, doc, parallax), [language, t, field, doc, parallax]);
 
   useEffect(() => {
     if (!open) {
@@ -834,7 +836,7 @@ export function MultiAgentReviewModal({
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Pre-Burn Optical Review Pack"
+      aria-label={t("Pre-Burn Optical Review Pack")}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -859,7 +861,7 @@ export function MultiAgentReviewModal({
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>Pre-Burn Optical Review</h2>
+            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{t("Pre-Burn Optical Review")}</h2>
             <span
               style={{
                 padding: "2px 8px",
@@ -872,12 +874,12 @@ export function MultiAgentReviewModal({
                 fontVariantNumeric: "tabular-nums",
               }}
             >
-              {audit.verdict} · {audit.overallScore.toFixed(1)} / 10
+              {t(audit.verdict)} · {audit.overallScore.toFixed(1)} / 10
             </span>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+            <button type="button" className="icon-btn" onClick={onClose} aria-label={t("Close")}>
               <IconClose />
             </button>
           </div>
@@ -909,9 +911,9 @@ export function MultiAgentReviewModal({
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <strong style={{ fontSize: 12.5 }}>Multi-Angle Optical Strip</strong>
+              <strong style={{ fontSize: 12.5 }}>{t("Multi-Angle Optical Strip")}</strong>
               <span style={{ fontSize: 11.5, color: "var(--muted)" }}>
-                Viewing tilts −20°, −8°, +8°, +20°
+                {t("Viewing tilts −20°, −8°, +8°, +20°")}
               </span>
             </div>
             <canvas
@@ -941,8 +943,8 @@ export function MultiAgentReviewModal({
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <strong style={{ fontSize: 12.5 }}>Red-Cyan Stereo L/R Anaglyph</strong>
-                <span style={{ fontSize: 11, color: "var(--muted)" }}>Depth disparity</span>
+                <strong style={{ fontSize: 12.5 }}>{t("Red-Cyan Stereo L/R Anaglyph")}</strong>
+                <span style={{ fontSize: 11, color: "var(--muted)" }}>{t("Depth disparity")}</span>
               </div>
               <canvas
                 ref={anaglyphCanvasRef}
@@ -972,8 +974,8 @@ export function MultiAgentReviewModal({
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <strong style={{ fontSize: 12.5 }}>Z-Depth &amp; Safe-Zone Map</strong>
-                <span style={{ fontSize: 11, color: "var(--muted)" }}>24 mm hub · 58 mm rim</span>
+                <strong style={{ fontSize: 12.5 }}>{t("Z-Depth & Safe-Zone Map")}</strong>
+                <span style={{ fontSize: 11, color: "var(--muted)" }}>{t("24 mm hub · 58 mm rim")}</span>
               </div>
               <canvas
                 ref={depthCanvasRef}
@@ -1005,7 +1007,7 @@ export function MultiAgentReviewModal({
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <strong style={{ fontSize: 13 }}>Optical Audit Checklist</strong>
+              <strong style={{ fontSize: 13 }}>{t("Optical Audit Checklist")}</strong>
               {audit.suggestedFixPrompt && onOpenDesigner && (
                 <button
                   type="button"
@@ -1013,7 +1015,7 @@ export function MultiAgentReviewModal({
                   onClick={() => onOpenDesigner(audit.suggestedFixPrompt!)}
                 >
                   <IconSparkles size={12} className="accent-icon" />
-                  <span>Fix in AI Designer</span>
+                  <span>{t("Fix in AI Designer")}</span>
                 </button>
               )}
             </div>
@@ -1044,7 +1046,7 @@ export function MultiAgentReviewModal({
                           flexShrink: 0,
                         }}
                       />
-                      <span style={{ fontSize: 12.5, fontWeight: 600 }}>{check.label}</span>
+                      <span style={{ fontSize: 12.5, fontWeight: 600 }}>{t(check.label)}</span>
                     </div>
                     <span style={{ fontSize: 11.5, color: "var(--muted)", paddingLeft: 14 }}>
                       {check.detail}
@@ -1079,11 +1081,11 @@ export function MultiAgentReviewModal({
           >
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                <strong style={{ fontSize: 13 }}>AI Vision Council Critique</strong>
+                <strong style={{ fontSize: 13 }}>{t("AI Vision Council Critique")}</strong>
                 <span style={{ fontSize: 11.5, color: "var(--muted)" }}>
                   {configuredReviewers.length > 0
-                    ? `Ready with ${configuredReviewers.map((r) => r.provider).join(", ")}`
-                    : "Optional — add an OpenAI, Anthropic, or Gemini key in Settings for vision critique."}
+                    ? t("Ready with {v1}", { v1: String(configuredReviewers.map((r) => r.provider).join(", ")) })
+                    : t("Optional — add an OpenAI, Anthropic, or Gemini key in Settings for vision critique.")}
                 </span>
               </div>
 
@@ -1095,13 +1097,13 @@ export function MultiAgentReviewModal({
                   onClick={() => void handleRunAiCouncil()}
                 >
                   <IconSparkles size={12} />
-                  <span>{aiBusy ? "Reviewing…" : "Run AI Review"}</span>
+                  <span>{aiBusy ? t("Reviewing…") : t("Run AI Review")}</span>
                 </button>
               ) : (
                 onOpenSettings && (
                   <button type="button" className="btn btn-compact" onClick={onOpenSettings}>
                     <IconSettings size={12} />
-                    <span>Configure AI Keys</span>
+                    <span>{t("Configure AI Keys")}</span>
                   </button>
                 )
               )}
@@ -1126,9 +1128,9 @@ export function MultiAgentReviewModal({
                       <strong style={{ fontSize: 12.5 }}>{v.provider}</strong>
                       <span style={{ fontSize: 12, color: "var(--muted)", fontVariantNumeric: "tabular-nums" }}>
                         {v.status === "running"
-                          ? "Inspecting optical proof…"
+                          ? t("Inspecting optical proof…")
                           : v.status === "error"
-                            ? "Error"
+                            ? t("Error")
                             : `${v.verdict} · ${(v.score ?? 0).toFixed(1)} / 10`}
                       </span>
                     </div>
@@ -1164,10 +1166,10 @@ export function MultiAgentReviewModal({
         >
           {saveFailed && <span role="alert" className="burn-caption">{saveFailed}</span>}
               <button type="button" className="btn" onClick={handleDownloadProof}>
-            Download Proof PNG
+            {t("Download Proof PNG")}
           </button>
           <button type="button" className="btn btn-primary" onClick={onClose}>
-            Done
+            {t("Done")}
           </button>
         </div>
       </div>

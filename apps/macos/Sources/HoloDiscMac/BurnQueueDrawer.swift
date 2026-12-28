@@ -28,21 +28,21 @@ struct BurnQueueDrawer: View {
         if !showsSession, let next = model.printQueue.first { return next.title }
         let title = model.burnProjectTitle.isEmpty ? model.project.title : model.burnProjectTitle
         if isCompleted {
-            return drive.isVirtual ? "Dry-Run Done · \(title)" : "Burn Done · \(title)"
+            return drive.isVirtual ? StudioLanguage.label("Dry-Run Done · {v1}", "\(title)") : StudioLanguage.label("Burn Done · {v1}", "\(title)")
         }
         if model.burnCancelling {
-            return "Cancelling · \(title)"
+            return StudioLanguage.label("Cancelling · {v1}", "\(title)")
         }
         if model.burnPreparing {
-            return "Preparing · \(title)"
+            return StudioLanguage.label("Preparing · {v1}", "\(title)")
         }
         if case .failed = model.burnProgress?.stage {
-            return "Burn Failed · \(title)"
+            return StudioLanguage.label("Burn Failed · {v1}", "\(title)")
         }
         if case .cancelled = model.burnProgress?.stage {
-            return "Burn Cancelled · \(title)"
+            return StudioLanguage.label("Burn Cancelled · {v1}", "\(title)")
         }
-        return drive.isVirtual ? "Dry-Run · \(title)" : "Burning · \(title)"
+        return drive.isVirtual ? StudioLanguage.label("Dry-Run · {v1}", "\(title)") : StudioLanguage.label("Burning · {v1}", "\(title)")
     }
 
     var body: some View {
@@ -133,14 +133,14 @@ struct BurnQueueDrawer: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(statusTitle), \(subtitle(now: now))")
-            .accessibilityHint(showsSession ? "Open Visualizer" : (expanded ? "Collapse print queue" : "Expand print queue"))
+            .accessibilityHint(showsSession ? StudioLanguage.label("Open Visualizer") : (expanded ? StudioLanguage.label("Collapse print queue") : StudioLanguage.label("Expand print queue")))
 
             if model.printCountdown != nil {
                 Button("Cancel") { model.cancelPrintCountdown() }
                     .controlSize(.small)
                     .fixedSize()
-                    .help("Cancel countdown and turn off Auto")
-                    .accessibilityHint("Cancel countdown and turn off Auto")
+                    .help(StudioLanguage.label("Cancel countdown and turn off Auto"))
+                    .accessibilityHint(StudioLanguage.label("Cancel countdown and turn off Auto"))
             }
 
             Button {
@@ -153,7 +153,7 @@ struct BurnQueueDrawer: View {
                     .background(Theme.surfaceSubtle, in: Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(expanded ? "Collapse print queue" : "Expand print queue")
+            .accessibilityLabel(expanded ? StudioLanguage.label("Collapse print queue") : StudioLanguage.label("Expand print queue"))
 
             if !isActive && showsSession {
                 Button {
@@ -166,7 +166,7 @@ struct BurnQueueDrawer: View {
                         .background(Theme.surfaceSubtle, in: Circle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Dismiss burn notification")
+                .accessibilityLabel(StudioLanguage.label("Dismiss burn notification"))
             }
         }
         .padding(.horizontal, 14)
@@ -180,10 +180,10 @@ struct BurnQueueDrawer: View {
             if model.printQueue.isEmpty { return progress ?? "" }
             return [count, progress].compactMap { $0 }.joined(separator: " · ")
         }
-        if let seconds = model.printCountdown { return "Prints in \(seconds) s · \(count)" }
-        if model.unknownDiscQuestion == nil, model.automaticPauseReason != nil { return count + " · Auto paused" }
+        if let seconds = model.printCountdown { return StudioLanguage.label("Prints in {v1} s · {v2}", "\(seconds)", "\(count)") }
+        if model.unknownDiscQuestion == nil, model.automaticPauseReason != nil { return count + StudioLanguage.label(" · Auto paused") }
         if expanded { return count }
-        return count + " · " + (model.autoPrint ? "Auto on" : "Auto off") + " · " + model.printQueueStatus
+        return count + " · " + (model.autoPrint ? StudioLanguage.label("Auto on") : StudioLanguage.label("Auto off")) + " · " + model.printQueueStatus
     }
 
     /// Too long for the short status next to Auto.
@@ -196,7 +196,7 @@ struct BurnQueueDrawer: View {
                     Toggle("Auto", isOn: $model.autoPrint)
                         .toggleStyle(.switch)
                         .disabled(!model.autoPrint && !model.canAutoPrint)
-                        .help("Print the next design 10 seconds after a compatible blank disc is detected.")
+                        .help(StudioLanguage.label("Print the next design 10 seconds after a compatible blank disc is detected."))
                         .fixedSize()
                     Spacer(minLength: 4)
                     if model.printCountdown == nil && !isActive && notice == nil {
@@ -231,7 +231,7 @@ struct BurnQueueDrawer: View {
                                     Image(systemName: "minus.circle").frame(width: 24, height: 24)
                                 }
                                 .buttonStyle(.borderless)
-                                .accessibilityLabel("Remove \(item.title) from queue")
+                                .accessibilityLabel(StudioLanguage.label("Remove {v1} from queue", "\(item.title)"))
                             }
                             .frame(height: 40)
                         }
@@ -246,7 +246,7 @@ struct BurnQueueDrawer: View {
                     .help(model.project.title)
                 Spacer(minLength: 4)
                 if let next = model.printQueue.first, !isActive, model.printCountdown == nil {
-                    Button(next.drive.isVirtual ? "Dry Run Next" : "Print Next") { model.startNextPrint() }
+                    Button(next.drive.isVirtual ? StudioLanguage.label("Dry Run Next") : StudioLanguage.label("Print Next")) { model.startNextPrint() }
                         .buttonStyle(.borderedProminent)
                         .tint(Theme.accent)
                         .disabled(!model.canStartNextPrint)
@@ -263,7 +263,7 @@ struct BurnQueueDrawer: View {
         let map = model.burnedMap ?? model.project.radialMap()
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                Text(model.burnPreparing ? "Building full-res hologram…" : (p?.stage.title ?? "Preparing…"))
+                Text(model.burnPreparing ? StudioLanguage.label("Building full-res hologram…") : (p?.stage.title ?? StudioLanguage.label("Preparing…")))
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(.primary)
                     .lineLimit(2)
@@ -305,7 +305,7 @@ struct BurnQueueDrawer: View {
                 .tint(Theme.accent)
 
                 if isActive {
-                    Button(model.burnCancelling ? "Stopping…" : "Stop", role: .destructive) {
+                    Button(model.burnCancelling ? StudioLanguage.label("Stopping…") : StudioLanguage.label("Stop"), role: .destructive) {
                         model.cancelBurn()
                     }
                     .controlSize(.small)
@@ -356,9 +356,9 @@ struct BurnQueueDrawer: View {
             return nil
         }
         if model.burnPreparing {
-            return "Generating optical master…"
+            return StudioLanguage.label("Generating optical master…")
         }
-        guard let p = model.burnProgress else { return "Starting…" }
+        guard let p = model.burnProgress else { return StudioLanguage.label("Starting…") }
         let pct = Int((fraction * 100).rounded())
         if let eta = BurnSheetView.etaText(p, receivedAt: model.burnProgressReceivedAt, now: now) {
             return "\(pct)% · \(eta)"

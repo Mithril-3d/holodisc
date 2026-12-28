@@ -1,3 +1,4 @@
+import { useLocale } from "../i18n";
 import { useEffect, useId, useState } from "react";
 import { guidance, outcomes, readHistory, saveHistory, type Outcome, type Receipt } from "../lib/burnHistory";
 import { burnReportUrl, shareableBurnDetails } from "../lib/burnReportLink";
@@ -49,6 +50,7 @@ function ResultDisc({ outcome }: { outcome: Outcome }) {
 }
 
 function Details({ record, report, fixedResult, format }: ReportProps & { record?: Receipt }) {
+  const { t } = useLocale();
   const [status, setStatus] = useState<"ready" | "copied" | "manual">("ready");
   const [error, setError] = useState(false);
   const [openError, setOpenError] = useState(false);
@@ -84,22 +86,22 @@ function Details({ record, report, fixedResult, format }: ReportProps & { record
   const tip = offerChoice && !print && guidance(record?.format ?? format ?? "bdr", choice);
   return <div className="burn-cal-block burn-report">
     {offerChoice && <fieldset className="burn-results">
-      <legend>What do you see?</legend>
+      <legend>{t("What do you see?")}</legend>
       <div className="burn-result-options">
         {outcomes.map(item => <button key={item} type="button" aria-pressed={choice === item} onClick={() => choose(item)}>
           <ResultDisc outcome={item} />
-          <span>{labels[item]}</span>
+          <span>{t(labels[item])}</span>
           {choice === item && <IconCheck size={14} aria-hidden="true" />}
         </button>)}
       </div>
     </fieldset>}
     {print && <div className="print-check-offer">
-      <span className="burn-caption">A photo of the disc shows HoloDisc what went wrong.</span>
-      <button type="button" className="btn btn-primary" onClick={() => setChecking(print)}>{printCheckCopy.open}</button>
+      <span className="burn-caption">{t("A photo of the disc shows HoloDisc what went wrong.")}</span>
+      <button type="button" className="btn btn-primary" onClick={() => setChecking(print)}>{t(printCheckCopy.open)}</button>
     </div>}
     {checking && <PrintCheckDialog print={checking} onClose={() => setChecking(null)} />}
-    {tip && <span className="burn-caption" role="status">{tip}</span>}
-    {error && <span role="alert">Couldn’t save feedback on this device.</span>}
+    {tip && <span className="burn-caption" role="status">{t(tip)}</span>}
+    {error && <span role="alert">{t("Couldn’t save feedback on this device.")}</span>}
     {safe && <>
       <div className="burn-report-options">
         <label>
@@ -107,65 +109,67 @@ function Details({ record, report, fixedResult, format }: ReportProps & { record
             setInclude(event.target.checked);
             setStatus("ready");
           }} />
-          Include burn details
+          {t("Include burn details")}
         </label>
         {include && <button type="button" aria-expanded={review} aria-controls={previewId}
           onClick={() => setReview(!review)}>
-          Review burn report <IconChevronDown aria-hidden="true" />
+          {t("Review burn report")} <IconChevronDown aria-hidden="true" />
         </button>}
       </div>
       {include && <pre id={previewId} hidden={!review} tabIndex={0}>{safe}</pre>}
     </>}
     <div className="burn-report-actions">
       <button type="button" className={print ? "btn" : "btn btn-primary"} onClick={open}>
-        Open report <IconArrowUpRight size={14} />
+        {t("Open report")} <IconArrowUpRight size={14} />
       </button>
       {include && safe && <button type="button" className="btn" onClick={copy} aria-live="polite">
-        <IconCopy size={14} />{status === "copied" ? "Details copied" : "Copy burn details"}
+        <IconCopy size={14} />{status === "copied" ? t("Details copied") : t("Copy burn details")}
       </button>}
     </div>
-    <span className="burn-caption">This opens a private draft in your browser. You can add a photo or video before sending.</span>
-    {openError && <span role="alert">Couldn’t open your browser. {include && safe ? "Copy the details and visit holodisc.app/report." : "Visit holodisc.app/report."}</span>}
-    {include && status === "manual" && <textarea readOnly aria-label="Burn details" style={{ width: "100%" }}
+    <span className="burn-caption">{t("This opens a private draft in your browser. You can add a photo or video before sending.")}</span>
+    {openError && <span role="alert">{t("Couldn’t open your browser.")} {include && safe ? t("Copy the details and visit holodisc.app/report.") : t("Visit holodisc.app/report.")}</span>}
+    {include && status === "manual" && <textarea readOnly aria-label={t("Burn details")} style={{ width: "100%" }}
       value={text} rows={6} onFocus={e => e.currentTarget.select()} />}
   </div>;
 }
 
 export function BurnDetails({ historyId, report, ...props }: ReportProps & { historyId?: string | null }) {
+  const { t } = useLocale();
   const record = useHistory().find(item => item.id === historyId);
   return <>
-    {historyId === null && <span role="alert">Couldn’t save burn history on this device.</span>}
+    {historyId === null && <span role="alert">{t("Couldn’t save burn history on this device.")}</span>}
     <Details key={historyId} record={record} report={record?.report ?? report} {...props} />
   </>;
 }
 
 export function BurnHistory() {
+  const { t, language } = useLocale();
   const records = useHistory();
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState(false);
   return <div className="settings-group">
-    <h3>Burn history</h3>
-    <div className="burn-caption">Last 50 burns · Stored locally</div>
+    <h3>{t("Burn history")}</h3>
+    <div className="burn-caption">{t("Last 50 burns · Stored locally")}</div>
     {!records.length ? <>
-      <span className="burn-caption">No burns yet.</span>
+      <span className="burn-caption">{t("No burns yet.")}</span>
       <Details report="" />
     </> : <>
       {records.map(record => <details className="burn-cal-card" key={record.id}>
         <summary style={{ cursor: "pointer" }}>
-          {new Date(record.when).toLocaleString()} · {{ bdr: "BD-R", dvdr: "DVD", cdr700: "CD" }[record.format]} · {record.completed ? "Completed" : "Stopped"}
+          {new Date(record.when).toLocaleString(language)} · {{ bdr: "BD-R", dvdr: "DVD", cdr700: "CD" }[record.format]} · {record.completed ? t("Completed") : t("Stopped")}
         </summary>
         {record.report.split("\n").filter(line => line.startsWith("Error:")).map((line, index) =>
           <span key={index} className="burn-caption" role="status">{line}</span>)}
         <Details record={record} report={record.report} />
       </details>)}
       <div className="burn-cal-btns">
-        {confirm && <button className="btn btn-compact" type="button" onClick={() => setConfirm(false)}>Cancel</button>}
+        {confirm && <button className="btn btn-compact" type="button" onClick={() => setConfirm(false)}>{t("Cancel")}</button>}
         <button className="btn btn-compact" type="button" onClick={() => {
           if (!confirm) return setConfirm(true);
           setError(!saveHistory([]));
           setConfirm(false);
-        }}>{confirm ? "Delete all burn history" : "Clear history"}</button>
-        {error && <span role="alert">Couldn’t clear burn history.</span>}
+        }}>{confirm ? t("Delete all burn history") : t("Clear history")}</button>
+        {error && <span role="alert">{t("Couldn’t clear burn history.")}</span>}
       </div>
     </>}
   </div>;

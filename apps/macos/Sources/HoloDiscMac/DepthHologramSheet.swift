@@ -114,8 +114,8 @@ struct DepthHologramSheet: View {
         let isMandala = model.depth.framing == .discMandala
         return TextField(
             isMandala
-                ? "Describe a full-disc mandala — sacred lotus filigree, celestial astrolabe…"
-                : "Describe a sculptural subject — a chrome koi leaping, a marble bust, a bonsai tree…",
+                ? StudioLanguage.label("Describe a full-disc mandala — sacred lotus filigree, celestial astrolabe…")
+                : StudioLanguage.label("Describe a sculptural subject — a chrome koi leaping, a marble bust, a bonsai tree…"),
             text: studio.prompt,
             axis: .vertical
         )
@@ -135,7 +135,7 @@ struct DepthHologramSheet: View {
             }
         }
         .disabled(model.depth.isWorking)
-        .accessibilityLabel("Prompt")
+        .accessibilityLabel(StudioLanguage.label("Prompt"))
     }
 
     private var photoInput: some View {
@@ -194,7 +194,7 @@ struct DepthHologramSheet: View {
                 .buttonStyle(.plain)
                 .disabled(studio.isWorking)
                 .padding(.trailing, 8)
-                .accessibilityLabel("Remove photo")
+                .accessibilityLabel(StudioLanguage.label("Remove photo"))
             }
         }
         .frame(maxWidth: .infinity)
@@ -221,7 +221,7 @@ struct DepthHologramSheet: View {
 
     private func choosePhoto() {
         let panel = NSOpenPanel()
-        panel.title = "Choose a Photo"
+        panel.title = StudioLanguage.label("Choose a Photo")
         panel.allowedContentTypes = Self.photoTypes
         panel.allowsMultipleSelection = false
         if panel.runModal() == .OK, let url = panel.url { model.depth.usePhoto(url) }
@@ -284,7 +284,7 @@ struct DepthHologramSheet: View {
                     .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 }
                 .buttonStyle(TactilePressButtonStyle())
-                .accessibilityValue(showOptions ? "Expanded" : "Collapsed")
+                .accessibilityValue(showOptions ? StudioLanguage.label("Expanded") : StudioLanguage.label("Collapsed"))
             }
         }
     }
@@ -299,7 +299,7 @@ struct DepthHologramSheet: View {
                     Text("Depth Engine")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.secondary)
-                    HelpInfoIcon("Chooses whether 3D depth is estimated via cloud AI or locally on-device with Apache-2.0 Depth Anything V2.")
+                    HelpInfoIcon(StudioLanguage.label("Chooses whether 3D depth is estimated via cloud AI or locally on-device with Apache-2.0 Depth Anything V2."))
                 }
                 Spacer(minLength: 8)
                 Picker("Depth Engine", selection: bindable.depthBackend) {
@@ -352,7 +352,7 @@ struct DepthHologramSheet: View {
                 Spacer()
                 Picker("Image Model", selection: bindable.imageModel) {
                     ForEach(ImageGenModel.allCases) { m in
-                        Text(m.label).tag(m)
+                        Text(StudioLanguage.label(m.label)).tag(m)
                     }
                 }
                 .labelsHidden()
@@ -379,14 +379,14 @@ struct DepthHologramSheet: View {
         let studio = model.depth
         switch studio.phase {
         case .generatingImage:
-            activityRow("Generating image…", fraction: nil)
+            activityRow(StudioLanguage.label("Generating image…"), fraction: nil)
         case .preparing(let fraction, let status):
             activityRow(status, fraction: fraction)
         case .estimatingDepth:
             activityRow(
                 studio.depthBackend == .nanoBanana3
-                    ? "Estimating depth & 3D normals…"
-                    : "Estimating depth locally…",
+                    ? StudioLanguage.label("Estimating depth & 3D normals…")
+                    : StudioLanguage.label("Estimating depth locally…"),
                 fraction: nil
             )
         case .failed(let message):
@@ -452,20 +452,20 @@ struct DepthHologramSheet: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 12) {
                 previewCard(
-                    "Source",
+                    StudioLanguage.label("Source"),
                     image: studio.sourceImage,
                     placeholder: "photo",
                     busy: studio.phase == .generatingImage
                 )
                 previewCard(
-                    "Depth",
+                    StudioLanguage.label("Depth"),
                     image: studio.depthPreview,
                     placeholder: "square.3.layers.3d",
                     busy: estimating
                 )
                 if studio.normalPreview != nil {
                     previewCard(
-                        "Normals",
+                        StudioLanguage.label("Normals"),
                         image: studio.normalPreview,
                         placeholder: "cube.transparent",
                         busy: estimating
@@ -522,37 +522,37 @@ struct DepthHologramSheet: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 18) {
                 InstrumentSlider(
-                    label: "Depth Relief",
+                    label: StudioLanguage.label("Depth Relief"),
                     value: settings.reliefDepth,
                     range: DepthReliefSettings.reliefDepthRange,
-                    help: "Controls how tall the 3D relief rises from the disc surface.",
+                    help: StudioLanguage.label("Controls how tall the 3D relief rises from the disc surface."),
                     format: percent
                 )
                 InstrumentSlider(
-                    label: "Background Cutoff",
+                    label: StudioLanguage.label("Background Cutoff"),
                     value: settings.backgroundCutoff,
                     range: DepthReliefSettings.backgroundCutoffRange,
-                    help: "Trims distant background pixels so only the main subject stays raised.",
+                    help: StudioLanguage.label("Trims distant background pixels so only the main subject stays raised."),
                     format: percent
                 )
             }
             HStack(alignment: .top, spacing: 18) {
                 InstrumentSlider(
-                    label: "Surface Smooth",
+                    label: StudioLanguage.label("Surface Smooth"),
                     value: settings.smoothing,
                     range: DepthReliefSettings.smoothingRange,
-                    help: "Softens noisy depth edges for smoother diffraction gradients.",
+                    help: StudioLanguage.label("Softens noisy depth edges for smoother diffraction gradients."),
                     format: percent
                 )
                 InstrumentSlider(
-                    label: "Mesh Detail",
+                    label: StudioLanguage.label("Mesh Detail"),
                     value: Binding(
                         get: { Double(studio.settings.resolution) },
                         set: { studio.settings.resolution = Int($0.rounded()) }
                     ),
                     range: Double(DepthReliefSettings.resolutionRange.lowerBound)...Double(DepthReliefSettings.resolutionRange.upperBound),
                     step: 8,
-                    help: "Grid resolution of the generated 3D relief mesh.",
+                    help: StudioLanguage.label("Grid resolution of the generated 3D relief mesh."),
                     format: { "\(Int($0))" }
                 )
             }
@@ -565,7 +565,7 @@ struct DepthHologramSheet: View {
                         .font(Theme.caption)
                         .foregroundStyle(Theme.warn)
                 } else if let count = studio.triangleCount {
-                    Text("\(count.formatted()) triangles")
+                    Text(StudioLanguage.label("{v1} triangles", "\(count.formatted())"))
                         .font(Theme.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                 } else {
@@ -607,7 +607,7 @@ struct DepthHologramSheet: View {
 
             Spacer()
 
-            Button(studio.source == .saved ? "Done" : "Cancel") { dismiss() }
+            Button(studio.source == .saved ? StudioLanguage.label("Done") : StudioLanguage.label("Cancel")) { dismiss() }
                 .keyboardShortcut(.cancelAction)
 
             if studio.source != .saved {

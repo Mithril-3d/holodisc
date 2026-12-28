@@ -229,9 +229,9 @@ extension HologramRenderStyle {
 
     var creativeLabel: String {
         switch self {
-        case .stereoParallax3D: "3D Stereo"
-        case .sculpted3D: "Sculpted Relief"
-        case .crispHologram: "Crisp 2D"
+        case .stereoParallax3D: StudioLanguage.label("3D Stereo")
+        case .sculpted3D: StudioLanguage.label("Sculpted Relief")
+        case .crispHologram: StudioLanguage.label("Crisp 2D")
         }
     }
 
@@ -247,11 +247,11 @@ extension HologramRenderStyle {
     var creativeDescription: String {
         switch self {
         case .stereoParallax3D:
-            "True binocular depth. Hold the disc under a single point light and watch each layer float in space."
+            StudioLanguage.label("True binocular depth. Hold the disc under a single point light and watch each layer float in space.")
         case .sculpted3D:
-            "Carved 3D metallic sheen with smooth sculptural highlights that shimmer as you tilt."
+            StudioLanguage.label("Carved 3D metallic sheen with smooth sculptural highlights that shimmer as you tilt.")
         case .crispHologram:
-            "High-contrast flat diffraction for sharp logos, emblems, and clean rim lettering."
+            StudioLanguage.label("High-contrast flat diffraction for sharp logos, emblems, and clean rim lettering.")
         }
     }
 }
@@ -390,7 +390,7 @@ struct HelpInfoIcon: View {
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
-        .accessibilityLabel("Help")
+        .accessibilityLabel(StudioLanguage.label("Help"))
         .accessibilityHint(text)
         .opacity(isShown ? 1 : 0)
         .allowsHitTesting(isShown)
@@ -414,7 +414,7 @@ struct HelpInfoIcon: View {
 /// Keeps a fixed compact frame with opacity fade so hovering never causes layout shift.
 struct InspectorResetButton: View {
     var visible: Bool
-    var help: String = "Reset to Default"
+    var help: String = StudioLanguage.label("Reset to Default")
     let action: () -> Void
     @State private var buttonHovered = false
 
@@ -443,14 +443,14 @@ struct InspectorResetButton: View {
 /// Wraps a non-slider inspector row so hovering reveals an icon-only reset button when modified.
 struct HoverResetRow<Content: View>: View {
     let isModified: Bool
-    var help: String = "Reset to Default"
+    var help: String = StudioLanguage.label("Reset to Default")
     let onReset: () -> Void
     @ViewBuilder var content: Content
     @State private var hovered = false
 
     init(
         isModified: Bool,
-        help: String = "Reset to Default",
+        help: String = StudioLanguage.label("Reset to Default"),
         onReset: @escaping () -> Void,
         @ViewBuilder content: () -> Content
     ) {
@@ -510,7 +510,7 @@ struct InspectorSection<Content: View>: View {
                 if let onReset {
                     InspectorResetButton(
                         visible: hovered && isModified,
-                        help: resetHelp ?? "Reset \(title) to Default",
+                        help: resetHelp ?? StudioLanguage.label("Reset {v1} to Default", "\(title)"),
                         action: onReset
                     )
                 }
@@ -590,7 +590,7 @@ struct FieldGroup<Accessory: View, Content: View>: View {
                 if let onReset {
                     InspectorResetButton(
                         visible: hovered && isModified,
-                        help: "Reset \(title) to Default",
+                        help: StudioLanguage.label("Reset {v1} to Default", "\(title)"),
                         action: onReset
                     )
                 }
@@ -647,7 +647,7 @@ struct InstrumentSlider: View {
                 if let defaultValue {
                     InspectorResetButton(
                         visible: hovered && isModified,
-                        help: "Reset \(label) to Default"
+                        help: StudioLanguage.label("Reset {v1} to Default", "\(label)")
                     ) {
                         value = defaultValue
                     }
@@ -790,7 +790,7 @@ struct QuietDisclosure<Content: View>: View {
             .buttonStyle(TactilePressButtonStyle(pressedScale: 0.985))
             .onHover { hovered = $0 }
             .accessibilityLabel(title)
-            .accessibilityValue(expanded ? "Expanded" : "Collapsed")
+            .accessibilityValue(expanded ? StudioLanguage.label("Expanded") : StudioLanguage.label("Collapsed"))
 
             if expanded {
                 VStack(alignment: .leading, spacing: 10) {

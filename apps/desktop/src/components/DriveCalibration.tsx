@@ -1,3 +1,4 @@
+import { useLocale } from "../i18n";
 import type { QueueSettings } from "../lib/printQueue";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { driveTestTrims, spokeSpacing } from "@holodisc/optical/drivePattern";
@@ -23,7 +24,8 @@ type TestGuide = {
 };
 
 export function FiveRingDiagram({ extraBars = false, ringsOnly = false }: { extraBars?: boolean; ringsOnly?: boolean }) {
-  return <svg viewBox="-61 -61 122 122" role="img" aria-label={ringsOnly ? "Only circles" : "Five-ring BD-R test"}
+  const { t } = useLocale();
+  return <svg viewBox="-61 -61 122 122" role="img" aria-label={ringsOnly ? t("Only circles") : t("Five-ring BD-R test")}
       style={{width: "100%", height: "min(28vh, 220px)", flexShrink: 0}}>
     <circle r="34" fill="none" stroke="#1b2540" strokeWidth="51" />
     <circle r="59" stroke="#9ccfea" fill="none" strokeWidth=".6" />
@@ -39,7 +41,8 @@ export function FiveRingDiagram({ extraBars = false, ringsOnly = false }: { extr
 }
 
 export function CalibrationSteps({ current }: { current: number }) {
-  return <ol className="cal-steps" aria-label="Drive calibration">
+  const { t } = useLocale();
+  return <ol className="cal-steps" aria-label={t("Drive calibration")}>
     {["Prepare", "Burn", "Inspect", "Save"].map((step, index) =>
       <li key={step} aria-current={index === current ? "step" : undefined}>{step}</li>)}
   </ol>;
@@ -56,16 +59,18 @@ function Bars({ count, curved = false }: { count: number; curved?: boolean }) {
 }
 
 function Examples({ compare = false, extraBars = false }: { compare?: boolean; extraBars?: boolean }) {
+  const { t } = useLocale();
   return <div className="cal-examples">
     {[false, true].map(second => <div key={String(second)}>
       {compare ? <Bars count={3} curved={second} /> : <FiveRingDiagram extraBars={extraBars} ringsOnly={second} />}
-      {compare ? (second ? "Curved" : "Straight") : (second ? "Only circles" : "Bars visible")}
+      {compare ? (second ? "Curved" : t("Straight")) : (second ? t("Only circles") : t("Bars visible"))}
     </div>)}
   </div>;
 }
 
 export function useDriveCalibration(key: string | null, mediaPreset: MediaPreset, spiralShearTrimDeg: number, fullStereo: boolean,
   guide: TestGuide, setupHint = "Select the same drive, disc type and fixed speed as the test.") {
+  const { t } = useLocale();
   const [manual, setManual] = useState<string | null>(null);
   useEffect(() => { setManual(null); }, [key]);
   const [version, setVersion] = useState(0);
@@ -97,36 +102,36 @@ export function useDriveCalibration(key: string | null, mediaPreset: MediaPreset
   const writer = expectedDrive(key);
   const matches = writer && (matchMediaId(writer[3]) === mediaPreset || manualStock(mediaPreset));
   const panel = (
-    <section className="burn-cal-block burn-cal-card" aria-label="Drive calibration">
+    <section className="burn-cal-block burn-cal-card" aria-label={t("Drive calibration")}>
       <div className="field-header">
-        <strong>Five-ring BD-R test</strong>
-        {active && <span>{temporary ? "This burn only" : saved ? "Saved" : "Suggested"} · {active.spiralShearTrimDeg}°</span>}
+        <strong>{t("Five-ring BD-R test")}</strong>
+        {active && <span>{temporary ? t("This burn only") : saved ? t("Saved") : t("Suggested")} · {active.spiralShearTrimDeg}°</span>}
       </div>
       {temporary ? <div className="burn-cal-btns">
-        <span>Check the print before saving. Your project stays unchanged.</span>
-        <button type="button" className="btn btn-compact" onClick={() => setTrial(null)}>Remove correction</button>
+        <span>{t("Check the print before saving. Your project stays unchanged.")}</span>
+        <button type="button" className="btn btn-compact" onClick={() => setTrial(null)}>{t("Remove correction")}</button>
       </div> : <>
         <PhotoTrial manualSettings={key && !active && validSettings(settings) && (
           <details>
-            <summary>Save manual settings · {spiralShearTrimDeg}°</summary>
+            <summary>{t("Save manual settings ·")} {spiralShearTrimDeg}°</summary>
             <ConfirmProfile key={JSON.stringify([key, mediaPreset, spiralShearTrimDeg])} save={(visible) => update(false, visible)} />
           </details>
         )}
           guide={guide} hint={key && !matches
-          ? "Match the project’s media preset to the test disc first." : setupHint}
+          ? t("Match the project’s media preset to the test disc first.") : t(setupHint)}
           writer={writer}
           apply={key && matches ? degrees => setTrial({
             key, mediaPreset, spiralShearTrimDeg: degrees, photoTrial: true,
           }) : undefined} />
         {key && (saved || estimate) && <div className="burn-cal-btns burn-cal-profile">
-          <span>{preset === "sonyBD" ? "Standard" : preset} · {saved ? "Saved profile" : "BP71N at 2×"}</span>
+          <span>{preset === "sonyBD" ? t("Standard") : preset} · {saved ? t("Saved profile") : t("BP71N at 2×")}</span>
           <button type="button" className="btn btn-compact" onClick={() => setManual(active ? key : null)}>
-            {active ? "Use project settings" : saved ? "Use saved settings" : "Use suggestion"}
+            {active ? t("Use project settings") : saved ? t("Use saved settings") : t("Use suggestion")}
           </button>
-          {saved && <button type="button" className="btn btn-compact" onClick={() => update(true, false)}>Forget profile</button>}
+          {saved && <button type="button" className="btn btn-compact" onClick={() => update(true, false)}>{t("Forget profile")}</button>}
         </div>}
       </>}
-      {key && error === key && <span role="alert">Could not save calibration on this device.</span>}
+      {key && error === key && <span role="alert">{t("Could not save calibration on this device.")}</span>}
     </section>
   );
   // A missing disc defers the choice. With a matched disc, preserve what the sheet showed.
@@ -137,14 +142,15 @@ export function useDriveCalibration(key: string | null, mediaPreset: MediaPreset
 }
 
 function ConfirmProfile({ save, sixBars }: { save: (visible: boolean) => void; sixBars?: boolean }) {
+  const { t } = useLocale();
   const [visible, setVisible] = useState(false);
   return (
     <div className="burn-cal-btns">
       <label>
         <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} />
-        {sixBars ? "All six check bars are straight from end to end" : "I saw a clear image with these settings"}
+        {sixBars ? t("All six check bars are straight from end to end") : t("I saw a clear image with these settings")}
       </label>
-      <button type="button" className="btn btn-compact" disabled={!visible} onClick={() => save(visible)}>Save profile</button>
+      <button type="button" className="btn btn-compact" disabled={!visible} onClick={() => save(visible)}>{t("Save profile")}</button>
     </div>
   );
 }
@@ -176,10 +182,11 @@ async function analyzePhoto(file: File) {
 }
 
 function PhotoPicker({ reading, onPhoto }: { reading: boolean; onPhoto: (photo: File) => void }) {
+  const { t } = useLocale();
   const input = useRef<HTMLInputElement>(null);
   return <>
     <button type="button" className="btn btn-compact" disabled={reading} onClick={() => input.current?.click()}>
-      <IconImage aria-hidden="true" />{reading ? "Reading photo…" : "Import photo…"}
+      <IconImage aria-hidden="true" />{reading ? t("Reading photo…") : t("Import photo…")}
     </button>
     <input ref={input} hidden type="file" accept="image/jpeg,image/png,image/webp" disabled={reading}
       onChange={event => {
@@ -194,6 +201,7 @@ function PhotoTrial({ apply, guide, hint, writer, manualSettings }: {
   manualSettings: React.ReactNode;
   writer?: ReturnType<typeof expectedDrive>; apply?: (degrees: number) => void; guide: TestGuide; hint: string;
 }) {
+  const { t, language } = useLocale();
   const { testing, setTesting, chooseTest, prepare, setUp } = guide;
   const [reading, setReading] = useState(false);
   const [degrees, setDegrees] = useState<number | null>(null);
@@ -225,30 +233,30 @@ function PhotoTrial({ apply, guide, hint, writer, manualSettings }: {
         setDegrees(trial?.trimDegrees ?? null);
         if (!trial) setObservation("retake");
         setMessage(trial
-          ? `Estimated bend from 31.5 to 38.5 mm · ${trial.beforeDegrees}° → ${trial.afterDegrees}°. The rim is unverified.`
+          ? t("Estimated bend from 31.5 to 38.5 mm · {v1}° → {v2}°. The rim is unverified.", { v1: String(trial.beforeDegrees), v2: String(trial.afterDegrees) })
           : report.message);
       } else {
         setDegrees(report.fittedTrimDegrees);
-        setMessage(`Check group ${report.bars} under a small white light. The rim is unverified.`);
+        setMessage(t("Check group {v1} under a small white light. The rim is unverified.", { v1: String(report.bars) }));
       }
     } catch (error) {
       setObservation("retake");
-      setMessage(error instanceof Error ? error.message : "Could not read the photo.");
+      setMessage(error instanceof Error ? error.message : t("Could not read the photo."));
     } finally { setReading(false); }
   }
   return <>
     <CalibrationSteps current={degrees !== null ? 3 : step || reading ? 2 : 0} />
     {step ? <div className="burn-cal-guide burn-cal-assistant">
-      {observation === "start" && <span>Tilt the shiny side under one small white LED. Rotate the disc slowly.</span>}
+      {observation === "start" && <span>{t("Tilt the shiny side under one small white LED. Rotate the disc slowly.")}</span>}
       {(observation === "start" || observation === "rings") && <Examples />}
       {(observation === "spokes" || observation === "retake") && <div className="cal-crop"><FiveRingDiagram /></div>}
       <strong role="status">{step.prompt}</strong>
       {step.showReport && <>
-        {candidates.length > 0 && <label className="burn-cal-btns">Choose the matching burn
+        {candidates.length > 0 && <label className="burn-cal-btns">{t("Choose the matching burn")}
           <select value={selectedId} onChange={event => setSelectedId(event.target.value)}>
-            <option value="">No matching burn</option>
+            <option value="">{t("No matching burn")}</option>
             {candidates.map(item => <option key={item.id} value={item.id}>
-              {new Date(item.when).toLocaleString()} · {{ bdr: "BD-R", dvdr: "DVD", cdr700: "CD" }[item.format]}
+              {new Date(item.when).toLocaleString(language)} · {{ bdr: "BD-R", dvdr: "DVD", cdr700: "CD" }[item.format]}
             </option>)}
           </select>
         </label>}
@@ -262,65 +270,65 @@ function PhotoTrial({ apply, guide, hint, writer, manualSettings }: {
               else guideTo(id);
             }}>{label}</button>)}
         <button type="button" className="btn btn-compact" onClick={() => guideTo(observation === "start" ? null : "start")}>
-          Back
+          {t("Back")}
         </button>
       </div>
     </div> : null}
     {testing ? <div className="burn-cal-guide">
       {setUp ? <>
-        <strong role="status">{setupCopy.unknownDisc}</strong>
+        <strong role="status">{t(setupCopy.unknownDisc)}</strong>
         <button type="button" className="btn btn-primary burn-cal-prepare" onClick={setUp}>
-          <IconDisc aria-hidden="true" />{setupCopy.setUp}
+          <IconDisc aria-hidden="true" />{t(setupCopy.setUp)}
         </button>
       </> : <>
-        <strong>Prepare the five-ring test</strong>
-        <span>Select your burner, insert a blank 25 GB HTL BD-R and choose a fixed speed.</span>
+        <strong>{t("Prepare the five-ring test")}</strong>
+        <span>{t("Select your burner, insert a blank 25 GB HTL BD-R and choose a fixed speed.")}</span>
         <span role="status">{guide.hint}</span>
         <button type="button" className="btn btn-primary burn-cal-prepare" disabled={!prepare} onClick={prepare}>
-          <IconDisc aria-hidden="true" />Prepare five-ring test…
+          <IconDisc aria-hidden="true" />{t("Prepare five-ring test…")}
         </button>
-        <span>Preparation won’t write to the disc. You’ll confirm before burning.</span>
+        <span>{t("Preparation won’t write to the disc. You’ll confirm before burning.")}</span>
       </>}
 
       <details>
-        <summary>Advanced</summary>
+        <summary>{t("Advanced")}</summary>
         <div className="burn-cal-guide">
-          {chooseTest ? <button type="button" className="btn btn-compact" onClick={chooseTest}>Choose ISO…</button>
+          {chooseTest ? <button type="button" className="btn btn-compact" onClick={chooseTest}>{t("Choose ISO…")}</button>
             : <span>{hint}</span>}
           {import.meta.env.MODE === "nightly" && <details>
-            <summary>Reference lines</summary>
+            <summary>{t("Reference lines")}</summary>
             <code>node holodisc-nightly.mjs reference-lines --out reference.iso</code>
-            <p>Burn this ISO to a blank HTL BD-R. Open the photo in Reference Lines.html.</p>
+            <p>{t("Burn this ISO to a blank HTL BD-R. Open the photo in Reference Lines.html.")}</p>
           </details>}
           {manualSettings}
         </div>
       </details>
-      <button type="button" className="btn btn-compact" onClick={() => guideTo(null)}>Back</button>
+      <button type="button" className="btn btn-compact" onClick={() => guideTo(null)}>{t("Back")}</button>
     </div> : <>
       {!step && !message && !reading && <div className="burn-cal-guide">
         <FiveRingDiagram />
-        <strong>Find the straightest bars</strong>
-        <span>The test writes five groups of bars on one BD-R. The straightest group tells you which setting to use.</span>
+        <strong>{t("Find the straightest bars")}</strong>
+        <span>{t("The test writes five groups of bars on one BD-R. The straightest group tells you which setting to use.")}</span>
         <div className="burn-cal-btns">
           <button type="button" className="btn btn-primary" onClick={() => setTesting(true)}>
-            <IconDisc aria-hidden="true" />Start with a blank disc
+            <IconDisc aria-hidden="true" />{t("Start with a blank disc")}
           </button>
-          <button type="button" className="btn" onClick={() => guideTo("start")}>I already burned a disc</button>
+          <button type="button" className="btn" onClick={() => guideTo("start")}>{t("I already burned a disc")}</button>
         </div>
       </div>}
-      {reading && <span role="status">Reading photo…</span>}
+      {reading && <span role="status">{t("Reading photo…")}</span>}
       <p role="status">{message}</p>
       {degrees !== null && <div className="burn-cal-result">
-        <span>Use the same drive, disc stock and speed as the test.</span>
-        <strong>Suggested correction · {degrees}°</strong>
+        <span>{t("Use the same drive, disc stock and speed as the test.")}</span>
+        <strong>{t("Suggested correction ·")} {degrees}°</strong>
         {apply && writer ? <>
           <span>{writer[1]} · {writer[3]} · {writer[4].slice(1)}×</span>
-          <span>Use only if these match your test.</span>
-          <button type="button" className="btn btn-compact" onClick={() => apply(degrees)}>Use {degrees}° for this burn</button>
+          <span>{t("Use only if these match your test.")}</span>
+          <button type="button" className="btn btn-compact" onClick={() => apply(degrees)}>{t("Use")} {degrees}{t("° for this burn")}</button>
         </> : <span>{hint}</span>}
         <div className="burn-cal-btns">
           <PhotoPicker reading={reading} onPhoto={inspect} />
-          <button type="button" className="btn btn-compact" onClick={() => guideTo(null)}>Back</button>
+          <button type="button" className="btn btn-compact" onClick={() => guideTo(null)}>{t("Back")}</button>
         </div>
       </div>}
     </>}
@@ -328,20 +336,22 @@ function PhotoTrial({ apply, guide, hint, writer, manualSettings }: {
 }
 
 export function ConfirmPhotoTrial({ profile }: { profile: DriveProfile }) {
+  const { t } = useLocale();
   const [message, setMessage] = useState("");
   if (message) return <span role="status">{message}</span>;
   return <>
-    <p>Photo correction · {profile.spiralShearTrimDeg}°. Save only if the result looks right.</p>
+    <p>{t("Photo correction ·")} {profile.spiralShearTrimDeg}{t("°. Save only if the result looks right.")}</p>
     <ConfirmProfile save={visible => {
       try {
         saveProfile(localStorage, profile.key, profile, visible, profile.spiralShearTrimDeg);
-        setMessage("Saved on this device.");
-      } catch { setMessage("Could not save calibration on this device."); }
+        setMessage(t("Saved on this device."));
+      } catch { setMessage(t("Could not save calibration on this device.")); }
     }} />
   </>;
 }
 
 export function RecordDriveTest({ result, verificationTrim, reportActions }: { reportActions: React.ReactNode; result: DriveTestResult; verificationTrim?: number }) {
+  const { t } = useLocale();
   const [trim, setTrim] = useState("");
   const [suggestion, setSuggestion] = useState<number | null>(null);
   const [reading, setReading] = useState(false);
@@ -354,16 +364,16 @@ export function RecordDriveTest({ result, verificationTrim, reportActions }: { r
       const report = await analyzePhoto(photo);
       if ("status" in report) {
         setMessage(report.trial
-          ? `Outside the test range · ${report.trial.trimDegrees}°. In Drive calibration, select the same stock and speed, then choose Import photo to try the correction once.`
+          ? t("Outside the test range · {v1}°. In Drive calibration, select the same stock and speed, then choose Import photo to try the correction once.", { v1: String(report.trial.trimDegrees) })
           : report.message);
         return;
       }
       const { fittedTrimDegrees: trimDegrees, bars, confidence } = report;
       setSuggestion(trimDegrees);
       setTrim(String(trimDegrees));
-      setMessage(`Group ${bars} · ${trimDegrees}° · ${Math.round(confidence * 100)}% confidence. Check the suggested group under a small white light before saving.`);
+      setMessage(t("Group {v1} · {v2}° · {v3}% confidence. Check the suggested group under a small white light before saving.", { v1: String(bars), v2: String(trimDegrees), v3: String(Math.round(confidence * 100)) }));
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not read the photo.");
+      setMessage(error instanceof Error ? error.message : t("Could not read the photo."));
     } finally {
       setReading(false);
     }
@@ -375,24 +385,24 @@ export function RecordDriveTest({ result, verificationTrim, reportActions }: { r
     <div className="burn-cal-block cal-inspection">
       <CalibrationSteps current={trim ? 3 : 2} />
       {inspection !== "compare" && <>
-        <strong>Check the shiny side</strong>
-        <span>Take the disc out. Tilt it under one small white LED and rotate it slowly.</span>
+        <strong>{t("Check the shiny side")}</strong>
+        <span>{t("Take the disc out. Tilt it under one small white LED and rotate it slowly.")}</span>
         <Examples extraBars={verificationTrim !== undefined} />
         {inspection === "rings" ?
-          <span role="status">Move the light to one side and tilt the same disc again. Still only circles? Keep this disc. Don’t save or burn again.</span> :
-          <span>Look for five groups of short bars, like spokes on a wheel.</span>}
+          <span role="status">{t("Move the light to one side and tilt the same disc again. Still only circles? Keep this disc. Don’t save or burn again.")}</span> :
+          <span>{t("Look for five groups of short bars, like spokes on a wheel.")}</span>}
         {inspection === "rings" && reportActions}
         <div className="burn-cal-btns">
-          <button type="button" className="btn btn-primary" onClick={() => setInspection("compare")}>I see the bars</button>
-          {inspection === "look" && <button type="button" className="btn" onClick={() => setInspection("rings")}>I only see circles</button>}
+          <button type="button" className="btn btn-primary" onClick={() => setInspection("compare")}>{t("I see the bars")}</button>
+          {inspection === "look" && <button type="button" className="btn" onClick={() => setInspection("rings")}>{t("I only see circles")}</button>}
         </div>
       </>}
       {result.key ? <div className="cal-comparison" hidden={inspection !== "compare"} inert={inspection !== "compare"}>
-        <strong>Choose the straightest group</strong>
+        <strong>{t("Choose the straightest group")}</strong>
         <Examples compare />
-        <span>Count the bars in that group, not the rings. If every group bends, leave the profile unsaved.</span>
-        {verificationTrim !== undefined && <span>Check the six extra bars between groups 1 and 2. Leave the profile unsaved if they curve.</span>}
-          <div className="cal-counts" role="group" aria-label="Straightest group">
+        <span>{t("Count the bars in that group, not the rings. If every group bends, leave the profile unsaved.")}</span>
+        {verificationTrim !== undefined && <span>{t("Check the six extra bars between groups 1 and 2. Leave the profile unsaved if they curve.")}</span>}
+          <div className="cal-counts" role="group" aria-label={t("Straightest group")}>
             {[...driveTestTrims.map(String), ...(verificationTrim !== undefined ? ["verify"] : [])].map((value, i) =>
               <button type="button" key={value} className="btn" disabled={reading} aria-pressed={trim === value}
                 onClick={() => { setTrim(value); setSuggestion(null); setMessage(""); }}>
@@ -400,8 +410,8 @@ export function RecordDriveTest({ result, verificationTrim, reportActions }: { r
               </button>)}
           </div>
           {verificationTrim === undefined && <details>
-            <summary>Or import a photo</summary>
-            <p>Photograph the disc from directly above. Center the hole and crop to the full rim. Use a square photo at least 640 pixels wide.</p>
+            <summary>{t("Or import a photo")}</summary>
+            <p>{t("Photograph the disc from directly above. Center the hole and crop to the full rim. Use a square photo at least 640 pixels wide.")}</p>
             <PhotoPicker reading={reading} onPhoto={recommend} />
           </details>}
           {trim && suggestion === null && <strong>{sixBars ? verificationTrim : trim}°</strong>}
@@ -412,12 +422,12 @@ export function RecordDriveTest({ result, verificationTrim, reportActions }: { r
             saveProfile(localStorage, result.key, {
               mediaPreset: result.mediaPreset, spiralShearTrimDeg: sixBars ? verificationTrim : Number(trim),
             }, visible, sixBars ? verificationTrim : undefined);
-            setMessage("Saved for this drive, firmware, disc stock and speed. Use a fresh matching disc for your artwork.");
-          } catch { setMessage("Could not save calibration on this device."); }
+            setMessage(t("Saved for this drive, firmware, disc stock and speed. Use a fresh matching disc for your artwork."));
+          } catch { setMessage(t("Could not save calibration on this device.")); }
         }} />}
-      </div> : inspection === "compare" && <span>Drive details unavailable. Keep this disc and use Drive calibration to import a photo.</span>}
+      </div> : inspection === "compare" && <span>{t("Drive details unavailable. Keep this disc and use Drive calibration to import a photo.")}</span>}
       {inspection !== "look" && <button type="button" className="btn btn-compact" disabled={reading}
-        onClick={() => { setInspection("look"); setTrim(""); setSuggestion(null); setMessage(""); }}>Back</button>}
+        onClick={() => { setInspection("look"); setTrim(""); setSuggestion(null); setMessage(""); }}>{t("Back")}</button>}
     </div>
   );
 }

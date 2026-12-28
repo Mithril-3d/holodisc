@@ -35,10 +35,10 @@ struct AgentProviderRow: View {
 
     private var badgeText: String {
         if isConnectedViaOAuthOnly {
-            return "Connected"
+            return StudioLanguage.label("Connected")
         }
         if provider == .codex, case .notInstalled = status.state {
-            return model.account.busy ? "Signing in…" : "Not signed in"
+            return model.account.busy ? StudioLanguage.label("Signing in…") : StudioLanguage.label("Not signed in")
         }
         return status.badgeText
     }
@@ -103,7 +103,7 @@ struct AgentProviderRow: View {
                                     .font(.system(size: 11))
                                     .foregroundStyle(.secondary)
                                     .fixedSize()
-                                Toggle("Include \(provider.displayName) in Review", isOn: Binding(
+                                Toggle(StudioLanguage.label("Include {v1} in Review", "\(provider.displayName)"), isOn: Binding(
                                     get: { config.enabledForReview },
                                     set: { model.subscriptions.setEnabledForReview($0, for: provider) }
                                 ))
@@ -125,7 +125,7 @@ struct AgentProviderRow: View {
                         .controlSize(.small)
                 } else {
                     if provider == .codex, case .notInstalled = status.state {
-                        Button(model.account.busy ? "Waiting…" : "Sign In…") {
+                        Button(model.account.busy ? StudioLanguage.label("Waiting…") : StudioLanguage.label("Sign In…")) {
                             model.account.signIn()
                         }
                         .controlSize(.small)
@@ -152,7 +152,7 @@ struct AgentProviderRow: View {
             }
 
             if !isConnected, showCustomPathDisclosure {
-                QuietDisclosure("Custom \(provider.executableName) CLI path") {
+                QuietDisclosure(StudioLanguage.label("Custom {v1} CLI path", "\(provider.executableName)")) {
                     HStack(spacing: 6) {
                         TextField(
                             "/usr/local/bin/\(provider.executableName)",
@@ -307,7 +307,7 @@ struct AgentOnboardingSheet: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(model.subscriptions.refreshing)
-                .accessibilityLabel("Refresh agent status")
+                .accessibilityLabel(StudioLanguage.label("Refresh agent status"))
 
                 Spacer()
 
@@ -315,7 +315,7 @@ struct AgentOnboardingSheet: View {
                     model.completeAgentOnboarding()
                     dismiss()
                 } label: {
-                    Text(connectedCount > 0 ? "Continue" : "Get Started")
+                    Text(connectedCount > 0 ? StudioLanguage.label("Continue") : StudioLanguage.label("Get Started"))
                         .font(.system(size: 13, weight: .semibold))
                         .padding(.horizontal, 14)
                         .frame(minWidth: 112, minHeight: 28)

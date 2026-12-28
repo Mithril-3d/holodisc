@@ -116,7 +116,7 @@ final class MeshyStudio {
             try MeshyCredentialStore.shared.save(key)
             credentialSource = .saved
         } catch {
-            phase = .failed((error as? LocalizedError)?.errorDescription ?? "Couldn’t save the key.")
+            phase = .failed((error as? LocalizedError)?.errorDescription ?? StudioLanguage.label("Couldn’t save the key."))
         }
     }
 
@@ -132,7 +132,7 @@ final class MeshyStudio {
         thumbnail = nil
         modelFile = nil
         phase = .creating
-        stage = "Starting Meshy task…"
+        stage = StudioLanguage.label("Starting Meshy task…")
         task = Task {
             let client = MeshyClient(apiKey: {
                 try await Task.detached { try MeshyCredentialStore.shared.key() }.value
@@ -142,21 +142,21 @@ final class MeshyStudio {
                 var id: String
                 switch mode {
                 case .text:
-                    guard !prompt.isEmpty else { throw MeshyError.failed("enter a prompt") }
+                    guard !prompt.isEmpty else { throw MeshyError.failed(StudioLanguage.label("enter a prompt")) }
                     kind = .textTo3D
                     id = try await client.createTextTo3D(.preview(prompt: prompt, modelType: modelType))
                 case .image:
-                    guard let image else { throw MeshyError.failed("drop a PNG or JPEG first") }
+                    guard let image else { throw MeshyError.failed(StudioLanguage.label("drop a PNG or JPEG first")) }
                     let data = try await Task.detached { try Data(contentsOf: image) }.value
                     kind = .imageTo3D
                     id = try await client.createImageTo3D(MeshyImageTo3DRequest(
                         imageURL: MeshyImageTo3DRequest.dataURI(data, pathExtension: image.pathExtension),
                         targetFormats: MeshyClient.targetFormats, modelType: modelType.rawValue))
                 case .saved:
-                    throw MeshyError.failed("choose Text → 3D or Image → 3D to generate")
+                    throw MeshyError.failed(StudioLanguage.label("choose Text → 3D or Image → 3D to generate"))
                 }
                 credentialSource = MeshyCredentialStore.shared.cachedSource
-                stage = "Sculpting preview…"
+                stage = StudioLanguage.label("Sculpting preview…")
                 var result = try await client.waitForTask(kind, id: id) { update in
                     await MainActor.run {
                         self.phase = .running(update.progress)
@@ -164,7 +164,7 @@ final class MeshyStudio {
                     }
                 }
                 if kind == .textTo3D && refine {
-                    stage = "Refining PBR textures…"
+                    stage = StudioLanguage.label("Refining PBR textures…")
                     id = try await client.createTextTo3D(.refine(previewTaskID: id))
                     result = try await client.waitForTask(kind, id: id) { update in
                         await MainActor.run {
@@ -174,16 +174,16 @@ final class MeshyStudio {
                     }
                 }
                 phase = .downloading
-                stage = "Downloading model…"
+                stage = StudioLanguage.label("Downloading model…")
                 let file = try await client.downloadModel(result)
                 modelFile = file
                 thumbnail = result.thumbnailURL ?? thumbnail
                 phase = .done
-                stage = "Ready · \(file.lastPathComponent)"
+                stage = StudioLanguage.label("Ready · {v1}", "\(file.lastPathComponent)")
                 onModel(file)
             } catch is CancellationError {
                 phase = .idle
-                stage = "Canceled"
+                stage = StudioLanguage.label("Canceled")
             } catch {
                 credentialSource = MeshyCredentialStore.shared.cachedSource
                 phase = .failed((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
@@ -339,7 +339,7 @@ final class DepthStudio {
 
     static func layerName(_ text: String) -> String {
         let words = text.split(whereSeparator: \.isWhitespace).prefix(5).joined(separator: " ")
-        guard !words.isEmpty else { return "Depth Hologram" }
+        guard !words.isEmpty else { return StudioLanguage.label("Depth Hologram") }
         return words.count > 36 ? String(words.prefix(35)) + "…" : words
     }
 
@@ -355,7 +355,7 @@ final class DepthStudio {
     private struct UnreadablePhoto: LocalizedError {
         let name: String
         var errorDescription: String? {
-            "“\(name)” is not a picture HoloDisc can read. Use a PNG, JPEG, HEIC, WebP or TIFF."
+            StudioLanguage.label("“{v1}” is not a picture HoloDisc can read. Use a PNG, JPEG, HEIC, WebP or TIFF.", "\(name)")
         }
     }
 
@@ -371,15 +371,15 @@ final class DepthStudio {
 
     var activeImageProviderPillText: String {
         if preferGateway, gatewayCredentialSource != .missing {
-            return "AI Gateway · \(gatewayCredentialSource.label)"
+            return StudioLanguage.label("AI Gateway · {v1}", "\(gatewayCredentialSource.label)")
         }
         if credentialSource != .missing {
-            return "Gemini · \(credentialSource.label)"
+            return StudioLanguage.label("Gemini · {v1}", "\(credentialSource.label)")
         }
         if gatewayCredentialSource != .missing {
-            return "AI Gateway · \(gatewayCredentialSource.label)"
+            return StudioLanguage.label("AI Gateway · {v1}", "\(gatewayCredentialSource.label)")
         }
-        return "API key in Settings"
+        return StudioLanguage.label("API key in Settings")
     }
 
     /// Prompt → Vercel AI Gateway / Gemini image → depth map.
@@ -387,7 +387,7 @@ final class DepthStudio {
         guard !isWorking else { return }
         let raw = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !raw.isEmpty else {
-            phase = .failed("Describe what to turn into a hologram first.")
+            phase = .failed(StudioLanguage.label("Describe what to turn into a hologram first."))
             return
         }
         let model = imageModel, studioFraming = hologramFraming, framingMode = framing, variant = variant
@@ -424,7 +424,7 @@ final class DepthStudio {
     /// A dropped or chosen photo → depth map.
     func usePhoto(_ url: URL) {
         let variant = variant
-        start(.preparing(nil, "Reading \(url.lastPathComponent)…")) { [self] in
+        start(.preparing(nil, StudioLanguage.label("Reading {v1}…", "\(url.lastPathComponent)"))) { [self] in
             let decoded = try await Task.detached(priority: .userInitiated) { () throws -> (CGImage, Data) in
                 guard let image = DepthImageIO.cgImage(contentsOf: url),
                       let png = DepthImageIO.pngData(image) else { throw UnreadablePhoto(name: url.lastPathComponent) }
@@ -447,7 +447,7 @@ final class DepthStudio {
     /// Re-open a saved generation for tuning: no image call, no inference.
     func load(_ asset: SavedDepthAsset) {
         source = asset.prompt.isEmpty ? .photo : .prompt
-        start(.preparing(nil, "Opening \(asset.displayName)…")) { [self] in
+        start(.preparing(nil, StudioLanguage.label("Opening {v1}…", "\(asset.displayName)"))) { [self] in
             let loaded = try await Task.detached(priority: .userInitiated) { () throws -> (CGImage, Data, DepthMap, NormalMap?) in
                 let cache = DepthCacheStore()
                 let depth = try cache.loadDepth(asset)
@@ -602,9 +602,9 @@ final class DepthStudio {
             let secText = String(format: "%.1f s", result.elapsedSeconds)
             showDepth(result.depth, normalMap: result.normalMap, normalPreviewData: result.normalImageData,
                       backend: .nanoBanana3, variant: nil, asset: try? saved.get(),
-                      note: "Nano Banana 3 · Depth + Normals · \(secText) · \(result.depth.width) × \(result.depth.height)")
+                      note: StudioLanguage.label("Nano Banana 3 · Depth + Normals · {v1} · {v2} × {v3}", "\(secText)", "\(result.depth.width)", "\(result.depth.height)"))
             if case .failure(let error) = saved {
-                cacheProblem = "Not kept in Saved 3D Assets: \(Self.describe(error))"
+                cacheProblem = StudioLanguage.label("Not kept in Saved 3D Assets: {v1}", "\(Self.describe(error))")
             }
             phase = .ready
             return
@@ -612,7 +612,7 @@ final class DepthStudio {
 
         let engine = DepthPro2Engine.shared, run = runID
         phase = .preparing(engine.isReady(variant) ? nil : 0, engine.isReady(variant)
-            ? "Loading Depth Anything V2 \(variant.shortLabel)…" : "Downloading Depth Anything V2 \(variant.shortLabel)…")
+            ? StudioLanguage.label("Loading Depth Anything V2 {v1}…", "\(variant.shortLabel)") : StudioLanguage.label("Downloading Depth Anything V2 {v1}…", "\(variant.shortLabel)"))
         try await engine.prepare(variant) { [weak self] fraction, status in
             Task { @MainActor in
                 guard let self, self.runID == run, case .preparing(let shown, _) = self.phase else { return }
@@ -636,11 +636,11 @@ final class DepthStudio {
         try Task.checkCancellation()
         showDepth(depth, normalMap: nil, normalPreviewData: nil, backend: .depthPro2, variant: variant,
                   asset: try? saved.get(), note: report.map {
-            "Depth Anything V2 \(variant.shortLabel) · \(Int(($0.inferenceSeconds * 1000).rounded())) ms · "
+            StudioLanguage.label("Depth Anything V2 {v1} · {v2} ms · ", "\(variant.shortLabel)", "\(Int(($0.inferenceSeconds * 1000).rounded()))")
                 + "\($0.outputWidth) × \($0.outputHeight)"
         })
         if case .failure(let error) = saved {
-            cacheProblem = "Not kept in Saved 3D Assets: \(Self.describe(error))"
+            cacheProblem = StudioLanguage.label("Not kept in Saved 3D Assets: {v1}", "\(Self.describe(error))")
         }
         phase = .ready
     }
@@ -812,7 +812,7 @@ final class DepthStudio {
             gatewayKeyError = nil
             return true
         } catch {
-            gatewayKeyError = (error as? LocalizedError)?.errorDescription ?? "Couldn’t save the Vercel AI Gateway key."
+            gatewayKeyError = (error as? LocalizedError)?.errorDescription ?? StudioLanguage.label("Couldn’t save the Vercel AI Gateway key.")
             return false
         }
     }
@@ -832,7 +832,7 @@ final class DepthStudio {
             keyError = nil
             return true
         } catch {
-            keyError = (error as? LocalizedError)?.errorDescription ?? "Couldn’t save the key."
+            keyError = (error as? LocalizedError)?.errorDescription ?? StudioLanguage.label("Couldn’t save the key.")
             return false
         }
     }

@@ -1,3 +1,4 @@
+import { useLocale } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { createCurvedTextLayer, createShapeLayer } from "../lib/studioEngine";
 import {
@@ -588,6 +589,7 @@ export function DesignAgentModal({
   onOpenSettings,
   onClose,
 }: DesignAgentModalProps) {
+  const { t } = useLocale();
   const [prompt, setPrompt] = useState("");
   const [providerChoice, setProviderChoice] = useState<ProviderChoice>("auto");
   const [turns, setTurns] = useState<ChatTurn[]>([]);
@@ -711,7 +713,7 @@ export function DesignAgentModal({
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="AI Disc Designer"
+      aria-label={t("AI Disc Designer")}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -737,35 +739,35 @@ export function DesignAgentModal({
         >
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <IconSparkles size={15} className="accent-icon" />
-            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>AI Disc Designer</h2>
+            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{t("AI Disc Designer")}</h2>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <select
-              aria-label="AI Provider"
+              aria-label={t("AI Provider")}
               value={providerChoice}
               onChange={(e) => setProviderChoice(e.target.value as ProviderChoice)}
               style={{ width: 142, height: 28, fontSize: 12 }}
             >
               <option value="auto">
-                {activeProvider ? `Auto (${activeProvider.provider})` : "Offline Blueprint"}
+                {activeProvider ? t("Auto ({v1})", { v1: String(activeProvider.provider) }) : t("Offline Blueprint")}
               </option>
-              <option value="openai">OpenAI {keysSnapshot.openai ? "✓" : "(No key)"}</option>
-              <option value="anthropic">Anthropic {keysSnapshot.anthropic ? "✓" : "(No key)"}</option>
-              <option value="gemini">Gemini {keysSnapshot.gemini ? "✓" : "(No key)"}</option>
+              <option value="openai">OpenAI {keysSnapshot.openai ? "✓" : t("(No key)")}</option>
+              <option value="anthropic">Anthropic {keysSnapshot.anthropic ? "✓" : t("(No key)")}</option>
+              <option value="gemini">Gemini {keysSnapshot.gemini ? "✓" : t("(No key)")}</option>
             </select>
             {onOpenSettings && (
               <button
                 type="button"
                 className="icon-btn"
-                title="AI & API Keys Settings"
-                aria-label="Open Settings"
+                title={t("AI & API Keys Settings")}
+                aria-label={t("Open Settings")}
                 onClick={onOpenSettings}
               >
                 <IconSettings size={14} />
               </button>
             )}
-            <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+            <button type="button" className="icon-btn" onClick={onClose} aria-label={t("Close")}>
               <IconClose />
             </button>
           </div>
@@ -788,12 +790,11 @@ export function DesignAgentModal({
             }}
           >
             <span>
-              Offline Blueprint Mode active — add an OpenAI, Anthropic, or Gemini key for live AI
-              design generation.
+              {t("Offline Blueprint Mode active — add an OpenAI, Anthropic, or Gemini key for live AI design generation.")}
             </span>
             {onOpenSettings && (
               <button type="button" className="btn btn-compact" onClick={onOpenSettings}>
-                Add API Key
+                {t("Add API Key")}
               </button>
             )}
           </div>
@@ -821,10 +822,9 @@ export function DesignAgentModal({
               }}
             >
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <strong style={{ fontSize: 14 }}>Describe the hologram disc you want to burn</strong>
+                <strong style={{ fontSize: 14 }}>{t("Describe the hologram disc you want to burn")}</strong>
                 <span style={{ fontSize: 12.5, color: "var(--muted)", lineHeight: 1.45 }}>
-                  Generates an optical layout with curved arc typography, a sculpted 3D centerpiece,
-                  spectral tinting, and symmetry ready for 1-click application.
+                  {t("Generates an optical layout with curved arc typography, a sculpted 3D centerpiece, spectral tinting, and symmetry ready for 1-click application.")}
                 </span>
               </div>
 
@@ -906,7 +906,7 @@ export function DesignAgentModal({
                           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                             <strong style={{ fontSize: 13 }}>{turn.proposal.title}</strong>
                             <span style={{ fontSize: 11, color: "var(--muted)" }}>
-                              {turn.proposal.sourceLabel} · {turn.proposal.layers.length} layers
+                              {turn.proposal.sourceLabel} · {turn.proposal.layers.length} {t("layers")}
                             </span>
                           </div>
                           <button
@@ -916,7 +916,7 @@ export function DesignAgentModal({
                             }`}
                             onClick={() => handleApply(turn.proposal!)}
                           >
-                            {appliedId === turn.proposal.id ? "Applied ✓" : "Apply to Disc"}
+                            {appliedId === turn.proposal.id ? t("Applied ✓") : t("Apply to Disc")}
                           </button>
                         </div>
 
@@ -956,7 +956,7 @@ export function DesignAgentModal({
                 color: "var(--muted)",
               }}
             >
-              Composing optical disc layout…
+              {t("Composing optical disc layout…")}
             </div>
           )}
           <div ref={listEndRef} />
@@ -994,7 +994,7 @@ export function DesignAgentModal({
               type="text"
               className="text-input"
               disabled={busy}
-              placeholder="Ask for a disc concept, typography change, symmetry, or spectral tint…"
+              placeholder={t("Ask for a disc concept, typography change, symmetry, or spectral tint…")}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               onKeyDown={(e) => {
@@ -1013,7 +1013,7 @@ export function DesignAgentModal({
               style={{ height: 34, padding: "0 14px" }}
             >
               <IconArrowUp size={13} />
-              <span>Design</span>
+              <span>{t("Design")}</span>
             </button>
           </div>
         </div>

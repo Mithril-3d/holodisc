@@ -9,7 +9,7 @@ enum HomeViewMode: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
     var symbol: String { self == .grid ? "square.grid.2x2" : "list.bullet" }
-    var label: String { self == .grid ? "Grid View" : "List View" }
+    var label: String { self == .grid ? StudioLanguage.text("Grid View") : StudioLanguage.text("List View") }
 }
 
 /// Minimal starting Home menu showing live 3D Metal disc thumbnail previews
@@ -104,7 +104,7 @@ struct HomeView: View {
             }
 
             HomeGlassActionButton(
-                title: "Get Hardware",
+                title: StudioLanguage.label("Get Hardware"),
                 systemImage: nil,
                 prominent: false,
                 reduceTransparency: reduceTransparency
@@ -113,7 +113,7 @@ struct HomeView: View {
             }
 
             HomeGlassActionButton(
-                title: "Open…",
+                title: StudioLanguage.label("Open…"),
                 systemImage: nil,
                 prominent: false,
                 reduceTransparency: reduceTransparency
@@ -122,7 +122,7 @@ struct HomeView: View {
             }
 
             HomeGlassActionButton(
-                title: "New Disc",
+                title: StudioLanguage.label("New Disc"),
                 systemImage: "plus",
                 prominent: true,
                 reduceTransparency: reduceTransparency
@@ -135,7 +135,7 @@ struct HomeView: View {
                 systemImage: "gearshape",
                 prominent: false,
                 reduceTransparency: reduceTransparency,
-                accessibilityLabel: "Settings"
+                accessibilityLabel: StudioLanguage.label("Settings")
             ) {
                 openSettings()
             }
@@ -261,7 +261,7 @@ struct HomeView: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(.primary)
                 Spacer()
-                Text("\(StarterTemplate.galleryCases.count) templates")
+                Text(StudioLanguage.label("{v1} templates", "\(StarterTemplate.galleryCases.count)"))
                     .font(.system(size: 12).monospacedDigit())
                     .foregroundStyle(.secondary)
             }
@@ -306,7 +306,7 @@ struct HomeView: View {
                 Divider()
                     .opacity(0.45)
 
-                Text(template.label)
+                Text(LocalizedStringKey(template.label))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
@@ -339,8 +339,10 @@ struct HomeView: View {
         let isHovered = hoveredID == entry.id
         let isConfirmingRemove = confirmingRemoveID == entry.id
         let thumb = thumbnails.thumbnail(for: entry)
-        let layers = "\(entry.layerCount) layer\(entry.layerCount == 1 ? "" : "s")"
-        let meta = entry.isAutosave ? "\(layers) · Autosave" : "\(layers) · \(entry.renderStyle.creativeLabel)"
+        let layers = entry.layerCount == 1
+            ? StudioLanguage.text("\(entry.layerCount) layer")
+            : StudioLanguage.text("\(entry.layerCount) layers")
+        let meta = entry.isAutosave ? "\(layers) · \(StudioLanguage.text("Autosave"))" : "\(layers) · \(StudioLanguage.label(entry.renderStyle.creativeLabel))"
         let relativeDate = Self.relativeDateFormatter.localizedString(for: entry.savedAt, relativeTo: Date())
 
         return HStack(spacing: 12) {
@@ -432,7 +434,7 @@ struct HomeView: View {
                             confirmingRemoveID = entry.id
                         }
                     } label: {
-                        DestructiveMenuLabel("Remove")
+                        DestructiveMenuLabel(StudioLanguage.label("Remove"))
                     }
                 } label: {
                     Image(systemName: "ellipsis")
@@ -446,7 +448,7 @@ struct HomeView: View {
                 .fixedSize()
                 .opacity(isHovered ? 1 : 0)
                 .allowsHitTesting(isHovered)
-                .accessibilityLabel("More actions")
+                .accessibilityLabel(StudioLanguage.label("More actions"))
             }
         }
         .padding(.horizontal, 10)
@@ -481,7 +483,7 @@ struct HomeView: View {
                     confirmingRemoveID = entry.id
                 }
             } label: {
-                DestructiveMenuLabel("Remove")
+                DestructiveMenuLabel(StudioLanguage.label("Remove"))
             }
         }
     }
@@ -490,8 +492,10 @@ struct HomeView: View {
         let isHovered = hoveredID == entry.id
         let isConfirmingRemove = confirmingRemoveID == entry.id
         let thumb = thumbnails.thumbnail(for: entry)
-        let layers = "\(entry.layerCount) layer\(entry.layerCount == 1 ? "" : "s")"
-        let meta = entry.isAutosave ? "\(layers) · Autosave" : layers
+        let layers = entry.layerCount == 1
+            ? StudioLanguage.text("\(entry.layerCount) layer")
+            : StudioLanguage.text("\(entry.layerCount) layers")
+        let meta = entry.isAutosave ? "\(layers) · \(StudioLanguage.text("Autosave"))" : layers
         let relativeDate = Self.relativeDateFormatter.localizedString(for: entry.savedAt, relativeTo: Date())
 
         return VStack(alignment: .leading, spacing: 0) {
@@ -541,7 +545,7 @@ struct HomeView: View {
                                 confirmingRemoveID = entry.id
                             }
                         } label: {
-                            DestructiveMenuLabel("Remove")
+                            DestructiveMenuLabel(StudioLanguage.label("Remove"))
                         }
                     } label: {
                         Image(systemName: "ellipsis")
@@ -557,7 +561,7 @@ struct HomeView: View {
                     .padding(8)
                     .opacity(isHovered ? 1 : 0)
                     .allowsHitTesting(isHovered)
-                    .accessibilityLabel("More actions")
+                    .accessibilityLabel(StudioLanguage.label("More actions"))
                 }
             }
 
@@ -646,7 +650,7 @@ struct HomeView: View {
                     confirmingRemoveID = entry.id
                 }
             } label: {
-                DestructiveMenuLabel("Remove")
+                DestructiveMenuLabel(StudioLanguage.label("Remove"))
             }
         }
     }
@@ -689,7 +693,7 @@ private struct HomeGlassActionButton: View {
             glassBody
         }
         .buttonStyle(TactilePressButtonStyle())
-        .accessibilityLabel(accessibilityLabel ?? title ?? "")
+        .accessibilityLabel(Text(LocalizedStringKey(accessibilityLabel ?? title ?? "")))
         .onHover { hovered = $0 }
     }
 
@@ -701,7 +705,7 @@ private struct HomeGlassActionButton: View {
                     .font(.system(size: isIconOnly ? 13 : 12, weight: isIconOnly ? .medium : .semibold))
             }
             if let title {
-                Text(title)
+                Text(LocalizedStringKey(title))
                     .font(.system(size: 13, weight: prominent ? .semibold : .medium))
             }
         }

@@ -7,11 +7,11 @@ import HoloDiscCore
 import SwiftUI
 
 #if HOLODISC_NIGHTLY
-let nightlyVersionLabel = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.3.7") + "-nightly"
+let nightlyVersionLabel = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.3.8") + "-nightly"
 
 struct NightlyBadge: View {
     var body: some View {
-        Label("Nightly", systemImage: "moon.stars.fill")
+        Label(StudioLanguage.label("Nightly"), systemImage: "moon.stars.fill")
             .labelStyle(.titleAndIcon)
             .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(.indigo)
@@ -19,8 +19,8 @@ struct NightlyBadge: View {
             .padding(.vertical, 4)
             .background(Color.indigo.opacity(0.14), in: Capsule())
             .fixedSize()
-            .help("Nightly — Experimental build")
-            .accessibilityLabel("Nightly — Experimental build")
+            .help(StudioLanguage.label("Nightly — Experimental build"))
+            .accessibilityLabel(StudioLanguage.label("Nightly — Experimental build"))
     }
 }
 #endif
@@ -40,6 +40,7 @@ public struct HoloDiscApp: App {
             ContentView(model: model)
                 .modifier(UpdateMonitor(model: model))
                 .frame(minWidth: 960, minHeight: 620)
+                .environment(\.locale, StudioLanguage.shared.locale)
                 .onAppear { appearance.applyCurrentAppearance() }
         }
         .defaultSize(width: 1460, height: 900)
@@ -47,7 +48,7 @@ public struct HoloDiscApp: App {
         .commands {
             #if HOLODISC_NIGHTLY
             CommandGroup(replacing: .appInfo) {
-                Button("About HoloDisc Nightly") {
+                Button(StudioLanguage.label("About HoloDisc Nightly")) {
                     NSApp.orderFrontStandardAboutPanel(options: [
                         .applicationVersion: nightlyVersionLabel,
                         .version: ""
@@ -57,12 +58,12 @@ public struct HoloDiscApp: App {
             #endif
             CommandGroup(after: .appInfo) {
                 if AppUpdater.shared.enabled {
-                    Button("Check for Updates…") { AppUpdater.shared.check(model: model, menu: true) }
+                    Button(StudioLanguage.label("Check for Updates…")) { AppUpdater.shared.check(model: model, menu: true) }
                         .disabled(model.updatesPaused || AppUpdater.shared.working)
                 }
                 if installer.isOutsideApplications {
                     Divider()
-                    Button("Install to Applications…") {
+                    Button(StudioLanguage.label("Install to Applications…")) {
                         installer.showInstallSheet = true
                     }
                     .disabled(model.isBurnActive || model.exportProgress != nil || installer.isInstalling)
@@ -79,39 +80,39 @@ public struct HoloDiscApp: App {
                 Divider()
                 Button("New Project") { model.newProject() }.keyboardShortcut("n")
                 Button("Open…") { model.openProject() }.keyboardShortcut("o")
-                Menu("Open Recent") {
+                Menu(StudioLanguage.label("Open Recent")) {
                     ForEach(model.recentProjects, id: \.self) { url in
                         Button(url.deletingPathExtension().lastPathComponent) { model.openProject(at: url) }
                     }
                     if !model.recentProjects.isEmpty { Divider() }
-                    Button("Clear Menu") { model.clearRecentProjects() }.disabled(model.recentProjects.isEmpty)
+                    Button(StudioLanguage.label("Clear Menu")) { model.clearRecentProjects() }.disabled(model.recentProjects.isEmpty)
                 }
                 Divider()
-                Button("Add Curved Text") { model.addCurvedText() }
+                Button(StudioLanguage.label("Add Curved Text")) { model.addCurvedText() }
                     .keyboardShortcut("t", modifiers: [.command, .shift])
                     .disabled(model.showHome)
-                Menu("Add Shape") {
+                Menu(StudioLanguage.label("Add Shape")) {
                     ForEach(ParametricShape.standardShapes) { shape in
-                        Button(shape.label) { model.addShape(shape) }
+                        Button(LocalizedStringKey(shape.label)) { model.addShape(shape) }
                     }
                     Divider()
-                    Section("Platonic Solids") {
+                    Section(StudioLanguage.label("Platonic Solids")) {
                         ForEach(ParametricShape.platonicSolids) { shape in
-                            Button(shape.label) { model.addShape(shape) }
+                            Button(LocalizedStringKey(shape.label)) { model.addShape(shape) }
                         }
                     }
                 }
                 .disabled(model.showHome)
-                Button("Photo → 3D Hologram…") { model.openDepthStudio() }
+                Button(StudioLanguage.label("Photo → 3D Hologram…")) { model.openDepthStudio() }
                     .keyboardShortcut("d", modifiers: [.command, .shift])
                     .disabled(model.showHome || model.meshy.isWorking)
-                Button("AI 3D Model (Meshy)…") { model.openMeshyStudio() }
+                Button(StudioLanguage.label("AI 3D Model (Meshy)…")) { model.openMeshyStudio() }
                     .keyboardShortcut("g", modifiers: [.command, .shift])
                     .disabled(model.showHome || model.depth.isWorking)
-                Button("Saved 3D Assets…") { model.openSavedAssets() }
+                Button(StudioLanguage.label("Saved 3D Assets…")) { model.openSavedAssets() }
                     .disabled(model.showHome || model.isGenerating)
                 Divider()
-                Button("Connect Agents…") { model.showOnboardingSheet = true }
+                Button(StudioLanguage.label("Connect Agents…")) { model.showOnboardingSheet = true }
             }
             CommandGroup(after: .saveItem) {
                 Button("Save") { model.saveProject() }.keyboardShortcut("s").disabled(model.showHome)
@@ -119,22 +120,22 @@ public struct HoloDiscApp: App {
             }
             CommandGroup(replacing: .importExport) {
                 Button("Import…") { model.chooseImport() }.keyboardShortcut("i").disabled(model.showHome)
-                Button("Import Reference Photo Guide…") { model.chooseReferenceGuidePhoto() }.disabled(model.showHome)
+                Button(StudioLanguage.label("Import Reference Photo Guide…")) { model.chooseReferenceGuidePhoto() }.disabled(model.showHome)
                 Button("Export .iso…") { model.exportISO() }.keyboardShortcut("e").disabled(model.showHome)
                 Button("Zoetrope Decal…") { model.showZoetropeSheet = true }.keyboardShortcut("p", modifiers: [.command, .shift]).disabled(model.showHome)
                 Divider()
-                Button("Drive Calibration…") { model.openDriveCalibration() }
+                Button(StudioLanguage.label("Drive Calibration…")) { model.openDriveCalibration() }
                     .disabled(!model.canOpenDriveCalibration)
                 Button("Burn Disc…") { model.showBurnSheet = true }.keyboardShortcut("b").disabled(model.showHome)
             }
-            CommandMenu("Layer") {
-                Button("Select All Layers") { model.selectAllLayers() }
+            CommandMenu(StudioLanguage.label("Layer")) {
+                Button(StudioLanguage.label("Select All Layers")) { model.selectAllLayers() }
                     .disabled(model.showHome || model.project.layers.isEmpty)
                 Divider()
-                Button("Group") { model.groupSelection() }
+                Button(StudioLanguage.label("Group")) { model.groupSelection() }
                     .keyboardShortcut("g")
                     .disabled(model.showHome || !model.canGroupSelection)
-                Button("Ungroup") {
+                Button(StudioLanguage.label("Ungroup")) {
                     if let group = model.selectedGroup { model.ungroup(group.id) }
                 }
                 .keyboardShortcut("g", modifiers: [.command, .option])
@@ -149,34 +150,34 @@ public struct HoloDiscApp: App {
                 Button("Delete") { model.deleteSelection() }.keyboardShortcut(.delete, modifiers: [.command])
                     .disabled(model.showHome || !model.hasSelection)
                 Divider()
-                Menu("Templates") {
-                    ForEach(StarterTemplate.galleryCases) { t in Button(t.label) { model.applyTemplate(t) } }
+                Menu(StudioLanguage.label("Templates")) {
+                    ForEach(StarterTemplate.galleryCases) { t in Button(LocalizedStringKey(t.label)) { model.applyTemplate(t) } }
                 }
                 .disabled(model.showHome)
             }
-            CommandMenu("Disc") {
+            CommandMenu(StudioLanguage.label("Disc")) {
                 Button("Eject Disc") { model.ejectDisc() }.keyboardShortcut("j")
                     .disabled(model.connectedDrive == nil || model.isBurning || model.isEjecting)
-                Button("Refresh Optical Drives") { model.refreshDrives(probe: true) }
+                Button(StudioLanguage.label("Refresh Optical Drives")) { model.refreshDrives(probe: true) }
                 Divider()
-                Button("Load Calibration Diagnostic") {
+                Button(StudioLanguage.label("Load Calibration Diagnostic")) {
                     model.previewCalibrationDiagnostic(preset: .cmcmagBA5, shearTrimDeg: 0)
                 }
                 .disabled(model.showHome)
-                Button("Preview Spokes") { model.previewCalibrationSpokes() }
+                Button(StudioLanguage.label("Preview Spokes")) { model.previewCalibrationSpokes() }
                     .disabled(model.showHome)
             }
             CommandGroup(after: .toolbar) {
-                Button("Toggle Sidebar") { model.toggleSidebar() }
+                Button(StudioLanguage.label("Toggle Sidebar")) { model.toggleSidebar() }
                     .keyboardShortcut("s", modifiers: [.control, .command])
                     .disabled(model.showHome)
-                Button("Toggle Inspector") { model.toggleInspector() }
+                Button(StudioLanguage.label("Toggle Inspector")) { model.toggleInspector() }
                     .keyboardShortcut("i", modifiers: [.option, .command])
                     .disabled(model.showHome)
                 Divider()
                 ForEach(Array(StudioMode.allCases.enumerated()), id: \.element) { i, mode in
                     Button { model.mode = mode } label: {
-                        Label(mode.label, systemImage: mode.symbol)
+                        Label(LocalizedStringKey(mode.label), systemImage: mode.symbol)
                     }
                     .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")))
                     .disabled(model.showHome)
@@ -188,15 +189,17 @@ public struct HoloDiscApp: App {
                 Divider()
             }
             CommandGroup(replacing: .help) {
-                Button("Send Feedback…") { model.openFeedback() }
+                Button(StudioLanguage.label("Send Feedback…")) { model.openFeedback() }
                 Divider()
-                Button("Hardware Guide") {
+                Button(StudioLanguage.label("Hardware Guide")) {
                     NSWorkspace.shared.open(HoloDiscLinks.hardwareGuide)
                 }
             }
         }
         Settings {
             ConnectionsSettingsView(model: model)
+                .navigationTitle(StudioLanguage.label("Settings"))
+                .environment(\.locale, StudioLanguage.shared.locale)
                 .onAppear { appearance.applyCurrentAppearance() }
         }
     }
@@ -289,15 +292,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if model.isBurnActive, model.burnedDrive?.isVirtual == false {
                 let burnAlert = NSAlert()
                 burnAlert.alertStyle = .critical
-                burnAlert.messageText = "HoloDisc is burning a disc."
+                burnAlert.messageText = StudioLanguage.label("HoloDisc is burning a disc.")
                 guard model.canCancelBurn else {
-                    burnAlert.informativeText = "The drive is finishing the disc. Wait for it to finish before quitting."
+                    burnAlert.informativeText = StudioLanguage.label("The drive is finishing the disc. Wait for it to finish before quitting.")
                     burnAlert.runModal()
                     return .terminateCancel
                 }
-                burnAlert.informativeText = "If you cancel now, the disc may be unusable. HoloDisc waits for the drive to finish before it quits."
-                burnAlert.addButton(withTitle: "Keep Burning")
-                burnAlert.addButton(withTitle: "Cancel Burn & Quit")
+                burnAlert.informativeText = StudioLanguage.label("If you cancel now, the disc may be unusable. HoloDisc waits for the drive to finish before it quits.")
+                burnAlert.addButton(withTitle: StudioLanguage.label("Keep Burning"))
+                burnAlert.addButton(withTitle: StudioLanguage.label("Cancel Burn & Quit"))
                 guard burnAlert.runModal() == .alertSecondButtonReturn else {
                     return .terminateCancel
                 }
@@ -313,12 +316,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard !model.saveNowSync() else { return .terminateNow }
             let alert = NSAlert()
             alert.alertStyle = .warning
-            alert.messageText = "Couldn’t save “\(model.documentName)” before quitting."
-            alert.informativeText = (model.saveFailure ?? "The project couldn’t be written to disk.")
+            alert.messageText = StudioLanguage.label("Couldn’t save “{v1}” before quitting.", "\(model.documentName)")
+            alert.informativeText = (model.saveFailure ?? StudioLanguage.label("The project couldn’t be written to disk."))
                 + "\n\nUse Save As… to keep your changes somewhere else, or quit without saving them."
-            alert.addButton(withTitle: "Save As…")
-            alert.addButton(withTitle: "Cancel")
-            alert.addButton(withTitle: "Quit Without Saving")
+            alert.addButton(withTitle: StudioLanguage.label("Save As…"))
+            alert.addButton(withTitle: StudioLanguage.label("Cancel"))
+            alert.addButton(withTitle: StudioLanguage.label("Quit Without Saving"))
             switch alert.runModal() {
             case .alertFirstButtonReturn:
                 model.saveProjectAs()
@@ -481,19 +484,19 @@ struct ContentView: View {
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
             Button { model.returnToHome() } label: {
-                Label("Home", systemImage: "house")
+                Label(StudioLanguage.label("Home"), systemImage: "house")
             }
-            .help("Home (⇧⌘H)")
+            .help(StudioLanguage.label("Home (⇧⌘H)"))
         }
 
         ToolbarItemGroup(placement: .navigation) {
             Button { model.undo() } label: {
-                Label("Undo", systemImage: "arrow.uturn.backward")
+                Label(StudioLanguage.label("Undo"), systemImage: "arrow.uturn.backward")
             }
             .disabled(!model.canUndo)
 
             Button { model.redo() } label: {
-                Label("Redo", systemImage: "arrow.uturn.forward")
+                Label(StudioLanguage.label("Redo"), systemImage: "arrow.uturn.forward")
             }
             .disabled(!model.canRedo)
         }
@@ -501,26 +504,26 @@ struct ContentView: View {
         ToolbarItem(placement: .navigation) {
             Menu {
                 Button { model.showOnboardingSheet = true } label: {
-                    Label("Connect Agents", systemImage: "sparkles")
+                    Label(StudioLanguage.label("Connect Agents"), systemImage: "sparkles")
                 }
                 Button { model.showZoetropeSheet = true } label: {
-                    Label("Zoetrope Decal", systemImage: "record.circle")
+                    Label(StudioLanguage.label("Zoetrope Decal"), systemImage: "record.circle")
                 }
                 Button { model.openDriveCalibration() } label: {
-                    Label("Drive Calibration…", systemImage: "scope")
+                    Label(StudioLanguage.label("Drive Calibration…"), systemImage: "scope")
                 }
                 .disabled(!model.canOpenDriveCalibration)
                 Button { model.exportISO() } label: {
-                    Label("Export .iso", systemImage: "square.and.arrow.down")
+                    Label(StudioLanguage.label("Export .iso"), systemImage: "square.and.arrow.down")
                 }
                 .disabled(model.isBurning)
 
                 Button { model.openSavedAssets() } label: {
-                    Label("Saved 3D Assets", systemImage: "tray")
+                    Label(StudioLanguage.label("Saved 3D Assets"), systemImage: "tray")
                 }
                 .disabled(model.isGenerating)
             } label: {
-                Label("More Tools", systemImage: "ellipsis.circle")
+                Label(StudioLanguage.label("More Tools"), systemImage: "ellipsis.circle")
             }
             .menuIndicator(.hidden)
         }
@@ -560,9 +563,9 @@ struct ContentView: View {
 
     private var inspectorToggleButton: some View {
         Button { model.toggleInspector() } label: {
-            Label("Inspector", systemImage: "sidebar.trailing")
+            Label(StudioLanguage.label("Inspector"), systemImage: "sidebar.trailing")
         }
-        .accessibilityLabel(model.showInspector ? "Hide Inspector" : "Show Inspector")
+        .accessibilityLabel(model.showInspector ? StudioLanguage.label("Hide Inspector") : StudioLanguage.label("Show Inspector"))
     }
 }
 
@@ -597,7 +600,7 @@ private struct StudioModePicker: View {
                         Image(systemName: mode.symbol)
                             .font(.system(size: 11.5, weight: active ? .semibold : .medium))
                             .foregroundStyle(active ? Theme.accent : (isHovered ? .primary : .secondary))
-                        Text(mode.label)
+                        Text(LocalizedStringKey(mode.label))
                             .font(.system(size: 12, weight: active ? .semibold : .medium))
                             .foregroundStyle(active || isHovered ? .primary : .secondary)
                         if mode == .animate && hasActiveMotion {
@@ -630,7 +633,7 @@ private struct StudioModePicker: View {
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text(mode.label))
+                .accessibilityLabel(Text(LocalizedStringKey(mode.label)))
                 .accessibilityIdentifier("studio-mode-\(mode.rawValue)")
                 .accessibilityAddTraits(active ? .isSelected : [])
                 .onHover { on in
@@ -759,7 +762,7 @@ private struct BurnDiscToolbarButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 5) {
-                Text("Burn Disc")
+                Text(StudioLanguage.label("Burn Disc"))
                     .font(.system(size: 12.5, weight: .semibold))
                 Image(systemName: "arrow.up")
                     .font(.system(size: 10.5, weight: .bold))
@@ -772,7 +775,7 @@ private struct BurnDiscToolbarButton: View {
         }
         .buttonStyle(TactilePressButtonStyle())
         .onHover { hovered = $0 }
-        .accessibilityLabel("Burn Disc")
+        .accessibilityLabel(StudioLanguage.label("Burn Disc"))
     }
 }
 
@@ -833,36 +836,36 @@ struct DriveStatusMenu: View {
     }
 
     private var label: String {
-        guard let drive = model.connectedDrive else { return "No Drive" }
-        if model.isEjecting { return "Ejecting…" }
-        guard model.monitoringConnectedDrive else { return "Check Disc" }
-        if model.isBurning { return "Burning…" }
-        if model.isProbingDrive { return "Checking…" }
+        guard let drive = model.connectedDrive else { return StudioLanguage.label("No Drive") }
+        if model.isEjecting { return StudioLanguage.label("Ejecting…") }
+        guard model.monitoringConnectedDrive else { return StudioLanguage.label("Check Disc") }
+        if model.isBurning { return StudioLanguage.label("Burning…") }
+        if model.isProbingDrive { return StudioLanguage.label("Checking…") }
         if let probe = readyProbe {
-            return probe.isBDRSRM ? "BD-R Ready" : "\(probe.profileName) Ready"
+            return probe.isBDRSRM ? StudioLanguage.label("BD-R Ready") : StudioLanguage.label("{v1} Ready", "\(probe.profileName)")
         }
         if DriveIssue(model.driveProbeError) == .finishedDisc { return DriveIssue.finishedDiscText }
-        return drive.bsdName == nil && model.connectedProbe == nil ? "Drive Empty" : "Check Disc"
+        return drive.bsdName == nil && model.connectedProbe == nil ? StudioLanguage.label("Drive Empty") : StudioLanguage.label("Check Disc")
     }
 
     private var probeSummary: String {
-        if model.isEjecting { return "Ejecting…" }
-        guard model.monitoringConnectedDrive else { return "Choose this drive in Burn Disc to check the disc." }
-        if model.isBurning { return "Burning…" }
-        if model.isProbingDrive { return "Checking disc…" }
+        if model.isEjecting { return StudioLanguage.label("Ejecting…") }
+        guard model.monitoringConnectedDrive else { return StudioLanguage.label("Choose this drive in Burn Disc to check the disc.") }
+        if model.isBurning { return StudioLanguage.label("Burning…") }
+        if model.isProbingDrive { return StudioLanguage.label("Checking disc…") }
         if let probe = model.connectedProbe {
             if let reason = probe.notReadyReason { return "\(probe.profileName) · \(reason)" }
             if probe.detectedDiscFormat != model.project.discFormat {
-                return "This project needs \(model.project.discFormat.shortLabel). The drive contains \(probe.profileName)."
+                return StudioLanguage.label("This project needs {v1}. The drive contains {v2}.", "\(model.project.discFormat.shortLabel)", "\(probe.profileName)")
             }
-            return "Blank \(probe.profileName) · ready to burn"
+            return StudioLanguage.label("Blank {v1} · ready to burn", "\(probe.profileName)")
         }
-        return model.driveProbeError ?? "Not probed yet"
+        return model.driveProbeError ?? StudioLanguage.label("Not probed yet")
     }
 
     private var helpText: String {
         guard let drive = model.connectedDrive else {
-            return "No optical drive connected · burns run as a Virtual Dry-Run"
+            return StudioLanguage.label("No optical drive connected · burns run as a Virtual Dry-Run")
         }
         return "\(drive.displayName) · \(probeSummary)"
     }
@@ -874,12 +877,12 @@ struct DriveStatusMenu: View {
                 Text(drive.detail)
                 Text(probeSummary)
             } else {
-                Text("No optical drive connected")
-                Text("Connect a USB BD-R burner (e.g. BU40N)")
+                Text(StudioLanguage.label("No optical drive connected"))
+                Text(StudioLanguage.label("Connect a USB BD-R burner (e.g. BU40N)"))
             }
             Divider()
-            Button("Refresh Drives") { model.refreshDrives(probe: true) }
-            Button("Eject Disc") { model.ejectDisc() }
+            Button(StudioLanguage.label("Refresh Drives")) { model.refreshDrives(probe: true) }
+            Button(StudioLanguage.label("Eject Disc")) { model.ejectDisc() }
                 .disabled(model.connectedDrive == nil || model.isBurning || model.isEjecting)
         } label: {
             HStack(spacing: 6) {
@@ -897,7 +900,7 @@ struct DriveStatusMenu: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .accessibilityLabel("Optical drive status: \(label)")
+        .accessibilityLabel(StudioLanguage.label("Optical drive status: {v1}", "\(label)"))
         .accessibilityHint(helpText)
     }
 }

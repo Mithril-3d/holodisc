@@ -174,7 +174,7 @@ export const setupCopy = {
     noDrive: { title: "Connect your disc burner", text: "HoloDisc finds it on its own." },
     checking: { title: "Checking the disc…", text: "This takes a few seconds." },
     empty: { title: "Put in a blank disc", text: "Use one from the pack you want to print on." },
-    blank: { title: "Burn a test disc", text: "It shows HoloDisc how this pack is made, so your pictures come out straight. You do this once per pack." },
+    blank: { title: "Burn a test disc", text: "Burn one test disc per pack to keep your pictures straight. You’ll need another blank disc for your artwork." },
     finished: { title: "Measure this disc", text: "Use a full disc from the pack you want to print on. This takes 2 to 3 minutes and changes nothing on it." },
     list: { title: "Choose your disc", text: "HoloDisc can't measure this type of disc yet, so pick yours from the list." },
     other: { title: "Put in a blank disc", text: "Use a CD-R, DVD-R, DVD+R or BD-R. This disc is another type." },
